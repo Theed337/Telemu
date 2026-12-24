@@ -41,10 +41,10 @@ DuckDB-Aufzeichnung ─ Import ───┘        -> Strategie -> Renningenieur
 Technik: Electron, TypeScript, React, Koffi, SQLite (in Node enthalten), DuckDB. Abweichung vom Vorschlag Tauri/Python: eine Sprache, ein Prozessmodell, kein Python beim Nutzer, Updater fertig vorhanden. Preis: größerer Speicherbedarf.
 
 ## 10. Datenbank
-`sessions` (Start, Strecke, Typ, Fahrzeug, Klasse, Quelle live/demo/imported, Platz) → `laps` (Zeit, Sektoren, gültig, Box, Stint, Verbrauch, Profil, komprimierter Verlauf alle 5 m). Tägliche Sicherung, 7 Stände.
+`sessions` (Start, Strecke, Typ, Fahrzeug, Klasse, Quelle live/demo/imported, Platz) → `laps` (Zeit, Sektoren, gültig, Box, Stint, Verbrauch, Profil, komprimierter Verlauf alle 5 m). Schema 2 (ab 0.2.0) speichert zusätzlich die Streckenlänge. Tägliche Sicherung, 7 Stände.
 
 ## 11. Oberfläche
-Dunkel, linke Navigation: Dashboard, Strategie, Rundenanalyse, Rennarchiv, Aufzeichnungen, Overlays & OBS, Einstellungen, Modulstatus. Deutsch und Englisch.
+Dunkel, linke Navigation: Dashboard, Strategie, Team-Stints, Rundenanalyse, Rennarchiv, Fahrerprofil, Aufzeichnungen, Overlays & OBS, Einstellungen, Modulstatus. Deutsch und Englisch.
 
 ## 12./13. Plan nach Nutzen und Aufwand
 | Prio | Paket | Nutzen | Aufwand |

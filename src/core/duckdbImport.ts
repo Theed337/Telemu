@@ -3,7 +3,7 @@
 import { DuckDBInstance } from '@duckdb/node-api';
 import type { LapRecord, Sample } from './types';
 
-export interface Recording { track: string; vehicle: string; className: string; type: string; laps: LapRecord[] }
+export interface Recording { trackLength: number; track: string; vehicle: string; className: string; type: string; laps: LapRecord[] }
 
 const q = (n: string) => `"${n.replace(/"/g, '""')}"`;
 
@@ -70,7 +70,7 @@ export async function importRecording(file: string): Promise<Recording> {
     const peak = (k: 'th' | 'br') => all.reduce((m, s) => Math.max(m, s[k]), 0);
     for (const k of ['th', 'br'] as const) if (peak(k) > 0 && peak(k) <= 0.011) for (const s of all) { s[k] *= 100; }
     if (all.length && all.reduce((m, s) => Math.max(m, s.v), 0) < 120) for (const s of all) s.v *= 3.6;
-    return { track: meta.TrackName ?? '?', vehicle: meta.CarName ?? '?', className: meta.CarClass ?? '', type: meta.SessionType ?? '', laps };
+    return { trackLength: len, track: meta.TrackName ?? '?', vehicle: meta.CarName ?? '?', className: meta.CarClass ?? '', type: meta.SessionType ?? '', laps };
   } finally {
     con.closeSync();
     inst.closeSync();

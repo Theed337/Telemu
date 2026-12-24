@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import type { LapRecord, Sample } from './types';
+import type { ProfileLap } from './engine/profile';
 
 export interface SessionRow { id: number; started: string; track: string; type: string; vehicle: string; className: string; source: string; laps: number; best: number | null; place: number; classPlace: number }
 export type LapRow = Omit<LapRecord, 'samples'> & { id: number };
@@ -12,11 +13,15 @@ export class Storage {
     this.db.exec(`PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;
       CREATE TABLE IF NOT EXISTS sessions(id INTEGER PRIMARY KEY, started TEXT, track TEXT, type TEXT, vehicle TEXT, className TEXT, source TEXT, place INTEGER, classPlace INTEGER);
       CREATE TABLE IF NOT EXISTS laps(id INTEGER PRIMARY KEY, sessionId INTEGER REFERENCES sessions(id) ON DELETE CASCADE, lap INTEGER, time REAL, s1 REAL, s2 REAL, s3 REAL, valid INTEGER, pit INTEGER, stint INTEGER, fuelUsed REAL, veUsed REAL, treadLeft REAL, trace BLOB);
-      PRAGMA user_version=1;`);
+      `);
+    // Schema 2: Streckenlänge für die Kilometerstatistik (vorhandene Daten bleiben erhalten)
+    const columns = this.db.prepare('PRAGMA table_info(sessions)').all() as { name: string }[];
+    if (!columns.some((c) => c.name === 'trackLength')) this.db.exec('ALTER TABLE sessions ADD COLUMN trackLength REAL');
+    this.db.exec('PRAGMA user_version=2');
   }
-  createSession(s: { track: string; type: string; vehicle: string; className: string; source: string }): number {
-    return Number(this.db.prepare('INSERT INTO sessions(started,track,type,vehicle,className,source) VALUES(?,?,?,?,?,?)')
-      .run(new Date().toISOString(), s.track, s.type, s.vehicle, s.className, s.source).lastInsertRowid);
+  createSession(s: { track: string; type: string; vehicle: string; className: string; source: string; trackLength?: number }): number {
+    return Number(this.db.prepare('INSERT INTO sessions(started,track,type,vehicle,className,source,trackLength) VALUES(?,?,?,?,?,?,?)')
+      .run(new Date().toISOString(), s.track, s.type, s.vehicle, s.className, s.source, s.trackLength ?? null).lastInsertRowid);
   }
   setPlace(id: number, place: number, classPlace: number) { this.db.prepare('UPDATE sessions SET place=?, classPlace=? WHERE id=?').run(place, classPlace, id); }
   addLap(sessionId: number, l: LapRecord) {
@@ -40,6 +45,10 @@ export class Storage {
     const r = this.db.prepare(`SELECT MIN(l.time) AS t FROM laps l JOIN sessions s ON s.id=l.sessionId
       WHERE s.track=? AND s.className=? AND s.source!='demo' AND l.valid=1 AND l.pit=0`).get(track, className) as { t: number | null };
     return r.t;
+  }
+  profileLaps(): ProfileLap[] {
+    return (this.db.prepare(`SELECT s.id AS sessionId, s.started, s.track, s.className, s.vehicle, s.trackLength, l.time, l.valid, l.pit
+      FROM laps l JOIN sessions s ON s.id=l.sessionId WHERE s.source!='demo' ORDER BY l.id`).all() as any[]).map((r) => ({ ...r, valid: !!r.valid, pit: !!r.pit }));
   }
   deleteSession(id: number) { this.db.prepare('DELETE FROM sessions WHERE id=?').run(id); }
   backup(target: string) { this.db.exec(`VACUUM INTO '${target.replace(/'/g, "''")}'`); }

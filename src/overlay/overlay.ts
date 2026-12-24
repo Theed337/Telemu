@@ -6,6 +6,7 @@ import { t, fmt, fmtTime, type Lang } from '../ui/i18n';
 const q = new URLSearchParams(location.search);
 const id = q.get('w') ?? 'dash';
 const root = document.getElementById('root')!;
+root.style.zoom = String(Math.min(2, Math.max(0.5, Number(q.get('scale')) || 1)));
 if (q.get('edit')) document.body.classList.add('edit');
 
 const esc = (s: unknown) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);

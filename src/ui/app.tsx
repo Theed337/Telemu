@@ -37,7 +37,7 @@ function App() {
   return (
     <div className="app">
       <nav>
-        <h1>STINT<span>WERK</span></h1>
+        <h1>TELE<span>MU</span></h1>
         {modules.map((m) => <button key={m.id} className={m.id === page ? 'active' : ''} onClick={() => setPage(m.id)}>{t(lang, m.id)}</button>)}
         <div className={'status ' + (connected ? 'on' : '')}>{t(lang, connected ? 'connected' : 'disconnected')}</div>
         <small>v{state.version}</small>

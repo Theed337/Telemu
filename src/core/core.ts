@@ -35,7 +35,7 @@ export class Core {
       this.lastET = s.currentET;
       const lap = this.recorder.update(frame);
       if (lap) {
-        this.sessionId ??= this.storage.createSession({ track: s.track, type: s.type, vehicle: p.vehicle, className: p.className, source: frame.source });
+        this.sessionId ??= this.storage.createSession({ track: s.track, type: s.type, vehicle: p.vehicle, className: p.className, source: frame.source, trackLength: s.trackLength });
         this.storage.addLap(this.sessionId, lap);
         this.laps.push(lap);
         if (lap.valid && !lap.pit && lap.time && (!this.best || lap.time < this.best.time!)) this.best = lap;

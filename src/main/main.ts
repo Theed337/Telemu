@@ -7,6 +7,8 @@ import { Storage } from '../core/storage';
 import { DemoSource } from '../core/sources/demo';
 import { simulate } from '../core/engine/strategy';
 import { corners, deltaTrace } from '../core/engine/analysis';
+import { planTeam } from '../core/engine/teamPlan';
+import { buildProfile } from '../core/engine/profile';
 import type { TelemetrySource } from '../core/types';
 import { SharedMemorySource } from './shmSource';
 import { OverlayServer } from './overlayServer';
@@ -15,7 +17,7 @@ import { Updater } from './updater';
 const WIDGETS = ['dash', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'map'] as const;
 interface Settings {
   lang: 'de' | 'en'; demo: boolean; port: number; lan: boolean; reserveLaps: number; speech: boolean; telemetryDir: string;
-  overlays: Record<string, { on: boolean; bounds?: Electron.Rectangle }>;
+  overlays: Record<string, { on: boolean; bounds?: Electron.Rectangle; scale?: number; opacity?: number }>;
 }
 const defaults: Settings = { lang: 'de', demo: false, port: 8642, lan: false, reserveLaps: 1, speech: false, telemetryDir: '', overlays: {} };
 
@@ -70,14 +72,21 @@ function syncOverlays() {
     const cfg = settings.overlays[id];
     let o = overlays.get(id);
     if (!cfg?.on) { o?.destroy(); overlays.delete(id); continue; }
-    if (o) continue;
+    const scale = Math.min(2, Math.max(0.5, cfg.scale ?? 1));
+    const opacity = Math.min(1, Math.max(0.3, cfg.opacity ?? 1));
+    if (o) {
+      o.setOpacity(opacity);
+      if (!o.webContents.getURL().includes(`&scale=${scale}`)) void o.loadURL(`${overlayUrl(id)}&scale=${scale}${edit ? '&edit=1' : ''}`);
+      continue;
+    }
     const i = WIDGETS.indexOf(id);
     const fallback = { x: 40 + (i % 3) * 380, y: 40 + Math.floor(i / 3) * 280, width: 360, height: 260 };
     const b = cfg.bounds && screen.getAllDisplays().some((d) => cfg.bounds!.x < d.bounds.x + d.bounds.width && cfg.bounds!.x + cfg.bounds!.width > d.bounds.x) ? cfg.bounds : fallback;
     o = new BrowserWindow({ ...b, frame: false, transparent: true, resizable: true, skipTaskbar: true, hasShadow: false, focusable: false, webPreferences: { sandbox: true, contextIsolation: true } });
     o.setAlwaysOnTop(true, 'screen-saver');
     o.setIgnoreMouseEvents(!edit);
-    void o.loadURL(overlayUrl(id) + (edit ? '&edit=1' : ''));
+    o.setOpacity(opacity);
+    void o.loadURL(`${overlayUrl(id)}&scale=${scale}${edit ? '&edit=1' : ''}`);
     const remember = () => { settings.overlays[id].bounds = o!.getBounds(); save(); };
     o.on('moved', remember);
     o.on('resized', remember);
@@ -121,6 +130,8 @@ const api: Record<string, (...a: any[]) => unknown> = {
     return { ref, cmp, delta: deltaTrace(ref, cmp), corners: corners(ref, cmp) };
   },
   simulate: (i: any) => simulate(i),
+  planTeam: (i: any) => planTeam(i),
+  profile: () => buildProfile(storage.profileLaps()),
   async exportSession(id: number, format: 'csv' | 'json' | 'pdf') {
     const r = await dialog.showSaveDialog(win!, { defaultPath: `telemu-session-${id}.${format}` });
     if (r.canceled || !r.filePath) return;
@@ -144,7 +155,7 @@ const api: Record<string, (...a: any[]) => unknown> = {
     const { importRecording } = await import('../core/duckdbImport');
     const rec = await importRecording(join(findTelemetryDir(), basename(name)));
     if (!rec.laps.length) return 0;
-    const id = storage.createSession({ track: rec.track, type: rec.type, vehicle: rec.vehicle, className: rec.className, source: 'imported' });
+    const id = storage.createSession({ track: rec.track, type: rec.type, vehicle: rec.vehicle, className: rec.className, source: 'imported', trackLength: rec.trackLength });
     for (const l of rec.laps) storage.addLap(id, l);
     return rec.laps.length;
   },

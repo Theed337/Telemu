@@ -12,6 +12,9 @@ import { Storage } from '../src/core/storage';
 import { simulate } from '../src/core/engine/strategy';
 import { corners, deltaTrace } from '../src/core/engine/analysis';
 import { importRecording } from '../src/core/duckdbImport';
+import { DatabaseSync } from 'node:sqlite';
+import { planTeam } from '../src/core/engine/teamPlan';
+import { buildProfile } from '../src/core/engine/profile';
 
 const dir = mkdtempSync(join(tmpdir(), 'sw-'));
 const fixture = readFileSync(new URL('./fixture.bin', import.meta.url));
@@ -101,4 +104,44 @@ test('Leistung: ein Parser-Durchlauf unter 2 ms', () => {
   const t = performance.now();
   for (let i = 0; i < 500; i++) parseFrame(fixture);
   assert.ok((performance.now() - t) / 500 < 2);
+});
+
+test('Teamplan: Rennen abgedeckt, Fahrzeit verteilt, Regeln eingehalten', () => {
+  const p = planTeam({ raceMin: 360, lapTime: 210, lapsPerStint: 12, pitSec: 60, maxInRow: 2, minDriveMin: 60, maxDriveMin: 0, drivers: [{ name: 'A', offset: 0 }, { name: 'B', offset: 1 }, { name: 'C', offset: 2 }] })!;
+  const last = p.stints.at(-1)!;
+  assert.ok(last.startAt + last.duration >= 360 * 60);
+  assert.ok(last.startAt < 360 * 60);
+  const t = p.totals.map((d) => d.driveSec);
+  assert.ok(Math.max(...t) - Math.min(...t) <= 13 * 212);
+  assert.equal(p.warnings.length, 0);
+  for (let i = 2; i < p.stints.length; i++) assert.ok(new Set(p.stints.slice(i - 2, i + 1).map((s) => s.driver)).size > 1);
+  const solo = planTeam({ raceMin: 120, lapTime: 100, lapsPerStint: 20, pitSec: 30, maxInRow: 1, minDriveMin: 0, maxDriveMin: 60, drivers: [{ name: 'A', offset: 0 }] })!;
+  assert.deepEqual(solo.warnings.map((w) => w.id), ['overMax']);
+  assert.equal(planTeam({ raceMin: 60, lapTime: 0, lapsPerStint: 10, pitSec: 0, maxInRow: 1, minDriveMin: 0, maxDriveMin: 0, drivers: [] }), null);
+});
+
+test('Profil: Bewertung nur mit genug Daten, Ausreißer zählen nicht', () => {
+  const lap = (time: number | null, valid = true) => ({ sessionId: 1, started: '2026-12-01T00:00:00Z', track: 'T', className: 'GT3', vehicle: 'V', trackLength: 5000, time, valid, pit: false });
+  const few = buildProfile([lap(100), lap(101)]);
+  assert.equal(few.scores.total, null);
+  assert.equal(few.km, 10);
+  const p = buildProfile([lap(100), lap(100), lap(100), lap(100), lap(100), lap(160), lap(null, false)]);
+  assert.equal(p.scores.consistency, 100);
+  assert.equal(p.scores.pace, 100);
+  assert.equal(p.scores.clean, 86);
+  assert.equal(p.records[0].best, 100);
+});
+
+test('Datenbank aus 0.1.x wird ohne Verlust erweitert', () => {
+  const file = join(dir, 'alt.sqlite');
+  const old = new DatabaseSync(file);
+  old.exec(`CREATE TABLE sessions(id INTEGER PRIMARY KEY, started TEXT, track TEXT, type TEXT, vehicle TEXT, className TEXT, source TEXT, place INTEGER, classPlace INTEGER);
+    INSERT INTO sessions(started,track,type,vehicle,className,source) VALUES('2026-12-24','Alt','race','V','GT3','live'); PRAGMA user_version=1`);
+  old.close();
+  const s = new Storage(file);
+  assert.equal(s.sessions()[0].track, 'Alt');
+  s.createSession({ track: 'Neu', type: 'race', vehicle: 'V', className: 'GT3', source: 'live', trackLength: 4000 });
+  assert.equal(s.sessions().length, 2);
+  s.close();
+  new Storage(file).close();
 });
