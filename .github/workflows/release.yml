@@ -37,7 +37,7 @@ jobs:
           if (Test-Path "$data\error.log") {
             $log = Get-Content "$data\error.log" -Raw
             Write-Host $log
-            if ($log -notmatch 'latest\.yml|releases') { throw "Fehler im Protokoll" }
+            if ($log -notmatch 'No published versions|latest\.yml') { throw "Fehler im Protokoll" }
           }
           Stop-Process -Name Telemu -Force -ErrorAction SilentlyContinue
       - name: Release veröffentlichen (nur neue Version)
