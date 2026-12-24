@@ -53,7 +53,7 @@ Dunkel, linke Navigation: Dashboard, Strategie, Team-Stints, Rundenanalyse, Renn
 | 2 | Overlay-/Dash-Designer, Ergebnis-XML, REST-Daten | hoch | mittel |
 | 3 | Stintplaner für Teams, Berichte, Fahrerprofil, Training | hoch | mittel |
 | 4 | Broadcast-Editor, Setup- und Track-Center | mittel | mittel |
-| 5 | Lackierungs-Editor 2D, 3D-Druck, Hardware | mittel | mittel |
+| 5 | Lackierungs-Editor 2D, Hardware | mittel | mittel |
 | 6 | Community und Liga | mittel | sehr hoch |
 
 ## Offene Punkte

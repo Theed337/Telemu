@@ -16,7 +16,7 @@ const rows: [string, string, S, string, string][] = [
   ['Dashboard anpassen, Overlay-Größe', 'Dashboard layout, overlay size', 'done', '', ''],
   ['Freier Overlay-/MFD-Designer', 'Free overlay/MFD designer', 'planned', '', ''], ['Broadcast-Editor & Director', 'Broadcast editor', 'planned', '', ''],
   ['Setup Center, Track Center, Training', 'Setup, track, training centres', 'planned', '', ''],
-  ['Lackierungs-Editor (2D)', 'Livery editor (2D)', 'planned', 'Vorlagen aus deiner Installation', 'Templates from your install'], ['3D-Druck, Hardware Center', '3D print, hardware', 'planned', '', ''],
+  ['Lackierungs-Editor (2D)', 'Livery editor (2D)', 'planned', 'Vorlagen aus deiner Installation', 'Templates from your install'], ['Hardware Center', 'Hardware', 'planned', '', ''],
   ['Community, Freunde, Liga', 'Community, friends, league', 'planned', 'Braucht Server, Impressum, Datenschutz', 'Needs server and legal setup'],
   ['3D-Vorschau mit Spielmodellen', '3D preview with game models', 'blocked', 'Modelle verschlüsselt, EULA verbietet Auslesen', 'Encrypted, EULA forbids extraction'],
   ['Offizielle Ratings/Rankings abfragen', 'Official ratings/rankings', 'blocked', 'Studio 397 geht dagegen vor', 'Studio 397 acts against this'],
