@@ -1,0 +1,43 @@
+/** Lokale Schnittstelle von LMU (127.0.0.1, nur lesend). Inoffiziell: jedes Feld wird geprüft. */
+import { get } from 'node:http';
+import type { Session } from '../types';
+
+export interface Forecast { at: number; sky: number; tempC: number; rain: number } // at, rain: 0..1
+export interface LmuData { weather: Forecast[]; pitSeconds: number | null }
+
+const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+
+export function parseForecast(json: any, type: Session['type']): Forecast[] {
+  const data = json?.[type === 'qualifying' ? 'QUALIFY' : type === 'race' || type === 'warmup' ? 'RACE' : 'PRACTICE'];
+  return ['START', 'NODE_25', 'NODE_50', 'NODE_75', 'FINISH'].flatMap((name, i) => {
+    const n = data?.[name];
+    const sky = num(n?.WNV_SKY?.currentValue), tempC = num(n?.WNV_TEMPERATURE?.currentValue), rain = num(n?.WNV_RAIN_CHANCE?.currentValue);
+    return sky === null || tempC === null || rain === null ? [] : [{ at: i / 4, sky, tempC, rain: Math.min(1, Math.max(0, rain / 100)) }];
+  });
+}
+/** Standzeit für die aktuell im Boxenmenü gewählten Arbeiten; 0 = nichts gewählt. */
+export const parsePitSeconds = (json: any) => { const v = num(json?.total); return v !== null && v > 0 ? v : null; };
+
+function read(host: string, port: number, path: string): Promise<unknown> {
+  return new Promise((resolve) => {
+    const req = get({ host, port, path, timeout: 1500 }, (res) => {
+      let body = '';
+      res.setEncoding('utf8');
+      res.on('data', (d) => { body += d; if (body.length > 2_000_000) req.destroy(); });
+      res.on('end', () => { try { resolve(res.statusCode === 200 ? JSON.parse(body) : null); } catch { resolve(null); } });
+      res.on('error', () => resolve(null));
+    });
+    req.on('timeout', () => req.destroy());
+    req.on('error', () => resolve(null));
+    req.on('close', () => resolve(null));
+  });
+}
+
+/** null = Schnittstelle nicht erreichbar. Manche Spielversionen lauschen nur auf IPv6. */
+export async function readLmu(type: Session['type'], port = 6397): Promise<LmuData | null> {
+  for (const host of ['127.0.0.1', '::1']) {
+    const [weather, pit] = await Promise.all([read(host, port, '/rest/sessions/weather'), read(host, port, '/rest/strategy/pitstop-estimate')]);
+    if (weather || pit) return { weather: parseForecast(weather, type), pitSeconds: parsePitSeconds(pit) };
+  }
+  return null;
+}

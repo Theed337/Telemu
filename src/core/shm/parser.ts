@@ -121,9 +121,9 @@ export function parseFrame(buf: Buffer): Frame | null {
       heading: Math.atan2(t.sub('mOri', 2).num('x'), t.sub('mOri', 2).num('z')),
       wheels: [0, 1, 2, 3].map((i) => {
         const w = t.sub('mWheels', i);
-        const temps = w.list('mTemperature');
+        const temps = w.list('mTemperature').map((k) => k - 273.15); // links, Mitte, rechts
         return {
-          tempC: (temps[0] + temps[1] + temps[2]) / 3 - 273.15, optimalC: w.num('mOptimalTemp'),
+          tempC: (temps[0] + temps[1] + temps[2]) / 3, tempsC: temps, optimalC: w.num('mOptimalTemp'),
           pressureKPa: w.num('mPressure'), treadLeft: w.num('mWear'), brakeC: w.num('mBrakeTemp'), flat: w.bool('mFlat'),
         };
       }),

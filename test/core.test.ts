@@ -1,3 +1,6 @@
+import { TyreMonitor } from '../src/core/engine/tyres.ts';
+import { boxCall } from '../src/core/engine/boxCall.ts';
+import { parseForecast, parsePitSeconds } from '../src/core/sources/lmuRest.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, mkdtempSync } from 'node:fs';
@@ -144,4 +147,36 @@ test('Datenbank aus 0.1.x wird ohne Verlust erweitert', () => {
   assert.equal(s.sessions().length, 2);
   s.close();
   new Storage(file).close();
+});
+
+test('Reifendruck: Vorschlag aus Zielwert oder Temperatur, Stintwechsel setzt zurück', () => {
+  const src = new DemoSource(0.5), m = new TyreMonitor();
+  for (let i = 0; i < 400; i++) m.update(src.read());
+  const free = m.report({ front: 0, rear: 0 }).wheels;
+  assert.deepEqual(free.map((w) => w.changeKPa), [-2, -2, 2, 2]);
+  assert.equal(m.report({ front: 180, rear: 0 }).wheels[0].changeKPa, 8);
+  const f = src.read();
+  f.player!.inPits = true; m.update(f);
+  assert.equal(m.report({ front: 0, rear: 0 }).wheels.length, 4);
+  f.player!.inPits = false; m.update(f);
+  assert.equal(m.report({ front: 0, rear: 0 }).wheels.length, 0);
+});
+
+test('Boxenansage: Kraftstoff und Reifen, reicht bis ins Ziel', () => {
+  const f = new DemoSource().read();
+  f.player!.lap = 5; f.player!.lapDist = 0;
+  const plan = { lapsOnFuel: 3, lapsOnVe: null, lapsToGo: 20 } as any;
+  assert.deepEqual(boxCall(f, plan, [], 1, 0.3), { lapsLeft: 1, lap: 6, reason: 'fuel' });
+  assert.equal(boxCall(f, { ...plan, lapsToGo: 2 }, [], 1, 0.3), null);
+  const laps = [0.6, 0.5, 0.4].map((treadLeft) => ({ stint: 1, treadLeft })) as any;
+  f.player!.wheels.forEach((w) => (w.treadLeft = 0.4));
+  assert.equal(boxCall(f, plan, laps, 1, 0.3)!.reason, 'tyres');
+});
+
+test('LMU-Schnittstelle: Wetter lesen, kaputte Antworten ignorieren', () => {
+  const node = { WNV_SKY: { currentValue: 2 }, WNV_TEMPERATURE: { currentValue: 21 }, WNV_RAIN_CHANCE: { currentValue: 40 } };
+  assert.deepEqual(parseForecast({ RACE: { NODE_50: node } }, 'race'), [{ at: 0.5, sky: 2, tempC: 21, rain: 0.4 }]);
+  assert.deepEqual(parseForecast(null, 'race'), []);
+  assert.equal(parsePitSeconds({ total: 0 }), null);
+  assert.equal(parsePitSeconds({ total: 34.5 }), 34.5);
 });

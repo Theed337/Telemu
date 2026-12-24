@@ -64,7 +64,7 @@ export class DemoSource implements TelemetrySource {
         place: 3, classPlace: 3, lastLap: this.last, bestLap: this.best, lastS1: null, lastS2: null, pitstops: 0, penalties: 0, damage: 0,
         x: point(this.d).x, z: point(this.d).z,
         heading: Math.atan2(point(this.d + 5).x - point(this.d).x, -(point(this.d + 5).z - point(this.d).z)),
-        wheels: [0, 1, 2, 3].map((i) => ({ tempC: temp + i * 2, optimalC: 85, pressureKPa: 172 + i, treadLeft: Math.max(0.3, 1 - this.t / (4000 - i * 200)), brakeC: braking ? 610 : 420, flat: false })),
+        wheels: [0, 1, 2, 3].map((i) => ({ tempC: temp + i * 2, tempsC: [temp + i * 2 - 2, temp + i * 2 + (i < 2 ? 5 : -5), temp + i * 2], optimalC: 85, pressureKPa: 172 + i, treadLeft: Math.max(0.3, 1 - this.t / (4000 - i * 200)), brakeC: braking ? 610 : 420, flat: false })),
       },
     };
   }

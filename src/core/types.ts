@@ -1,6 +1,6 @@
 /** Normalisiertes Datenmodell. Alle Module sehen nur diese Typen, nie das Spielformat. */
 export type SourceKind = 'live' | 'demo' | 'none';
-export interface Wheel { tempC: number; optimalC: number; pressureKPa: number; treadLeft: number; brakeC: number; flat: boolean }
+export interface Wheel { tempC: number; tempsC: number[]; optimalC: number; pressureKPa: number; treadLeft: number; brakeC: number; flat: boolean }
 export interface Car {
   id: number; driver: string; vehicle: string; className: string; place: number; classPlace: number;
   lapDist: number; laps: number; lastLap: number | null; bestLap: number | null; inPits: boolean;

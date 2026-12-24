@@ -2,6 +2,7 @@
 import type { Snapshot } from '../core/core';
 import type { Car } from '../core/types';
 import { t, fmt, fmtTime, type Lang } from '../ui/i18n';
+import { boxText, changeText } from '../ui/tyreText';
 
 const q = new URLSearchParams(location.search);
 const id = q.get('w') ?? 'dash';
@@ -52,9 +53,9 @@ const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
   },
   fuel: (s, l) => {
     const p = s.frame.player!, f = s.plan!;
-    return `<div class="grid">${stat(t(l, 'fuel'), fmt(p.fuel) + ' l')}${stat(t(l, 've'), p.virtualEnergy === null ? '–' : fmt(p.virtualEnergy * 100) + ' %')}${stat(t(l, 'perLap'), fmt(f.fuel.avg5, 2) + ' l')}${stat(t(l, 'range'), fmt(Math.min(f.lapsOnFuel ?? Infinity, f.lapsOnVe ?? Infinity)))}${stat(t(l, 'toAdd'), f.fuelToAdd === null ? '–' : fmt(f.fuelToAdd) + ' l')}${stat(t(l, 'pitBy'), f.pitByLap === null ? '–' : String(f.pitByLap))}</div>`;
+    return `<div class="grid">${stat(t(l, 'fuel'), fmt(p.fuel) + ' l')}${stat(t(l, 've'), p.virtualEnergy === null ? '–' : fmt(p.virtualEnergy * 100) + ' %')}${stat(t(l, 'perLap'), fmt(f.fuel.avg5, 2) + ' l')}${stat(t(l, 'range'), fmt(Math.min(f.lapsOnFuel ?? Infinity, f.lapsOnVe ?? Infinity)))}${stat(t(l, 'toAdd'), f.fuelToAdd === null ? '–' : fmt(f.fuelToAdd) + ' l')}${stat(t(l, 'pitBy'), f.pitByLap === null ? '–' : String(f.pitByLap))}</div>${s.box && s.box.lapsLeft <= 5 ? `<div class="msg ${s.box.lapsLeft ? 'warn' : 'alert'}">${esc(boxText(l, s.box))}</div>` : ''}`;
   },
-  tyres: (s, l) => `<div class="grid">${s.frame.player!.wheels.map((w, i) => `<div class="tyre ${w.optimalC && w.tempC > w.optimalC + 15 ? 'hot' : w.optimalC && w.tempC < w.optimalC - 15 ? 'cold' : ''}"><small>${(l === 'de' ? ['VL', 'VR', 'HL', 'HR'] : ['FL', 'FR', 'RL', 'RR'])[i]}</small><b>${fmt(w.tempC, 0)}°</b><span>${fmt(w.pressureKPa, 0)} kPa · ${fmt(w.treadLeft * 100, 0)}%</span><span>${esc(t(l, 'brake'))} ${fmt(w.brakeC, 0)}°</span></div>`).join('')}</div>`,
+  tyres: (s, l) => `<div class="grid">${s.frame.player!.wheels.map((w, i) => `<div class="tyre ${w.optimalC && w.tempC > w.optimalC + 15 ? 'hot' : w.optimalC && w.tempC < w.optimalC - 15 ? 'cold' : ''}"><small>${(l === 'de' ? ['VL', 'VR', 'HL', 'HR'] : ['FL', 'FR', 'RL', 'RR'])[i]}</small><b>${fmt(w.tempC, 0)}°</b><span>${fmt(w.pressureKPa, 0)} kPa · ${fmt(w.treadLeft * 100, 0)}%</span><span>${esc(t(l, 'brake'))} ${fmt(w.brakeC, 0)}°</span>${s.tyres.wheels[i] ? `<span>${esc(changeText(l, s.tyres.wheels[i].changeKPa))}</span>` : ''}</div>`).join('')}</div>`,
   radar: (s) => {
     const p = s.frame.player!, sin = Math.sin(p.heading), cos = Math.cos(p.heading);
     const dots = s.frame.cars.filter((c) => !c.isPlayer && !c.inPits).map((c) => {

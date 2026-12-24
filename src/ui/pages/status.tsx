@@ -14,6 +14,8 @@ const rows: [string, string, S, string, string][] = [
   ['Team-Stintplaner', 'Team stint planner', 'done', 'Schätzung aus Eingaben', 'Estimate from inputs'],
   ['Fahrerprofil & eigene Bewertung', 'Driver profile & own rating', 'done', 'Mit Testdaten geprüft', 'Verified with test data'],
   ['Dashboard anpassen, Overlay-Größe', 'Dashboard layout, overlay size', 'done', '', ''],
+  ['Reifendruck-Empfehlung & Boxenansage', 'Tyre pressure advice & box call', 'untested', 'Schätzung, noch nicht mit LMU geprüft', 'Estimate, not yet verified with LMU'],
+  ['Wetter & Standzeit (lokale LMU-Schnittstelle)', 'Weather & pit time (local LMU interface)', 'untested', 'Nur lesend, Schnittstelle inoffiziell', 'Read-only, unofficial interface'],
   ['Freier Overlay-/MFD-Designer', 'Free overlay/MFD designer', 'planned', '', ''], ['Broadcast-Editor & Director', 'Broadcast editor', 'planned', '', ''],
   ['Setup Center, Track Center, Training', 'Setup, track, training centres', 'planned', '', ''],
   ['Lackierungs-Editor (2D)', 'Livery editor (2D)', 'planned', 'Vorlagen aus deiner Installation', 'Templates from your install'], ['Hardware Center', 'Hardware', 'planned', '', ''],

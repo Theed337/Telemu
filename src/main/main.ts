@@ -9,6 +9,7 @@ import { simulate } from '../core/engine/strategy';
 import { corners, deltaTrace } from '../core/engine/analysis';
 import { planTeam } from '../core/engine/teamPlan';
 import { buildProfile } from '../core/engine/profile';
+import { readLmu, type LmuData } from '../core/sources/lmuRest';
 import type { TelemetrySource } from '../core/types';
 import { SharedMemorySource } from './shmSource';
 import { OverlayServer } from './overlayServer';
@@ -16,10 +17,10 @@ import { Updater } from './updater';
 
 const WIDGETS = ['dash', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'map'] as const;
 interface Settings {
-  lang: 'de' | 'en'; demo: boolean; port: number; lan: boolean; reserveLaps: number; speech: boolean; telemetryDir: string;
+  lang: 'de' | 'en'; demo: boolean; port: number; lan: boolean; reserveLaps: number; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; telemetryDir: string;
   overlays: Record<string, { on: boolean; bounds?: Electron.Rectangle; scale?: number; opacity?: number }>;
 }
-const defaults: Settings = { lang: 'de', demo: false, port: 8642, lan: false, reserveLaps: 1, speech: false, telemetryDir: '', overlays: {} };
+const defaults: Settings = { lang: 'de', demo: false, port: 8642, lan: false, reserveLaps: 1, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, telemetryDir: '', overlays: {} };
 
 let settings: Settings;
 let win: BrowserWindow | null = null;
@@ -27,6 +28,7 @@ let storage: Storage, core: Core, server: OverlayServer;
 let source: TelemetrySource;
 let edit = false;
 let snapshot: Snapshot | null = null;
+let lmu: LmuData | null = null;
 const overlays = new Map<string, BrowserWindow>();
 // Während einer laufenden Session wird nicht neu gestartet
 const updater = new Updater(() => snapshot?.frame.source === 'live' && !!snapshot.frame.session);
@@ -37,6 +39,17 @@ const save = () => writeFileSync(join(dataDir(), 'settings.json'), JSON.stringif
 function load(): Settings {
   try { return { ...defaults, ...JSON.parse(readFileSync(join(dataDir(), 'settings.json'), 'utf8')) }; }
   catch { return { ...defaults, lang: app.getLocale().startsWith('de') ? 'de' : 'en' }; }
+}
+function configureCore() {
+  core.reserveLaps = settings.reserveLaps;
+  core.treadLimit = settings.treadLimit / 100;
+  core.tyreTargets = { front: settings.tyreFront, rear: settings.tyreRear };
+}
+/** Wetter und Standzeit nur bei laufendem Spiel abfragen. */
+async function pollLmu() {
+  const s = snapshot?.frame.source === 'live' ? snapshot.frame.session : null;
+  try { lmu = s ? await readLmu(s.type) : null; } catch (e) { log(e); }
+  setTimeout(pollLmu, 5000);
 }
 function setSource() {
   source?.close();
@@ -114,7 +127,7 @@ const api: Record<string, (...a: any[]) => unknown> = {
     settings = { ...settings, ...patch };
     settings.port = Math.min(65535, Math.max(1024, Math.round(settings.port) || 8642));
     save();
-    core.reserveLaps = settings.reserveLaps;
+    configureCore();
     if (before.demo !== settings.demo) setSource();
     if (before.port !== settings.port || before.lan !== settings.lan) await server.start(settings.port, settings.lan);
     if (before.port !== settings.port || before.lang !== settings.lang) setEdit(edit);
@@ -173,7 +186,7 @@ async function start() {
   storage = new Storage(join(dataDir(), 'telemu.sqlite'));
   try { backup(); } catch (e) { log(e); }
   core = new Core(storage);
-  core.reserveLaps = settings.reserveLaps;
+  configureCore();
   setSource();
   server = new OverlayServer(__dirname);
   await server.start(settings.port, settings.lan);
@@ -202,10 +215,12 @@ async function start() {
   setInterval(() => {
     try {
       snapshot = core.tick(source);
+      snapshot.lmu = lmu;
       if (++n % 2 === 0) server.broadcast({ ...snapshot, lang: settings.lang });
       if (n % 4 === 0) win?.webContents.send('snapshot', snapshot);
     } catch (e) { log(e); }
   }, 33);
+  void pollLmu();
 }
 
 process.on('uncaughtException', log);

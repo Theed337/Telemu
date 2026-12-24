@@ -12,6 +12,7 @@ export function Settings({ state, lang, refresh }: PageProps) {
         <label>{t(lang, 'language')}<select value={s.lang} onChange={(e) => set({ lang: e.target.value })}><option value="de">Deutsch</option><option value="en">English</option></select></label>
         {check('demo')}{check('speech')}{check('lan')}
         <label>{t(lang, 'reserve')}<input type="number" min="0" step="0.5" value={s.reserveLaps} onChange={(e) => set({ reserveLaps: Number(e.target.value) })} /></label>
+        {(['treadLimit', 'tyreFront', 'tyreRear'] as const).map((k) => <label key={k}>{t(lang, k)}<input type="number" min="0" defaultValue={s[k]} onBlur={(e) => set({ [k]: Number(e.target.value) })} /></label>)}
         <label>{t(lang, 'port')}<input type="number" defaultValue={s.port} onBlur={(e) => set({ port: Number(e.target.value) })} /></label>
         <p>Version {state.version} · {t(lang, 'up_' + state.update.status, [state.update.version, state.update.percent])}</p>
         <button onClick={() => call('checkUpdate').then(refresh)}>{t(lang, 'checkUpdate')}</button>

@@ -2,8 +2,9 @@ import { useState, type ReactNode } from 'react';
 import { t, fmt, fmtTime, fmtClock } from '../i18n';
 import type { PageProps } from '../bridge';
 import { Card, Stat, Table } from './common';
+import { TyreAdviceView, boxText } from './tyres';
 
-const CARDS = ['session', 'lap', 'fuel', 'engineer', 'standings'] as const;
+const CARDS = ['session', 'lap', 'fuel', 'tyres', 'weather', 'engineer', 'standings'] as const;
 type Id = (typeof CARDS)[number];
 interface Layout { order: Id[]; hidden: Id[] }
 function loadLayout(): Layout {
@@ -58,6 +59,14 @@ export function Dashboard({ snap, lang }: PageProps) {
         </div>
       </Card>
     ),
+    tyres: <TyreAdviceView report={snap.tyres} lang={lang} />,
+    weather: (
+      <Card title={t(lang, 'weather')} tag={t(lang, 'live')}>
+        {snap.lmu?.weather.length ? <Table head={[t(lang, 'sessionPart'), t(lang, 'temp'), t(lang, 'rainChance')]}
+          rows={snap.lmu.weather.map((w) => [`${w.at * 100} %`, `${fmt(w.tempC, 0)} °C`, `${fmt(w.rain * 100, 0)} %`])} /> : <p>{t(lang, 'noLmu')}</p>}
+        {snap.lmu?.pitSeconds != null && <Stat k={t(lang, 'pitEstimate')} v={`${fmt(snap.lmu.pitSeconds)} s`} />}
+      </Card>
+    ),
     engineer: (
       <Card title={t(lang, 'engineer')}>
         {snap.advice.length ? snap.advice.map((a) => <div key={a.id} className={'msg ' + a.level}>{t(lang, 'a_' + a.id, a.values)}</div>) : <p>{t(lang, 'noAdvice')}</p>}
@@ -70,9 +79,10 @@ export function Dashboard({ snap, lang }: PageProps) {
       </Card>
     ),
   };
-  const titles: Record<Id, string> = { session: t(lang, 'session'), lap: t(lang, 'lap'), fuel: t(lang, 'fuel'), engineer: t(lang, 'engineer'), standings: t(lang, 'w_standings') };
+  const titles: Record<Id, string> = { session: t(lang, 'session'), lap: t(lang, 'lap'), fuel: t(lang, 'fuel'), engineer: t(lang, 'engineer'), tyres: t(lang, 'pressure'), weather: t(lang, 'weather'), standings: t(lang, 'w_standings') };
   return (
     <>
+      {snap.box && snap.box.lapsLeft <= 5 && <div className={'msg ' + (snap.box.lapsLeft ? 'warn' : 'alert')}><b>{boxText(lang, snap.box)}</b></div>}
       <button onClick={() => setEdit(!edit)}>{t(lang, 'customize')}</button>
       {edit && <div className="layout">{layout.order.map((id) => (
         <div key={id}><label className="row"><input type="checkbox" checked={!layout.hidden.includes(id)} onChange={() => toggle(id)} />{titles[id]}</label>

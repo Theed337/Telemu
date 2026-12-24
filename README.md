@@ -18,6 +18,7 @@ Neue Versionen lädt und installiert die App beim Start selbst. Läuft gerade ei
 | Strategie, regelbasierter Renningenieur, Rundenvergleich | mit Testdaten geprüft |
 | Live-Telemetrie, DuckDB-Import, Overlays im Spiel | **noch nicht mit laufendem LMU geprüft** |
 | Team-Stintplaner, eigenes Fahrerprofil, Dashboard anpassen, Overlay-Größe und -Deckkraft (ab 0.2.0) | Berechnungen mit Testdaten geprüft, Bedienung noch nicht mit LMU-Daten |
+| Reifendruck-Empfehlung (geschätzt), Boxenansage, Wetter und Standzeit über die lokale LMU-Schnittstelle (ab 0.3.0) | Logik mit Testdaten geprüft, **noch nicht mit laufendem LMU** |
 | Community, Livery-Editor, MFD-/Broadcast-Designer, Setup-/Track-Center u. a. | geplant |
 
 Details: [docs/PRUEFBERICHT.md](docs/PRUEFBERICHT.md) · [Marktanalyse](docs/MARKTANALYSE.md) · [Rechtliches](docs/RECHTLICHES.md)
