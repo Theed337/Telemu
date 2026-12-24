@@ -1,0 +1,30 @@
+# Nach jedem Release: die vorherige Version installieren und prüfen, dass sie sich selbst aktualisiert.
+name: Auto-Update-Test
+on:
+  workflow_run: { workflows: ["Build und Release"], types: [completed] }
+  workflow_dispatch:
+jobs:
+  update:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: windows-latest
+    steps:
+      - shell: pwsh
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          $tags = @(gh release list -R $env:GITHUB_REPOSITORY --exclude-drafts -L 2 --json tagName -q '.[].tagName')
+          if ($tags.Count -lt 2) { Write-Host "Nur ein Release, nichts zu testen"; exit 0 }
+          $new = $tags[0].TrimStart('v'); $old = $tags[1]
+          gh release download $old -R $env:GITHUB_REPOSITORY -p 'Telemu-Setup-*.exe' -D old
+          Start-Process (Get-ChildItem old/*.exe).FullName -ArgumentList '/S' -Wait
+          $exe = (Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter Telemu.exe | Select-Object -First 1).FullName
+          Write-Host "Installiert: $((Get-Item $exe).VersionInfo.ProductVersion), erwartet danach: $new"
+          Start-Process $exe
+          foreach ($i in 1..60) {
+            Start-Sleep 5
+            $v = (Get-Item $exe -ErrorAction SilentlyContinue).VersionInfo.ProductVersion
+            if ($v -like "$new*" -and (Get-Process Telemu -ErrorAction SilentlyContinue)) {
+              Write-Host "Aktualisiert auf $v und neu gestartet"; Stop-Process -Name Telemu -Force; exit 0
+            }
+          }
+          Get-Content "$env:APPDATA\Telemu\error.log" -ErrorAction SilentlyContinue
+          throw "Update nicht installiert (Stand: $v)"
