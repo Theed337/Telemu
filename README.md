@@ -1,2 +1,35 @@
 # Telemu
-LMU Tool
+
+Kostenlose, lokale Companion-App für **Le Mans Ultimate** unter Windows 10/11: Live-Daten, Overlays, OBS-Quellen, Strategie, Rundenanalyse und Rennarchiv.
+
+> Inoffizielles Fanprojekt. Nicht verbunden mit, unterstützt oder geprüft von Studio 397, Motorsport Games, dem ACO, der FIA oder Fahrzeugherstellern. Alle Marken gehören ihren Inhabern.
+
+## Installieren
+1. Unter [Releases](https://github.com/Theed337/Telemu/releases/latest) die Datei `Telemu-Setup-x.y.z.exe` laden und ausführen.
+2. Der Installer ist nicht signiert. Meldet Windows SmartScreen „Der Computer wurde geschützt“: *Weitere Informationen* → *Trotzdem ausführen*.
+3. In LMU in den Einstellungen **Enable Plugins** einschalten. Für Overlays das Spiel im **randlosen Fenstermodus** starten.
+
+Neue Versionen lädt und installiert die App beim Start selbst. Läuft gerade eine Session, wird erst beim Beenden installiert.
+
+## Funktionsstand
+| Bereich | Stand |
+|---|---|
+| Rundenerkennung, Archiv, CSV/JSON/PDF | mit Testdaten geprüft |
+| Strategie, regelbasierter Renningenieur, Rundenvergleich | mit Testdaten geprüft |
+| Live-Telemetrie, DuckDB-Import, Overlays im Spiel | **noch nicht mit laufendem LMU geprüft** |
+| Community, Livery-Editor, MFD-/Broadcast-Designer, Setup-/Track-Center u. a. | geplant |
+
+Details: [docs/PRUEFBERICHT.md](docs/PRUEFBERICHT.md) · [Marktanalyse](docs/MARKTANALYSE.md) · [Rechtliches](docs/RECHTLICHES.md)
+
+## Entwickeln
+```
+npm ci
+npm test
+npm start          # unter Windows
+```
+- Neue Seite: Datei in `src/ui/pages/`, Eintrag in `src/ui/modules.tsx`, Name in `src/ui/i18n.ts`.
+- Neues Overlay: Eintrag in `widgets` (`src/overlay/overlay.ts`), in `WIDGETS` (`src/main/main.ts`) und `w_<id>` in i18n.
+- Neue Datenquelle (z. B. andere Simulation): `TelemetrySource` aus `src/core/types.ts` implementieren.
+- Neue Version ausliefern: Version in `package.json` erhöhen und auf `main` pushen. GitHub Actions testet, baut und veröffentlicht.
+
+Lizenz: MIT · [Fremdbestandteile](THIRD_PARTY_NOTICES.md)

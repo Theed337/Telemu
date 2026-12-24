@@ -1,0 +1,10 @@
+import type { Snapshot } from '../core/core';
+import type { Lang } from './i18n';
+declare global { interface Window { telemu: { call: (n: string, ...a: unknown[]) => Promise<any>; onSnapshot: (cb: (s: Snapshot) => void) => () => void } } }
+export const call = <T = void,>(name: string, ...args: unknown[]) => window.telemu.call(name, ...args) as Promise<T>;
+export const onSnapshot = (cb: (s: Snapshot) => void) => window.telemu.onSnapshot(cb);
+export interface AppState {
+  settings: { lang: Lang; demo: boolean; port: number; lan: boolean; reserveLaps: number; speech: boolean; overlays: Record<string, { on: boolean }> };
+  snapshot: Snapshot | null; edit: boolean; widgets: string[]; serverError: string | null; sourceError: string | null; telemetryDir: string; lanUrls: string[]; version: string; update: { status: string; version: string; percent: number };
+}
+export interface PageProps { state: AppState; snap: Snapshot | null; lang: Lang; refresh: () => void }

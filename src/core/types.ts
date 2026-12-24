@@ -1,0 +1,36 @@
+/** Normalisiertes Datenmodell. Alle Module sehen nur diese Typen, nie das Spielformat. */
+export type SourceKind = 'live' | 'demo' | 'none';
+export interface Wheel { tempC: number; optimalC: number; pressureKPa: number; treadLeft: number; brakeC: number; flat: boolean }
+export interface Car {
+  id: number; driver: string; vehicle: string; className: string; place: number; classPlace: number;
+  lapDist: number; laps: number; lastLap: number | null; bestLap: number | null; inPits: boolean;
+  timeIntoLap: number; estLap: number; x: number; z: number; isPlayer: boolean;
+}
+export interface Player {
+  vehicle: string; model: string; className: string;
+  speedKmh: number; rpm: number; maxRpm: number; gear: number;
+  throttle: number; brake: number; clutch: number; steering: number; gLat: number; gLong: number;
+  fuel: number; fuelCapacity: number; virtualEnergy: number | null; soc: number | null; brakeBiasRear: number;
+  lap: number; lapStartET: number; elapsed: number; lapDist: number; sector: 1 | 2 | 3; inPits: boolean; lapInvalid: boolean;
+  place: number; classPlace: number; lastLap: number | null; bestLap: number | null;
+  lastS1: number | null; lastS2: number | null; pitstops: number; penalties: number; damage: number;
+  x: number; z: number; heading: number; wheels: Wheel[];
+}
+export interface Session {
+  track: string; type: 'test' | 'practice' | 'qualifying' | 'warmup' | 'race'; phase: number;
+  currentET: number; remaining: number | null; maxLaps: number | null; trackLength: number;
+  ambientC: number; trackC: number; rain: number; wetness: number;
+}
+export interface Frame { source: SourceKind; session: Session | null; player: Player | null; cars: Car[] }
+export interface TelemetrySource {
+  readonly kind: SourceKind;
+  /** null = keine Daten (Spiel läuft nicht) */
+  read(): Frame | null;
+  close(): void;
+}
+export interface Sample { d: number; t: number; v: number; th: number; br: number; st: number; g: number; rpm: number; x: number; z: number }
+export interface LapRecord {
+  lap: number; time: number | null; s1: number | null; s2: number | null; s3: number | null;
+  valid: boolean; pit: boolean; stint: number; fuelUsed: number | null; veUsed: number | null;
+  treadLeft: number | null; samples: Sample[];
+}

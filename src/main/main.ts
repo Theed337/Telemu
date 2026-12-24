@@ -1,0 +1,206 @@
+import { app, BrowserWindow, ipcMain, dialog, globalShortcut, screen, shell } from 'electron';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { networkInterfaces } from 'node:os';
+import { join, basename } from 'node:path';
+import { Core, type Snapshot } from '../core/core';
+import { Storage } from '../core/storage';
+import { DemoSource } from '../core/sources/demo';
+import { simulate } from '../core/engine/strategy';
+import { corners, deltaTrace } from '../core/engine/analysis';
+import type { TelemetrySource } from '../core/types';
+import { SharedMemorySource } from './shmSource';
+import { OverlayServer } from './overlayServer';
+import { Updater } from './updater';
+
+const WIDGETS = ['dash', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'map'] as const;
+interface Settings {
+  lang: 'de' | 'en'; demo: boolean; port: number; lan: boolean; reserveLaps: number; speech: boolean; telemetryDir: string;
+  overlays: Record<string, { on: boolean; bounds?: Electron.Rectangle }>;
+}
+const defaults: Settings = { lang: 'de', demo: false, port: 8642, lan: false, reserveLaps: 1, speech: false, telemetryDir: '', overlays: {} };
+
+let settings: Settings;
+let win: BrowserWindow | null = null;
+let storage: Storage, core: Core, server: OverlayServer;
+let source: TelemetrySource;
+let edit = false;
+let snapshot: Snapshot | null = null;
+const overlays = new Map<string, BrowserWindow>();
+// Während einer laufenden Session wird nicht neu gestartet
+const updater = new Updater(() => snapshot?.frame.source === 'live' && !!snapshot.frame.session);
+
+const dataDir = () => app.getPath('userData');
+const log = (e: unknown) => { try { appendFileSync(join(dataDir(), 'error.log'), `${new Date().toISOString()} ${e instanceof Error ? e.stack : e}\n`); } catch {} };
+const save = () => writeFileSync(join(dataDir(), 'settings.json'), JSON.stringify(settings, null, 2));
+function load(): Settings {
+  try { return { ...defaults, ...JSON.parse(readFileSync(join(dataDir(), 'settings.json'), 'utf8')) }; }
+  catch { return { ...defaults, lang: app.getLocale().startsWith('de') ? 'de' : 'en' }; }
+}
+function setSource() {
+  source?.close();
+  source = settings.demo ? new DemoSource() : new SharedMemorySource();
+  core.reset();
+}
+function backup() {
+  const dir = join(dataDir(), 'backups');
+  mkdirSync(dir, { recursive: true });
+  const target = join(dir, `telemu-${new Date().toISOString().slice(0, 10)}.sqlite`);
+  if (!existsSync(target)) storage.backup(target);
+  for (const f of readdirSync(dir).sort().slice(0, -7)) unlinkSync(join(dir, f));
+}
+
+/** Sucht den Aufzeichnungsordner in allen Steam-Bibliotheken. */
+function findTelemetryDir(): string {
+  if (settings.telemetryDir) return settings.telemetryDir;
+  const roots = [join(process.env['ProgramFiles(x86)'] ?? 'C:\\Program Files (x86)', 'Steam')];
+  try {
+    const vdf = readFileSync(join(roots[0], 'steamapps', 'libraryfolders.vdf'), 'utf8');
+    for (const m of vdf.matchAll(/"path"\s+"([^"]+)"/g)) roots.push(m[1].replace(/\\\\/g, '\\'));
+  } catch {}
+  for (const r of roots) {
+    const p = join(r, 'steamapps', 'common', 'Le Mans Ultimate', 'UserData', 'Telemetry');
+    if (existsSync(p)) return p;
+  }
+  return '';
+}
+
+function overlayUrl(w: string) { return `http://127.0.0.1:${settings.port}/overlay?w=${w}&lang=${settings.lang}`; }
+function syncOverlays() {
+  for (const id of WIDGETS) {
+    const cfg = settings.overlays[id];
+    let o = overlays.get(id);
+    if (!cfg?.on) { o?.destroy(); overlays.delete(id); continue; }
+    if (o) continue;
+    const i = WIDGETS.indexOf(id);
+    const fallback = { x: 40 + (i % 3) * 380, y: 40 + Math.floor(i / 3) * 280, width: 360, height: 260 };
+    const b = cfg.bounds && screen.getAllDisplays().some((d) => cfg.bounds!.x < d.bounds.x + d.bounds.width && cfg.bounds!.x + cfg.bounds!.width > d.bounds.x) ? cfg.bounds : fallback;
+    o = new BrowserWindow({ ...b, frame: false, transparent: true, resizable: true, skipTaskbar: true, hasShadow: false, focusable: false, webPreferences: { sandbox: true, contextIsolation: true } });
+    o.setAlwaysOnTop(true, 'screen-saver');
+    o.setIgnoreMouseEvents(!edit);
+    void o.loadURL(overlayUrl(id) + (edit ? '&edit=1' : ''));
+    const remember = () => { settings.overlays[id].bounds = o!.getBounds(); save(); };
+    o.on('moved', remember);
+    o.on('resized', remember);
+    overlays.set(id, o);
+  }
+}
+function setEdit(v: boolean) {
+  edit = v;
+  for (const o of overlays.values()) o.destroy();
+  overlays.clear();
+  syncOverlays();
+}
+
+const csv = (rows: Record<string, unknown>[]) => rows.length
+  ? [Object.keys(rows[0]).join(';'), ...rows.map((r) => Object.values(r).map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';'))].join('\r\n') : '';
+
+const api: Record<string, (...a: any[]) => unknown> = {
+  state: () => ({
+    settings, snapshot, edit, update: updater.state, widgets: WIDGETS, serverError: server.error, telemetryDir: findTelemetryDir(), version: app.getVersion(),
+    sourceError: source instanceof SharedMemorySource ? source.lastError : null,
+    lanUrls: settings.lan ? Object.values(networkInterfaces()).flat().filter((n) => n && n.family === 'IPv4' && !n.internal).map((n) => `http://${n!.address}:${settings.port}/overlay?w=dash&token=${server.token}`) : [],
+  }),
+  async setSettings(patch: Partial<Settings>) {
+    const before = { ...settings };
+    settings = { ...settings, ...patch };
+    settings.port = Math.min(65535, Math.max(1024, Math.round(settings.port) || 8642));
+    save();
+    core.reserveLaps = settings.reserveLaps;
+    if (before.demo !== settings.demo) setSource();
+    if (before.port !== settings.port || before.lan !== settings.lan) await server.start(settings.port, settings.lan);
+    if (before.port !== settings.port || before.lang !== settings.lang) setEdit(edit);
+    syncOverlays();
+  },
+  setEdit: (v: boolean) => setEdit(v),
+  openObsUrl: (w: string) => overlayUrl(w),
+  sessions: () => storage.sessions(),
+  laps: (id: number) => storage.laps(id),
+  deleteSession: (id: number) => storage.deleteSession(id),
+  compare: (refId: number, cmpId: number) => {
+    const ref = storage.trace(refId), cmp = storage.trace(cmpId);
+    return { ref, cmp, delta: deltaTrace(ref, cmp), corners: corners(ref, cmp) };
+  },
+  simulate: (i: any) => simulate(i),
+  async exportSession(id: number, format: 'csv' | 'json' | 'pdf') {
+    const r = await dialog.showSaveDialog(win!, { defaultPath: `telemu-session-${id}.${format}` });
+    if (r.canceled || !r.filePath) return;
+    if (format === 'pdf') writeFileSync(r.filePath, await win!.webContents.printToPDF({ printBackground: true, landscape: true }));
+    else {
+      const session = storage.sessions().find((s) => s.id === id)!;
+      const laps = storage.laps(id);
+      writeFileSync(r.filePath, format === 'json'
+        ? JSON.stringify({ session, laps: laps.map((l) => ({ ...l, samples: storage.trace(l.id) })) }, null, 1)
+        : csv(laps as unknown as Record<string, unknown>[]));
+    }
+  },
+  recordings() {
+    const dir = findTelemetryDir();
+    if (!dir) return [];
+    return readdirSync(dir).filter((f) => f.toLowerCase().endsWith('.duckdb'))
+      .map((f) => { const s = statSync(join(dir, f)); return { name: f, size: s.size, modified: s.mtimeMs }; })
+      .sort((a, b) => b.modified - a.modified);
+  },
+  async importRecording(name: string) {
+    const { importRecording } = await import('../core/duckdbImport');
+    const rec = await importRecording(join(findTelemetryDir(), basename(name)));
+    if (!rec.laps.length) return 0;
+    const id = storage.createSession({ track: rec.track, type: rec.type, vehicle: rec.vehicle, className: rec.className, source: 'imported' });
+    for (const l of rec.laps) storage.addLap(id, l);
+    return rec.laps.length;
+  },
+  async chooseTelemetryDir() {
+    const r = await dialog.showOpenDialog(win!, { properties: ['openDirectory'] });
+    if (!r.canceled) { settings.telemetryDir = r.filePaths[0]; save(); }
+  },
+  openDataDir: () => shell.openPath(dataDir()),
+  checkUpdate: () => updater.check(),
+  installUpdate: () => updater.install(),
+};
+
+async function start() {
+  settings = load();
+  storage = new Storage(join(dataDir(), 'telemu.sqlite'));
+  try { backup(); } catch (e) { log(e); }
+  core = new Core(storage);
+  core.reserveLaps = settings.reserveLaps;
+  setSource();
+  server = new OverlayServer(__dirname);
+  await server.start(settings.port, settings.lan);
+
+  ipcMain.handle('api', (e, name: string, ...args: unknown[]) => {
+    if (e.sender !== win?.webContents || !Object.hasOwn(api, name)) throw new Error('forbidden');
+    return api[name](...args);
+  });
+  win = new BrowserWindow({
+    width: 1280, height: 820, minWidth: 960, minHeight: 640, backgroundColor: '#0d0f12', title: 'Telemu', autoHideMenuBar: true,
+    webPreferences: { preload: join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true },
+  });
+  win.removeMenu();
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (e) => e.preventDefault());
+  await win.loadFile(join(__dirname, 'index.html'));
+  win.on('closed', () => { win = null; app.quit(); });
+  syncOverlays();
+  updater.start(log);
+  globalShortcut.register('Control+Shift+E', () => setEdit(!edit));
+  globalShortcut.register('Control+Shift+O', () => {
+    for (const o of overlays.values()) o.isVisible() ? o.hide() : o.showInactive();
+  });
+
+  let n = 0;
+  setInterval(() => {
+    try {
+      snapshot = core.tick(source);
+      if (++n % 2 === 0) server.broadcast({ ...snapshot, lang: settings.lang });
+      if (n % 4 === 0) win?.webContents.send('snapshot', snapshot);
+    } catch (e) { log(e); }
+  }, 33);
+}
+
+process.on('uncaughtException', log);
+if (!app.requestSingleInstanceLock()) app.quit();
+else {
+  app.on('second-instance', () => { win?.restore(); win?.focus(); });
+  app.whenReady().then(start).catch((e) => { log(e); dialog.showErrorBox('Telemu', String(e?.stack ?? e)); app.quit(); });
+  app.on('will-quit', () => { globalShortcut.unregisterAll(); source?.close(); server?.stop(); storage?.close(); });
+}

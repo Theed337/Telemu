@@ -1,0 +1,49 @@
+# Jeder Push auf main: auf echtem Windows testen und bauen.
+# Steht in package.json eine neue Version, wird sie als Release veröffentlicht (daraus zieht die App ihre Updates).
+name: Build und Release
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Shared-Memory-Zugriff unter Windows
+        run: npm run test:win
+      - run: npm run build
+      - name: Installer bauen
+        run: npx electron-builder --win nsis --x64 --publish never
+      - name: Installieren und App-Start prüfen
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem release/Telemu-Setup-*.exe).FullName
+          Start-Process $setup -ArgumentList '/S' -Wait
+          $exe = "$env:LOCALAPPDATA\Programs\telemu\Telemu.exe"
+          if (-not (Test-Path $exe)) { $exe = (Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter Telemu.exe | Select-Object -First 1).FullName }
+          $data = "$env:RUNNER_TEMP\telemu-data"
+          $app = Start-Process $exe -ArgumentList "--user-data-dir=$data" -PassThru
+          Start-Sleep 20
+          if ($app.HasExited) { throw "App wurde beendet (Code $($app.ExitCode))" }
+          $page = Invoke-WebRequest http://127.0.0.1:8642/overlay -UseBasicParsing
+          if ($page.StatusCode -ne 200) { throw "Overlay-Server antwortet nicht" }
+          if (Test-Path "$data\error.log") {
+            $log = Get-Content "$data\error.log" -Raw
+            Write-Host $log
+            if ($log -notmatch 'latest\.yml|releases') { throw "Fehler im Protokoll" }
+          }
+          Stop-Process -Name Telemu -Force -ErrorAction SilentlyContinue
+      - name: Release veröffentlichen (nur neue Version)
+        shell: bash
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          v="v$(node -p "require('./package.json').version")"
+          if gh release view "$v" >/dev/null 2>&1; then echo "$v existiert bereits"; exit 0; fi
+          gh release create "$v" release/Telemu-Setup-*.exe release/*.blockmap release/latest.yml --target "$GITHUB_SHA" --title "Telemu $v" --generate-notes

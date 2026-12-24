@@ -1,0 +1,42 @@
+import { useEffect, useState } from 'react';
+import { t, fmt, fmtTime } from '../i18n';
+import { call, type PageProps } from '../bridge';
+import type { LapRow, SessionRow } from '../../core/storage';
+import { Card, Stat, Table } from './common';
+
+export function Archive({ lang }: PageProps) {
+  const [sessions, setSessions] = useState<SessionRow[]>([]);
+  const [open, setOpen] = useState<SessionRow | null>(null);
+  const [laps, setLaps] = useState<LapRow[]>([]);
+  const load = () => call<SessionRow[]>('sessions').then(setSessions);
+  useEffect(() => { void load(); }, []);
+  const show = (s: SessionRow) => { setOpen(s); void call<LapRow[]>('laps', s.id).then(setLaps); };
+  const clean = laps.filter((l) => l.valid && !l.pit && l.time).map((l) => l.time!);
+  const mean = clean.reduce((a, b) => a + b, 0) / (clean.length || 1);
+  const spread = Math.sqrt(clean.reduce((a, b) => a + (b - mean) ** 2, 0) / (clean.length || 1));
+  const stints = [...new Set(laps.map((l) => l.stint))].map((n) => {
+    const own = laps.filter((l) => l.stint === n);
+    const times = own.filter((l) => l.valid && !l.pit && l.time).map((l) => l.time!);
+    const sum = (k: 'fuelUsed' | 'veUsed') => own.reduce((a, l) => a + (l[k] ?? 0), 0);
+    return [n, own.length, fmtTime(times.length ? Math.min(...times) : null), fmtTime(times.length ? times.reduce((a, b) => a + b, 0) / times.length : null), fmt(sum('fuelUsed')), fmt(sum('veUsed') * 100), own.at(-1)?.treadLeft == null ? '–' : fmt(own.at(-1)!.treadLeft! * 100, 0) + ' %'];
+  });
+  return (
+    <div className="cards">
+      <Card title={t(lang, 'archive')} wide>
+        {sessions.length ? <Table head={[t(lang, 'date'), t(lang, 'track'), t(lang, 'session'), t(lang, 'vehicle'), t(lang, 'source'), t(lang, 'laps'), t(lang, 'best'), '']}
+          rows={sessions.map((s) => [new Date(s.started).toLocaleString(lang), s.track, s.type, s.vehicle, s.source, s.laps, fmtTime(s.best), <button onClick={() => show(s)}>▸</button>])} /> : <p>{t(lang, 'empty')}</p>}
+      </Card>
+      {open && <Card title={`#${open.id} ${open.track}`} wide>
+        <div className="grid">
+          <Stat k={t(lang, 'best')} v={fmtTime(clean.length ? Math.min(...clean) : null)} /><Stat k={t(lang, 'avg')} v={fmtTime(clean.length ? mean : null)} />
+          <Stat k={t(lang, 'consistency')} v={clean.length > 1 ? fmt(spread, 3) : '–'} /><Stat k={t(lang, 'position')} v={open.place ? `P${open.place} (P${open.classPlace})` : '–'} />
+        </div>
+        <Table head={[t(lang, 'stint'), t(lang, 'laps'), t(lang, 'best'), t(lang, 'avg'), 'l', 'VE %', t(lang, 'tread')]} rows={stints} />
+        <Table head={[t(lang, 'lap'), t(lang, 'lapTime'), 'S1', 'S2', 'S3', 'l', t(lang, 'valid'), t(lang, 'pit')]}
+          rows={laps.map((l) => [l.lap, fmtTime(l.time), fmt(l.s1, 3), fmt(l.s2, 3), fmt(l.s3, 3), fmt(l.fuelUsed, 2), l.valid ? '✓' : '✗', l.pit ? 'PIT' : ''])} />
+        {(['csv', 'json', 'pdf'] as const).map((f) => <button key={f} onClick={() => call('exportSession', open.id, f)}>{f.toUpperCase()}</button>)}
+        <button className="danger" onClick={() => { if (confirm(t(lang, 'confirmDelete'))) void call('deleteSession', open.id).then(() => { setOpen(null); void load(); }); }}>{t(lang, 'delete')}</button>
+      </Card>}
+    </div>
+  );
+}

@@ -1,0 +1,53 @@
+import { createRoot } from 'react-dom/client';
+import { useEffect, useState } from 'react';
+import { call, onSnapshot, type AppState } from './bridge';
+import { t } from './i18n';
+import { modules } from './modules';
+import type { Snapshot } from '../core/core';
+
+function App() {
+  const [state, setState] = useState<AppState | null>(null);
+  const [snap, setSnap] = useState<Snapshot | null>(null);
+  const [page, setPage] = useState(location.hash.slice(1) || 'dashboard');
+  const refresh = () => call<AppState>('state').then(setState);
+  useEffect(() => {
+    void refresh();
+    const timer = setInterval(refresh, 2000);
+    const off = onSnapshot(setSnap);
+    return () => { clearInterval(timer); off(); };
+  }, []);
+  // Sprachausgabe: jede neue Warnung einmal vorlesen (Windows-Stimmen, offline)
+  const speak = snap?.advice.filter((a) => a.level !== 'info').map((a) => a.id).join() ?? '';
+  const [spoken, setSpoken] = useState('');
+  useEffect(() => {
+    if (!state?.settings.speech || !snap) return;
+    const known = new Set(spoken.split(','));
+    for (const a of snap.advice) if (a.level !== 'info' && !known.has(a.id)) {
+      const u = new SpeechSynthesisUtterance(t(state.settings.lang, 'a_' + a.id, a.values));
+      u.lang = state.settings.lang === 'de' ? 'de-DE' : 'en-US';
+      speechSynthesis.speak(u);
+    }
+    setSpoken(speak);
+  }, [speak, state?.settings.speech]);
+
+  if (!state) return null;
+  const lang = state.settings.lang;
+  const Page = (modules.find((m) => m.id === page) ?? modules[0]).page;
+  const connected = !!snap?.frame.session;
+  return (
+    <div className="app">
+      <nav>
+        <h1>STINT<span>WERK</span></h1>
+        {modules.map((m) => <button key={m.id} className={m.id === page ? 'active' : ''} onClick={() => setPage(m.id)}>{t(lang, m.id)}</button>)}
+        <div className={'status ' + (connected ? 'on' : '')}>{t(lang, connected ? 'connected' : 'disconnected')}</div>
+        <small>v{state.version}</small>
+        {['downloading', 'ready'].includes(state.update.status) && <small>{t(lang, 'up_' + state.update.status, [state.update.version, state.update.percent])}</small>}
+      </nav>
+      <main>
+        {state.settings.demo && <div className="banner">{t(lang, 'demoBanner')}</div>}
+        <Page state={state} snap={snap} lang={lang} refresh={refresh} />
+      </main>
+    </div>
+  );
+}
+createRoot(document.getElementById('root')!).render(<App />);

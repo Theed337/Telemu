@@ -1,0 +1,85 @@
+/** Overlay-Widgets. Neues Widget = ein Eintrag in `widgets` (+ Name in main.ts und i18n). */
+import type { Snapshot } from '../core/core';
+import type { Car } from '../core/types';
+import { t, fmt, fmtTime, type Lang } from '../ui/i18n';
+
+const q = new URLSearchParams(location.search);
+const id = q.get('w') ?? 'dash';
+const root = document.getElementById('root')!;
+if (q.get('edit')) document.body.classList.add('edit');
+
+const esc = (s: unknown) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+const row = (cells: unknown[], cls = '') => `<tr class="${cls}">${cells.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`;
+const stat = (k: string, v: string, cls = '') => `<div class="stat ${cls}"><small>${esc(k)}</small><b>${esc(v)}</b></div>`;
+const mapPoints = new Map<number, [number, number]>();
+let mapTrack = '';
+
+function gapTo(me: Car, o: Car): number {
+  const lap = me.estLap || o.estLap;
+  if (!lap) return 0;
+  let g = o.timeIntoLap - me.timeIntoLap;
+  if (g > lap / 2) g -= lap;
+  if (g < -lap / 2) g += lap;
+  return g;
+}
+
+const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
+  dash: (s, l) => {
+    const p = s.frame.player!;
+    const r = p.maxRpm ? p.rpm / p.maxRpm : 0;
+    const leds = Array.from({ length: 12 }, (_, i) => `<i class="${r > 0.7 + i * 0.022 ? (i < 6 ? 'g' : i < 9 ? 'y' : 'r') : ''}"></i>`).join('');
+    return `<div class="leds">${leds}</div><div class="gear">${p.gear < 0 ? 'R' : p.gear || 'N'}</div><div class="grid">${stat('km/h', fmt(p.speedKmh, 0))}${stat(t(l, 'delta'), s.delta === null ? '–' : (s.delta > 0 ? '+' : '') + s.delta.toFixed(2), s.delta === null ? '' : s.delta > 0 ? 'bad' : 'good')}${stat(t(l, 'lastLap'), fmtTime(p.lastLap))}${stat(t(l, 'bestLap'), fmtTime(p.bestLap))}${stat(t(l, 'position'), `P${p.classPlace} / P${p.place}`)}${stat(t(l, 'lap'), String(p.lap))}</div>`;
+  },
+  inputs: (s) => {
+    const p = s.frame.player!;
+    const bar = (v: number, c: string) => `<div class="bar"><span class="${c}" style="height:${Math.round(v * 100)}%"></span></div>`;
+    return `<div class="inputs">${bar(p.clutch, 'c')}${bar(p.brake, 'r')}${bar(p.throttle, 'g')}<div class="wheel" style="transform:rotate(${Math.round(p.steering * 180)}deg)"></div></div>`;
+  },
+  relative: (s) => {
+    const me = s.frame.cars.find((c) => c.isPlayer);
+    if (!me) return '';
+    const list = s.frame.cars.map((c) => ({ c, g: gapTo(me, c) })).sort((a, b) => b.g - a.g);
+    const i = list.findIndex((x) => x.c.isPlayer);
+    return `<table>${list.slice(Math.max(0, i - 3), i + 4).map(({ c, g }) => row([`P${c.classPlace}`, c.driver, c.className, c.isPlayer ? '' : (g > 0 ? '+' : '') + g.toFixed(1)], c.isPlayer ? 'me' : c.inPits ? 'dim' : '')).join('')}</table>`;
+  },
+  standings: (s) => {
+    const me = s.frame.cars.find((c) => c.isPlayer);
+    const list = s.frame.cars.filter((c) => !me || c.className === me.className).sort((a, b) => a.place - b.place);
+    const i = Math.max(0, list.findIndex((c) => c.isPlayer));
+    const shown = list.filter((_, k) => k < 3 || Math.abs(k - i) <= 3);
+    return `<table>${shown.map((c) => row([c.classPlace, c.driver, c.inPits ? 'PIT' : '', fmtTime(c.lastLap), fmtTime(c.bestLap)], c.isPlayer ? 'me' : '')).join('')}</table>`;
+  },
+  fuel: (s, l) => {
+    const p = s.frame.player!, f = s.plan!;
+    return `<div class="grid">${stat(t(l, 'fuel'), fmt(p.fuel) + ' l')}${stat(t(l, 've'), p.virtualEnergy === null ? '–' : fmt(p.virtualEnergy * 100) + ' %')}${stat(t(l, 'perLap'), fmt(f.fuel.avg5, 2) + ' l')}${stat(t(l, 'range'), fmt(Math.min(f.lapsOnFuel ?? Infinity, f.lapsOnVe ?? Infinity)))}${stat(t(l, 'toAdd'), f.fuelToAdd === null ? '–' : fmt(f.fuelToAdd) + ' l')}${stat(t(l, 'pitBy'), f.pitByLap === null ? '–' : String(f.pitByLap))}</div>`;
+  },
+  tyres: (s, l) => `<div class="grid">${s.frame.player!.wheels.map((w, i) => `<div class="tyre ${w.optimalC && w.tempC > w.optimalC + 15 ? 'hot' : w.optimalC && w.tempC < w.optimalC - 15 ? 'cold' : ''}"><small>${(l === 'de' ? ['VL', 'VR', 'HL', 'HR'] : ['FL', 'FR', 'RL', 'RR'])[i]}</small><b>${fmt(w.tempC, 0)}°</b><span>${fmt(w.pressureKPa, 0)} kPa · ${fmt(w.treadLeft * 100, 0)}%</span><span>${esc(t(l, 'brake'))} ${fmt(w.brakeC, 0)}°</span></div>`).join('')}</div>`,
+  radar: (s) => {
+    const p = s.frame.player!, sin = Math.sin(p.heading), cos = Math.cos(p.heading);
+    const dots = s.frame.cars.filter((c) => !c.isPlayer && !c.inPits).map((c) => {
+      const dx = c.x - p.x, dz = c.z - p.z;
+      const fwd = dx * sin - dz * cos, right = -dx * cos - dz * sin;
+      return Math.abs(fwd) < 25 && Math.abs(right) < 15 ? `<rect x="${right - 1}" y="${-fwd - 2.4}" width="2" height="4.8" class="${Math.abs(fwd) < 5 ? 'near' : 'car'}"/>` : '';
+    }).join('');
+    return `<svg viewBox="-20 -27 40 54"><rect x="-1" y="-2.4" width="2" height="4.8" class="self"/>${dots}</svg>`;
+  },
+  engineer: (s, l) => s.advice.map((a) => `<div class="msg ${a.level}">${esc(t(l, 'a_' + a.id, a.values))}</div>`).join(''),
+  map: (s) => {
+    if (s.frame.session!.track !== mapTrack) { mapPoints.clear(); mapTrack = s.frame.session!.track; }
+    for (const c of s.frame.cars) mapPoints.set(Math.round(c.lapDist / 15), [c.x, c.z]);
+    const pts = [...mapPoints].sort((a, b) => a[0] - b[0]).map((e) => e[1]);
+    if (pts.length < 10) return '';
+    const xs = pts.map((p) => p[0]), zs = pts.map((p) => p[1]);
+    const x0 = Math.min(...xs), w = Math.max(...xs) - x0, z0 = Math.min(...zs), h = Math.max(...zs) - z0, r = Math.max(w, h) / 45;
+    return `<svg viewBox="${x0 - r * 2} ${z0 - r * 2} ${w + r * 4} ${h + r * 4}"><polyline points="${pts.join(' ')}" class="line" stroke-width="${r / 2}"/>${s.frame.cars.map((c) => `<circle cx="${c.x}" cy="${c.z}" r="${c.isPlayer ? r * 1.4 : r}" class="${c.isPlayer ? 'self' : 'car'}"/>`).join('')}</svg>`;
+  },
+};
+
+const es = new EventSource('/events' + (q.get('token') ? `?token=${encodeURIComponent(q.get('token')!)}` : ''));
+es.onmessage = (e) => {
+  const s = JSON.parse(e.data) as Snapshot & { lang: Lang };
+  const l = s.lang;
+  const ready = s.frame.player && s.plan;
+  root.innerHTML = (s.frame.source === 'demo' ? '<div class="demo">DEMO</div>' : '') + (ready ? widgets[id]?.(s, l) ?? '' : '');
+  if (document.body.classList.contains('edit')) root.innerHTML += `<div class="name">${esc(t(l, 'w_' + id))}</div>`;
+};

@@ -1,0 +1,18 @@
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:transparent;color:#fff;font:14px/1.3 "Segoe UI",system-ui,sans-serif;overflow:hidden;height:100%;user-select:none}
+#root{display:inline-block;min-width:100%;padding:6px;font-variant-numeric:tabular-nums}
+#root:not(:empty){background:rgba(13,15,18,.78);border-radius:8px}
+body.edit{outline:2px dashed #35e0c2;-webkit-app-region:drag;cursor:move;background:rgba(53,224,194,.15)}
+.name{color:#35e0c2;text-align:center;padding:4px}.demo{color:#ffb020;font-weight:700;font-size:11px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.stat,.tyre{background:rgba(255,255,255,.06);border-radius:6px;padding:4px 8px}
+small{display:block;color:#9aa3ad;font-size:11px}b{font-size:18px}
+.good b{color:#3ddc84}.bad b{color:#ff5a5f}
+.leds{display:flex;gap:3px}.leds i{flex:1;height:8px;background:#2a2f36;border-radius:2px}.leds .g{background:#3ddc84}.leds .y{background:#ffd23f}.leds .r{background:#ff3b30}
+.gear{font-size:64px;font-weight:800;text-align:center;line-height:1.1}
+table{width:100%;border-collapse:collapse}td{padding:2px 6px;white-space:nowrap}tr.me{background:#35e0c2;color:#06110f;font-weight:700}tr.dim{opacity:.45}
+.inputs{display:flex;gap:6px;height:120px;align-items:center}.bar{width:22px;height:100%;background:#2a2f36;display:flex;align-items:flex-end}.bar span{width:100%}.bar .g{background:#3ddc84}.bar .r{background:#ff3b30}.bar .c{background:#4ea1ff}
+.wheel{width:90px;height:90px;border:8px solid #cfd6de;border-radius:50%;margin-left:12px;border-top-color:#35e0c2}
+.tyre span{display:block;font-size:11px;color:#c7ced6}.tyre.hot{background:rgba(255,59,48,.45)}.tyre.cold{background:rgba(78,161,255,.4)}
+.msg{padding:6px 8px;border-left:4px solid #4ea1ff;margin:3px 0;background:rgba(255,255,255,.06)}.msg.warn{border-color:#ffd23f}.msg.alert{border-color:#ff3b30}
+svg{width:100%;height:calc(100vh - 20px)}rect.self,circle.self{fill:#35e0c2}rect.car,circle.car{fill:#cfd6de}rect.near{fill:#ff3b30}.line{fill:none;stroke:#6b7480}

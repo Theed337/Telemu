@@ -1,0 +1,81 @@
+{
+  "name": "telemu",
+  "productName": "Telemu",
+  "version": "0.1.0",
+  "description": "Telemu - Companion-App für Le Mans Ultimate (inoffizielles Fanprojekt)",
+  "author": "Telemu Projekt",
+  "license": "MIT",
+  "main": "dist/main.js",
+  "scripts": {
+    "layout": "python3 tools/gen_layout.py",
+    "typecheck": "tsc --noEmit",
+    "build": "node tools/build.mjs",
+    "test": "tsx --test test/*.test.ts",
+    "start": "npm run build && electron .",
+    "dist": "npm run build && electron-builder --win nsis --x64",
+    "test:win": "esbuild test/win-shm.ts --bundle --platform=node --external:koffi --outfile=out/shm-test.js && node out/shm-test.js test/fixture.bin"
+  },
+  "build": {
+    "appId": "de.telemu.app",
+    "productName": "Telemu",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**",
+      "package.json",
+      "LICENSE",
+      "THIRD_PARTY_NOTICES.md",
+      "!**/node_modules/@duckdb/node-bindings-linux*/**",
+      "!**/node_modules/@duckdb/node-bindings-darwin*/**",
+      "!**/node_modules/@koromix/koffi-linux*/**",
+      "!**/node_modules/@koromix/koffi-darwin*/**"
+    ],
+    "asarUnpack": [
+      "**/*.node",
+      "**/*.dll"
+    ],
+    "npmRebuild": false,
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Telemu-Setup-${version}.exe"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Theed337",
+        "repo": "Telemu",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "dependencies": {
+    "@duckdb/node-api": "^2.0.1-r.2",
+    "electron-updater": "^6.8.11",
+    "koffi": "^3.5.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Theed337/Telemu.git"
+  }
+}

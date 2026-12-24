@@ -1,0 +1,32 @@
+import { t } from '../i18n';
+import type { PageProps } from '../bridge';
+import { Card, Table } from './common';
+
+// [Modul DE, Modul EN, Status, Hinweis DE, Hinweis EN]
+type S = 'done' | 'untested' | 'planned' | 'blocked';
+const rows: [string, string, S, string, string][] = [
+  ['Live-Telemetrie (Shared Memory)', 'Live telemetry', 'untested', 'Noch nicht mit dem laufenden Spiel geprüft', 'Not yet verified against the running game'],
+  ['Rundenerkennung, Archiv, Export', 'Lap detection, archive, export', 'done', 'Mit Testdaten geprüft', 'Verified with test data'],
+  ['Strategie & Renningenieur', 'Strategy & engineer', 'done', 'Regelbasiert', 'Rule-based'],
+  ['Rundenvergleich', 'Lap comparison', 'done', 'Regelbasiert', 'Rule-based'],
+  ['DuckDB-Import', 'DuckDB import', 'untested', 'Noch nicht mit echter Aufzeichnung geprüft', 'Not yet verified with a real recording'],
+  ['Overlays & OBS', 'Overlays & OBS', 'untested', 'Radar: Ausrichtung noch zu prüfen', 'Radar orientation needs verification'],
+  ['Dashboard-/MFD-Designer', 'Dashboard/MFD designer', 'planned', '', ''], ['Broadcast-Editor & Director', 'Broadcast editor', 'planned', '', ''],
+  ['Setup Center, Track Center, Training', 'Setup, track, training centres', 'planned', '', ''], ['Fahrerprofil & Rating', 'Driver profile & rating', 'planned', '', ''],
+  ['Lackierungs-Editor (2D)', 'Livery editor (2D)', 'planned', 'Vorlagen aus deiner Installation', 'Templates from your install'], ['3D-Druck, Hardware Center', '3D print, hardware', 'planned', '', ''],
+  ['Community, Freunde, Liga', 'Community, friends, league', 'planned', 'Braucht Server, Impressum, Datenschutz', 'Needs server and legal setup'],
+  ['3D-Vorschau mit Spielmodellen', '3D preview with game models', 'blocked', 'Modelle verschlüsselt, EULA verbietet Auslesen', 'Encrypted, EULA forbids extraction'],
+  ['Offizielle Ratings/Rankings abfragen', 'Official ratings/rankings', 'blocked', 'Studio 397 geht dagegen vor', 'Studio 397 acts against this'],
+];
+const label: Record<S, [string, string]> = { done: ['✓ fertig', '✓ done'], untested: ['◐ im Spiel testen', '◐ test in game'], planned: ['○ geplant', '○ planned'], blocked: ['✕ nicht zulässig', '✕ not permitted'] };
+
+export function Modules({ lang }: PageProps) {
+  const i = lang === 'de' ? 0 : 1;
+  return (
+    <div className="cards">
+      <Card title={t(lang, 'modules')} wide>
+        <Table head={['Modul', 'Status', '']} rows={rows.map((r) => [r[i], label[r[2]][i], r[3 + i]])} />
+      </Card>
+    </div>
+  );
+}
