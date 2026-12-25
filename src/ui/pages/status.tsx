@@ -5,7 +5,7 @@ import { Card, Table } from './common';
 // [Modul DE, Modul EN, Status, Hinweis DE, Hinweis EN]
 type S = 'done' | 'untested' | 'planned' | 'blocked';
 const rows: [string, string, S, string, string][] = [
-  ['Live-Telemetrie (Shared Memory)', 'Live telemetry', 'untested', 'Noch nicht mit dem laufenden Spiel geprüft', 'Not yet verified against the running game'],
+  ['Live-Telemetrie (Shared Memory)', 'Live telemetry', 'done', 'Verbindung im Spiel bestätigt, Werte noch prüfen', 'Connection confirmed in game, values still to check'],
   ['Rundenerkennung, Archiv, Export', 'Lap detection, archive, export', 'done', 'Mit Testdaten geprüft', 'Verified with test data'],
   ['Strategie & Renningenieur', 'Strategy & engineer', 'done', 'Regelbasiert', 'Rule-based'],
   ['Rundenvergleich', 'Lap comparison', 'done', 'Regelbasiert', 'Rule-based'],
@@ -20,6 +20,8 @@ const rows: [string, string, S, string, string][] = [
   ['Spritsparrechnung, Abstände, Lift & Coast', 'Fuel saving, gaps, lift & coast', 'untested', 'Mit Testdaten geprüft', 'Verified with test data'],
   ['Spotter & Gefahrenhinweise', 'Spotter & hazards', 'untested', 'Seiten noch im Spiel zu prüfen', 'Sides need in-game check'],
   ['Segmentzeiten & Duell', 'Segment times & duel', 'untested', 'Mit Testdaten geprüft', 'Verified with test data'],
+  ['Fenster über dem Spiel (aus dem Dashboard)', 'Windows over the game (from the dashboard)', 'untested', 'Braucht randlosen Fenstermodus', 'Needs borderless window mode'],
+  ['Streckenkarte aus dem Spiel', 'Track map from the game', 'untested', 'Nur lesend, Schnittstelle inoffiziell', 'Read-only, unofficial interface'],
   ['Eigenes Overlay / MFD (Feldbaukasten)', 'Own overlay / MFD (field builder)', 'untested', 'Kein freies Zeichnen', 'No freeform layout'],
   ['Broadcast-Overlays für OBS', 'Broadcast overlays for OBS', 'untested', 'Ohne Kamerasteuerung', 'No camera control'],
   ['Setups vergleichen und sichern', 'Compare and back up setups', 'untested', 'Nur lesend', 'Read-only'],

@@ -8,7 +8,7 @@ import { TyreMonitor, type TyreReport, type TyreTargets } from './engine/tyres';
 import { boxCall, type BoxCall } from './engine/boxCall';
 import { saving, trendPoint, type Saving, type TrendPoint } from './engine/insights';
 import { Spotter, type SpotterState } from './engine/spotter';
-import type { LmuData } from './sources/lmuRest';
+import type { LmuData, TrackLine } from './sources/lmuRest';
 import type { Storage } from './storage';
 
 export interface Snapshot {
@@ -17,6 +17,9 @@ export interface Snapshot {
   spotter: SpotterState;
   saving: Saving[]; trend: TrendPoint[];
   tyres: TyreReport; box: BoxCall | null; link?: LinkInfo | null; lmu?: LmuData | null;
+  trackLine?: TrackLine | null;
+  /** Spielprozess läuft, auch wenn noch keine Daten kommen */
+  gameRunning?: boolean;
 }
 
 export class Core {

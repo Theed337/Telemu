@@ -1,7 +1,7 @@
 /** Baukasten-Dashboard: Kacheln hinzufügen, entfernen, ziehen und in der Breite ändern. */
 import { useState, type ReactNode } from 'react';
 import { t, fmt, fmtTime, fmtClock } from '../i18n';
-import type { PageProps } from '../bridge';
+import { call, type PageProps } from '../bridge';
 import { widgets } from '../widgets';
 import { TyreAdviceView, boxText } from './tyres';
 import { Card, Stat, Table } from './common';
@@ -16,6 +16,8 @@ const PRESETS: Record<string, Tile[]> = {
 };
 // Kacheln, die aus den Overlay-Widgets stammen
 const HTML: Record<string, string> = { dash: 'dash', inputs: 'inputs', relative: 'relative', map: 'map', radar: 'radar', live_tyres: 'tyres', spotter: 'spotter', duel: 'duel' };
+// Kachel -> Fenster über dem Spiel (Name im Overlay, falls er abweicht)
+const WINDOW: Record<string, string> = { live_tyres: 'tyres', tyres: 'pressure' };
 const TITLES: Record<string, string> = { dash: 'w_dash', inputs: 'w_inputs', relative: 'w_relative', map: 'w_map', radar: 'w_radar', live_tyres: 'w_tyres', session: 'session', lap: 'lap', fuel: 'fuel', tyres: 'pressure', weather: 'weather', engineer: 'engineer', standings: 'w_standings', saving: 'saving', trend: 'gapTrend', spotter: 'w_spotter', duel: 'duel' };
 
 function load(): Tile[] {
@@ -26,7 +28,7 @@ function load(): Tile[] {
   return PRESETS.race;
 }
 
-export function Dashboard({ snap, lang }: PageProps) {
+export function Dashboard({ state, snap, lang, refresh }: PageProps) {
   const [layout, setLayout] = useState(load);
   const [edit, setEdit] = useState(false);
   const [drag, setDrag] = useState<string | null>(null);
@@ -36,9 +38,10 @@ export function Dashboard({ snap, lang }: PageProps) {
     if (tile && to >= 0 && to < layout.length) { next.splice(to, 0, tile); store(next); }
   };
   const s = snap?.frame.session, p = snap?.frame.player, plan = snap?.plan;
-  if (!snap || !s || !p || !plan) return <Card title={t(lang, 'disconnected')}><p>{t(lang, 'waiting')}</p></Card>;
 
+  const overlays = state.settings.overlays;
   const content = (id: string): ReactNode => {
+    if (!snap || !s || !p || !plan) return <p>{t(lang, 'noData')}</p>;
     if (HTML[id]) return <div className={'w w-' + id} dangerouslySetInnerHTML={{ __html: widgets[HTML[id]](snap, lang) }} />;
     switch (id) {
       case 'session': return <div className="grid">
@@ -77,16 +80,18 @@ export function Dashboard({ snap, lang }: PageProps) {
       <div className="toolbar">
         {Object.keys(PRESETS).map((k) => <button key={k} onClick={() => store(PRESETS[k])}>{t(lang, 'preset_' + k)}</button>)}
         <span />
+        {Object.values(overlays).some((o) => o.on) && <button className={state.edit ? 'primary' : ''} onClick={() => call('setEdit', !state.edit).then(refresh)}>{t(lang, 'editMode')}</button>}
         {edit && <select value="" onChange={(e) => e.target.value && store([...layout, { id: e.target.value, w: 4 }])}>
           <option value="">{t(lang, 'addTile')}</option>{free.map((id) => <option key={id} value={id}>{t(lang, TITLES[id])}</option>)}</select>}
         <button className={edit ? 'primary' : ''} onClick={() => setEdit(!edit)}>{t(lang, edit ? 'done' : 'customize')}</button>
       </div>
-      {snap.box && snap.box.lapsLeft <= 5 && <div className={'boxcall' + (snap.box.lapsLeft ? '' : ' now')}>{boxText(lang, snap.box)}</div>}
+      {snap?.box && snap.box.lapsLeft <= 5 && <div className={'boxcall' + (snap.box.lapsLeft ? '' : ' now')}>{boxText(lang, snap.box)}</div>}
       <div className={'tiles' + (edit ? ' edit' : '')}>
         {layout.map((tile, i) => (
           <section key={tile.id} className="card" style={{ gridColumn: `span ${tile.w}` }} draggable={edit}
             onDragStart={() => setDrag(tile.id)} onDragOver={(e) => e.preventDefault()} onDrop={() => drag && move(drag, i)}>
-            <h2>{t(lang, TITLES[tile.id])}{edit && <span className="tools">
+            <h2>{t(lang, TITLES[tile.id])}
+              <button className={'pop' + (overlays[WINDOW[tile.id] ?? tile.id]?.on ? ' primary' : '')} title={t(lang, 'popout')} onClick={() => call('popout', WINDOW[tile.id] ?? tile.id).then(refresh)}>⧉</button>{edit && <span className="tools">
               <button title="←" onClick={() => move(tile.id, i - 1)}>←</button><button title="→" onClick={() => move(tile.id, i + 1)}>→</button>
               <button title={t(lang, 'width')} onClick={() => store(layout.map((x) => (x.id === tile.id ? { ...x, w: WIDTHS[(WIDTHS.indexOf(x.w) + 1) % WIDTHS.length] } : x)))}>↔</button>
               <button title={t(lang, 'delete')} onClick={() => store(layout.filter((x) => x.id !== tile.id))}>✕</button></span>}</h2>

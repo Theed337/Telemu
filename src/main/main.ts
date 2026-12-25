@@ -10,16 +10,17 @@ import { corners, deltaTrace } from '../core/engine/analysis';
 import { training } from '../core/engine/training';
 import { planTeam } from '../core/engine/teamPlan';
 import { buildProfile } from '../core/engine/profile';
-import { readLmu, type LmuData } from '../core/sources/lmuRest';
+import { execFile } from 'node:child_process';
+import { readLmu, readTrackLine, type LmuData, type TrackLine } from '../core/sources/lmuRest';
 import type { TelemetrySource } from '../core/types';
 import { SharedMemorySource } from './shmSource';
 import { OverlayServer } from './overlayServer';
 import { Updater } from './updater';
 
-const WIDGETS = ['dash', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'map', 'spotter', 'tower', 'battle', 'ticker', 'custom'] as const;
+const WIDGETS = ['dash', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'map', 'spotter', 'tower', 'battle', 'ticker', 'custom', 'session', 'lap', 'pressure', 'weather', 'saving', 'trend', 'duel'] as const;
 interface Settings {
   lang: 'de' | 'en'; demo: boolean; port: number; lan: boolean; reserveLaps: number; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number;
-  overlays: Record<string, { on: boolean; bounds?: Electron.Rectangle; scale?: number; opacity?: number }>;
+  overlays: Record<string, { on: boolean; bounds?: Electron.Rectangle; scale?: number; opacity?: number; bg?: number; locked?: boolean }>;
 }
 const defaults: Settings = { lang: 'de', demo: false, port: 8642, lan: false, reserveLaps: 1, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, overlays: {} };
 
@@ -31,6 +32,10 @@ let edit = false;
 let snapshot: Snapshot | null = null;
 let lmu: LmuData | null = null;
 const overlays = new Map<string, BrowserWindow>();
+const shown = new Map<string, { url: string; scale: number; interactive: boolean }>();
+let gameRunning = false;
+let trackLines: Record<string, TrackLine> = {};
+const refreshed = new Set<string>();
 // Während einer laufenden Session wird nicht neu gestartet
 const updater = new Updater(() => snapshot?.frame.source === 'live' && !!snapshot.frame.session);
 
@@ -52,6 +57,29 @@ async function pollLmu() {
   const s = snapshot?.frame.source === 'live' ? snapshot.frame.session : null;
   try { lmu = s ? await readLmu(s.type) : null; } catch (e) { log(e); }
   setTimeout(pollLmu, 5000);
+}
+/** Streckenlinie sofort aus dem Speicher, je Programmstart einmal frisch vom Spiel. */
+async function pollTrack() {
+  const s = snapshot?.frame.source === 'live' ? snapshot.frame.session : null;
+  try {
+    if (s && !refreshed.has(s.track)) {
+      const line = await readTrackLine(s.track, s.trackLength);
+      if (line) {
+        trackLines[s.track] = line; refreshed.add(s.track);
+        writeFileSync(join(dataDir(), 'tracklines.json'), JSON.stringify(trackLines));
+      }
+    }
+  } catch (e) { log(e); }
+  setTimeout(pollTrack, 3000);
+}
+/** Läuft das Spiel, obwohl es noch keine Daten liefert? */
+function pollProcess() {
+  const waiting = process.platform === 'win32' && source?.link && !['ok', 'noSession'].includes(source.link.state);
+  if (!waiting) { gameRunning = false; setTimeout(pollProcess, 3000); return; }
+  execFile('tasklist', ['/FI', 'IMAGENAME eq Le Mans Ultimate.exe', '/NH'], { windowsHide: true, timeout: 5000 }, (_e, out) => {
+    gameRunning = String(out).includes('Le Mans Ultimate.exe');
+    setTimeout(pollProcess, 3000);
+  });
 }
 function setSource() {
   source?.close();
@@ -83,36 +111,61 @@ function findTelemetryDir(): string {
 }
 
 function overlayUrl(w: string) { return `http://127.0.0.1:${settings.port}/overlay?w=${w}&lang=${settings.lang}`; }
+const BASE: Record<string, [number, number]> = { standings: [480, 320], tower: [380, 520], relative: [380, 260], duel: [520, 150], ticker: [640, 80], battle: [520, 130], spotter: [420, 110], map: [390, 360], tyres: [360, 320] };
+const clamp = (v: number | undefined, min: number, max: number, fallback: number) => Math.min(max, Math.max(min, v ?? fallback));
 function syncOverlays() {
   for (const id of WIDGETS) {
     const cfg = settings.overlays[id];
     let o = overlays.get(id);
-    if (!cfg?.on) { o?.destroy(); overlays.delete(id); continue; }
-    const scale = Math.min(2, Math.max(0.5, cfg.scale ?? 1));
-    const opacity = Math.min(1, Math.max(0.3, cfg.opacity ?? 1));
-    if (o) {
-      o.setOpacity(opacity);
-      if (!o.webContents.getURL().includes(`&scale=${scale}`)) void o.loadURL(`${overlayUrl(id)}&scale=${scale}${edit ? '&edit=1' : ''}`);
-      continue;
+    if (!cfg?.on) { o?.destroy(); overlays.delete(id); shown.delete(id); continue; }
+    const scale = clamp(cfg.scale, 0.5, 2, 1), opacity = clamp(cfg.opacity, 0.3, 1, 1), bg = clamp(cfg.bg, 0, 1, 0.78);
+    const interactive = edit || cfg.locked === false;
+    const url = `${overlayUrl(id)}&scale=${scale}&bg=${bg}${interactive ? '&edit=1' : ''}`;
+    const [w, h] = BASE[id] ?? [360, 260];
+    let before = shown.get(id);
+    // Fensterart ändert sich (anklickbar <-> durchklickbar): neu aufbauen
+    if (o && before && before.interactive !== interactive) { o.destroy(); overlays.delete(id); o = undefined; before = undefined; }
+    if (!o) {
+      const i = WIDGETS.indexOf(id);
+      const fallback = { x: 40 + (i % 3) * 380, y: 40 + Math.floor(i / 7) * 280, width: Math.round(w * scale), height: Math.round(h * scale) };
+      const b = cfg.bounds && screen.getAllDisplays().some((d) => cfg.bounds!.x < d.bounds.x + d.bounds.width && cfg.bounds!.x + cfg.bounds!.width > d.bounds.x) ? cfg.bounds : fallback;
+      o = new BrowserWindow({ ...b, title: 'Telemu', frame: false, transparent: true, resizable: true, skipTaskbar: true, hasShadow: false, focusable: interactive, maximizable: false, fullscreenable: false,
+        webPreferences: { preload: join(__dirname, 'overlayPreload.js'), sandbox: true, contextIsolation: true, backgroundThrottling: false } });
+      o.setAlwaysOnTop(true, 'screen-saver');
+      o.setIgnoreMouseEvents(!interactive);
+      o.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+      o.webContents.on('will-navigate', (e) => e.preventDefault());
+      const self = o;
+      const remember = () => { if (settings.overlays[id]) { settings.overlays[id].bounds = self.getBounds(); save(); } };
+      o.on('moved', remember);
+      o.on('resized', remember);
+      overlays.set(id, o);
+    } else if (before && before.scale !== scale) {
+      const b = o.getBounds(), k = scale / before.scale;
+      o.setBounds({ ...b, width: Math.round(b.width * k), height: Math.round(b.height * k) });
+      settings.overlays[id].bounds = o.getBounds(); save();
     }
-    const i = WIDGETS.indexOf(id);
-    const fallback = { x: 40 + (i % 3) * 380, y: 40 + Math.floor(i / 3) * 280, width: 360, height: 260 };
-    const b = cfg.bounds && screen.getAllDisplays().some((d) => cfg.bounds!.x < d.bounds.x + d.bounds.width && cfg.bounds!.x + cfg.bounds!.width > d.bounds.x) ? cfg.bounds : fallback;
-    o = new BrowserWindow({ ...b, frame: false, transparent: true, resizable: true, skipTaskbar: true, hasShadow: false, focusable: false, webPreferences: { sandbox: true, contextIsolation: true } });
-    o.setAlwaysOnTop(true, 'screen-saver');
-    o.setIgnoreMouseEvents(!edit);
     o.setOpacity(opacity);
-    void o.loadURL(`${overlayUrl(id)}&scale=${scale}${edit ? '&edit=1' : ''}`);
-    const remember = () => { settings.overlays[id].bounds = o!.getBounds(); save(); };
-    o.on('moved', remember);
-    o.on('resized', remember);
-    overlays.set(id, o);
+    if (before?.url !== url) void o.loadURL(url);
+    shown.set(id, { url, scale, interactive });
   }
 }
-function setEdit(v: boolean) {
-  edit = v;
-  for (const o of overlays.values()) o.destroy();
-  overlays.clear();
+function setEdit(v: boolean) { edit = v; syncOverlays(); }
+
+/** Knöpfe in den Fenstern über dem Spiel. */
+function overlayControl(sender: Electron.WebContents, action: unknown) {
+  const id = [...overlays].find(([, o]) => o.webContents === sender)?.[0];
+  const cfg = id ? settings.overlays[id] : undefined;
+  if (!cfg) return;
+  const next = (list: number[], now: number) => list[(list.indexOf(now) + 1) % list.length];
+  if (action === 'bg') cfg.bg = next([0.78, 0.4, 0, 1], cfg.bg ?? 0.78);
+  else if (action === 'fade') cfg.opacity = next([1, 0.8, 0.6, 0.4], cfg.opacity ?? 1);
+  else if (action === 'smaller') cfg.scale = clamp((cfg.scale ?? 1) - 0.25, 0.5, 2, 1);
+  else if (action === 'bigger') cfg.scale = clamp((cfg.scale ?? 1) + 0.25, 0.5, 2, 1);
+  else if (action === 'lock') { cfg.locked = true; if (edit) { edit = false; } }
+  else if (action === 'close') cfg.on = false;
+  else return;
+  save();
   syncOverlays();
 }
 
@@ -210,10 +263,17 @@ const api: Record<string, (...a: any[]) => unknown> = {
     configureCore();
     if (before.demo !== settings.demo) setSource();
     if (before.port !== settings.port || before.lan !== settings.lan) await server.start(settings.port, settings.lan);
-    if (before.port !== settings.port || before.lang !== settings.lang) setEdit(edit);
     syncOverlays();
   },
   setEdit: (v: boolean) => setEdit(v),
+  /** Kachel als Fenster über dem Spiel öffnen bzw. schließen. */
+  popout(id: string) {
+    if (!(WIDGETS as readonly string[]).includes(id)) throw new Error('forbidden');
+    const cfg = settings.overlays[id];
+    settings.overlays = { ...settings.overlays, [id]: cfg?.on ? { ...cfg, on: false } : { ...cfg, on: true, locked: false } };
+    save();
+    syncOverlays();
+  },
   openObsUrl: (w: string) => overlayUrl(w),
   sessions: () => storage.sessions(),
   laps: (id: number) => storage.laps(id),
@@ -275,6 +335,8 @@ async function start() {
     if (e.sender !== win?.webContents || !Object.hasOwn(api, name)) throw new Error('forbidden');
     return api[name](...args);
   });
+  ipcMain.on('overlay-ctl', (e, action) => overlayControl(e.sender, action));
+  try { trackLines = JSON.parse(readFileSync(join(dataDir(), 'tracklines.json'), 'utf8')); } catch { /* noch keine */ }
   win = new BrowserWindow({
     width: 1280, height: 820, minWidth: 960, minHeight: 640, backgroundColor: '#0d0f12', title: 'Telemu', autoHideMenuBar: true,
     webPreferences: { preload: join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, backgroundThrottling: false },
@@ -296,11 +358,18 @@ async function start() {
     try {
       snapshot = core.tick(source);
       snapshot.lmu = lmu;
+      snapshot.gameRunning = gameRunning;
+      const track = snapshot.frame.source === 'live' ? snapshot.frame.session?.track : undefined;
+      snapshot.trackLine = track ? trackLines[track] ?? null : null;
       if (++n % 2 === 0) server.broadcast({ ...snapshot, lang: settings.lang, custom: { fields: settings.customFields, columns: settings.customColumns } });
       if (n % 4 === 0) win?.webContents.send('snapshot', snapshot);
     } catch (e) { log(e); }
   }, 33);
   void pollLmu();
+  void pollTrack();
+  pollProcess();
+  // Spiele schieben sich gern nach vorn: Fenster regelmäßig wieder obenauf legen
+  setInterval(() => { for (const o of overlays.values()) if (o.isVisible()) o.moveTop(); }, 2000);
 }
 
 process.on('uncaughtException', log);

@@ -1,3 +1,4 @@
+import { parseTrackLine } from '../src/core/sources/lmuRest';
 import { parseSetup, diffSetups } from '../src/core/engine/setup.ts';
 import { training } from '../src/core/engine/training.ts';
 import { encodeTga, decodeTga } from '../src/core/livery/tga.ts';
@@ -237,4 +238,14 @@ test('Setups vergleichen und Training auswerten', () => {
   const t = training([lap(2), lap(2.5), lap(3)], 4)!;
   assert.equal(t.theoretical, 24); assert.equal(t.average, 30);
   assert.equal(training([lap(2)]), null);
+});
+
+test('Streckenlinie: nur passende Linien, Boxengasse getrennt', () => {
+  const circle = Array.from({ length: 1200 }, (_, i) => ({ type: 0, x: 500 * Math.cos(i / 1200 * 2 * Math.PI), y: 0, z: 500 * Math.sin(i / 1200 * 2 * Math.PI) }));
+  const line = parseTrackLine([...circle, { type: 1, x: 1, y: 0, z: 2 }, { type: 7, x: 9, y: 0, z: 9 }, { type: 0, x: 'a', z: 1 }], 'T', 3141);
+  assert.ok(line);
+  assert.equal(line.racing.length, 400);
+  assert.deepEqual(line.pit, [[1, 2]]);
+  assert.equal(parseTrackLine(circle, 'T', 5000), null);
+  assert.equal(parseTrackLine(null, 'T', 3141), null);
 });

@@ -35,7 +35,7 @@ export function Analysis({ lang }: PageProps) {
     <label>{t(lang, label)}<select value={value} onChange={(e) => set(Number(e.target.value))}><option value={0}>–</option>{options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select></label>
   );
   const xs = data?.ref.map((s) => s.x) ?? [], zs = data?.ref.map((s) => s.z) ?? [];
-  const x0 = Math.min(...xs), z0 = Math.min(...zs), w = Math.max(...xs) - x0, h = Math.max(...zs) - z0, r = Math.max(w, h) / 80;
+  const x0 = Math.min(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), w = Math.max(...xs) - x0, h = z1 - z0, r = Math.max(w, h) / 80;
   return (
     <div className="cards">
       <Card title={t(lang, 'analysis')} tag={t(lang, 'calculated')} wide>
@@ -48,13 +48,13 @@ export function Analysis({ lang }: PageProps) {
       </Card>
       {data && data.ref.length > 1 && data.cmp.length > 1 && <>
         <Card title={t(lang, 'w_map')}>
-          <svg className="map" viewBox={`${x0 - r * 3} ${z0 - r * 3} ${w + r * 6} ${h + r * 6}`}>
+          <svg className="map" viewBox={`${x0 - r * 3} ${-z1 - r * 3} ${w + r * 6} ${h + r * 6}`}>
             {data.ref.slice(1).map((s, i) => {
               const a = data.ref[i], lost = data.delta.find((p) => p.d >= s.d), prev = data.delta.find((p) => p.d >= s.d - 50);
               const change = (lost?.dt ?? 0) - (prev?.dt ?? 0);
-              return <line key={i} x1={a.x} y1={a.z} x2={s.x} y2={s.z} strokeWidth={r} strokeLinecap="round" stroke={change > 0.03 ? '#ff5a5f' : change < -0.03 ? '#3ddc84' : '#6b7480'} />;
+              return <line key={i} x1={a.x} y1={-a.z} x2={s.x} y2={-s.z} strokeWidth={r} strokeLinecap="round" stroke={change > 0.03 ? '#ff5a5f' : change < -0.03 ? '#3ddc84' : '#6b7480'} />;
             })}
-            {cursor !== null && <circle cx={near(data.ref).x} cy={near(data.ref).z} r={r * 2} fill="#fff" />}
+            {cursor !== null && <circle cx={near(data.ref).x} cy={-near(data.ref).z} r={r * 2} fill="#fff" />}
           </svg>
         </Card>
         <Card title={`${t(lang, 'refLap')} (■) / ${t(lang, 'cmpLap')} (■)`}>

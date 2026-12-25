@@ -3,6 +3,7 @@ import type { Snapshot } from '../core/core';
 import type { Car } from '../core/types';
 import { t, fmt, fmtTime, fmtClock, type Lang } from './i18n';
 import { boxText, changeText } from './tyreText';
+import { MIN_SECONDS } from '../core/engine/tyres';
 
 const esc = (s: unknown) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const row = (cells: unknown[], cls = '') => `<tr class="${cls}">${cells.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`;
@@ -113,14 +114,44 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     if (!cfg) return '';
     return `<div class="grid" style="grid-template-columns:repeat(${Math.min(4, Math.max(1, cfg.columns | 0))},1fr)">${cfg.fields.filter((f) => FIELDS[f]).map((f) => stat(t(l, FIELDS[f].label), FIELDS[f].value(s))).join('')}</div>`;
   },
+  session: (s, l) => {
+    const x = s.frame.session!, p = s.frame.player!;
+    return `<div class="grid">${stat(t(l, 'track'), x.track)}${stat(t(l, 'vehicle'), p.vehicle)}${stat(t(l, 'class'), p.className)}${stat(t(l, 'remaining'), fmtClock(x.remaining))}${stat(t(l, 'position'), `P${p.place}`)}${stat(t(l, 'classPos'), `P${p.classPlace}`)}${stat(t(l, 'lap'), String(p.lap))}${stat(t(l, 'stint'), String(s.stint))}</div>`;
+  },
+  lap: (s, l) => {
+    const p = s.frame.player!;
+    return `<div class="grid">${stat(t(l, 'lastLap'), fmtTime(p.lastLap))}${stat(t(l, 'bestLap'), fmtTime(p.bestLap))}${stat(t(l, 'pb'), fmtTime(s.personalBest))}${stat(t(l, 'delta'), s.delta === null ? '–' : (s.delta > 0 ? '+' : '') + s.delta.toFixed(2), s.delta === null ? '' : s.delta > 0 ? 'bad' : 'good')}</div>`;
+  },
+  pressure: (s, l) => s.tyres.wheels.length
+    ? `<table>${s.tyres.wheels.map((w, i) => row([(l === 'de' ? ['VL', 'VR', 'HL', 'HR'] : ['FL', 'FR', 'RL', 'RR'])[i], `${fmt(w.hotKPa, 0)} kPa`, `${fmt(w.tempC, 0)}°`, changeText(l, w.changeKPa)])).join('')}</table>`
+    : `<div class="msg">${esc(t(l, 'tyreCollect', [Math.floor(s.tyres.seconds), MIN_SECONDS]))}</div>`,
+  weather: (s, l) => (s.lmu?.weather.length
+    ? `<table>${s.lmu.weather.map((w) => row([`${w.at * 100} %`, `${fmt(w.tempC, 0)} °C`, `${fmt(w.rain * 100, 0)} %`])).join('')}</table>`
+    : `<div class="msg">${esc(t(l, 'noLmu'))}</div>`)
+    + (s.lmu?.pitSeconds != null ? stat(t(l, 'pitEstimate'), `${fmt(s.lmu.pitSeconds)} s`) : ''),
+  saving: (s, l) => (s.saving.length
+    ? s.saving.map((x) => `<div class="msg ${x.realistic ? '' : 'warn'}">${esc(t(l, x.kind === 'fuel' ? 'saveFuel' : 'saveVe', x.kind === 'fuel' ? [x.save.toFixed(2), x.target.toFixed(2), x.percent.toFixed(0)] : [(x.save * 100).toFixed(2), (x.target * 100).toFixed(2), x.percent.toFixed(0)]))}</div>`).join('')
+    : `<div class="msg">${esc(t(l, 'noSaving'))}</div>`),
+  trend: (s, l) => (s.trend.length
+    ? `<table>${row([t(l, 'lap'), t(l, 'classPos'), t(l, 'gapAhead'), t(l, 'gapBehind')])}${s.trend.slice(-8).reverse().map((x) => row([x.lap, `P${x.classPlace}`, x.ahead === null ? '–' : fmt(x.ahead) + ' s', x.behind === null ? '–' : fmt(x.behind) + ' s'])).join('')}</table>`
+    : `<div class="msg">${esc(t(l, 'afterFirstLap'))}</div>`),
   map: (s) => {
-    if (s.frame.session!.track !== mapTrack) { mapPoints.clear(); mapTrack = s.frame.session!.track; }
-    for (const c of s.frame.cars) mapPoints.set(Math.round(c.lapDist / 15), [c.x, c.z]);
-    const pts = [...mapPoints].sort((a, b) => a[0] - b[0]).map((e) => e[1]);
+    const track = s.frame.session!.track;
+    const line = s.trackLine?.track === track ? s.trackLine : null;
+    let pts: [number, number][], pit: [number, number][] = [];
+    if (line) { pts = [...line.racing, line.racing[0]]; pit = line.pit; }
+    else {
+      // Ohne Streckenlinie vom Spiel: aus den gefahrenen Positionen zusammensetzen
+      if (track !== mapTrack) { mapPoints.clear(); mapTrack = track; }
+      for (const c of s.frame.cars) mapPoints.set(Math.round(c.lapDist / 15), [c.x, c.z]);
+      pts = [...mapPoints].sort((a, b) => a[0] - b[0]).map((e) => e[1]);
+    }
     if (pts.length < 10) return '';
-    const xs = pts.map((p) => p[0]), zs = pts.map((p) => p[1]);
-    const x0 = Math.min(...xs), w = Math.max(...xs) - x0, z0 = Math.min(...zs), h = Math.max(...zs) - z0, r = Math.max(w, h) / 45;
-    return `<svg viewBox="${x0 - r * 2} ${z0 - r * 2} ${w + r * 4} ${h + r * 4}"><polyline points="${pts.join(' ')}" class="line" stroke-width="${r / 2}"/>${s.frame.cars.map((c) => `<circle cx="${c.x}" cy="${c.z}" r="${c.isPlayer ? r * 1.4 : r}" class="${c.isPlayer ? 'self' : 'car'}"/>`).join('')}</svg>`;
+    // z wird gespiegelt, sonst liegt die Karte seitenverkehrt
+    const xy = (p: [number, number]) => `${p[0]},${-p[1]}`;
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => -p[1]);
+    const x0 = Math.min(...xs), w = Math.max(...xs) - x0, y0 = Math.min(...ys), h = Math.max(...ys) - y0, r = Math.max(w, h) / 45;
+    return `<svg viewBox="${x0 - r * 2} ${y0 - r * 2} ${w + r * 4} ${h + r * 4}">${pit.length > 1 ? `<polyline points="${pit.map(xy).join(' ')}" class="line" stroke-width="${r / 5}" opacity="0.6"/>` : ''}<polyline points="${pts.map(xy).join(' ')}" class="line" stroke-width="${r / 2}"/>${s.frame.cars.map((c) => `<circle cx="${c.x}" cy="${-c.z}" r="${c.isPlayer ? r * 1.4 : r}" class="${c.isPlayer ? 'self' : 'car'}"/>`).join('')}</svg>`;
   },
 };
 export { esc };

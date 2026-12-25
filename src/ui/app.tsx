@@ -49,7 +49,7 @@ function App() {
   const lang = state.settings.lang;
   const Page = (modules.find((m) => m.id === page) ?? modules[0]).page;
   const link = state.settings.demo ? null : snap?.link ?? null;
-  const connected = !!snap?.frame.session;
+  const connected = !!snap?.frame.session || link?.state === 'noSession';
   return (
     <div className="app">
       <nav>
@@ -60,13 +60,13 @@ function App() {
             <button className={m.id === page ? 'active' : ''} onClick={() => setPage(m.id)}>{t(lang, m.id)}</button>
           </Fragment>
         ))}
-        <div className={'status ' + (connected ? 'on' : '')}>{t(lang, connected ? 'connected' : link?.state === 'noSession' ? 'gameFound' : 'disconnected')}</div>
+        <div className={'status ' + (connected ? 'on' : '')}>{t(lang, connected ? 'connected' : snap?.gameRunning ? 'gameStarting' : 'disconnected')}</div>
         <small>v{state.version}</small>
         {['downloading', 'ready'].includes(state.update.status) && <small>{t(lang, 'up_' + state.update.status, [state.update.version, state.update.percent])}</small>}
       </nav>
       <main>
         {state.settings.demo && <div className="banner">{t(lang, 'demoBanner')}</div>}
-        {link && link.state !== 'ok' && (
+        {link && link.state !== 'ok' && link.state !== 'noSession' && (
           <div className="banner help">
             <b>{t(lang, 'l_' + link.state)}</b>
             {link.state === 'notFound' && <ol>{[1, 2, 3].map((n) => <li key={n}>{t(lang, 'l_step' + n)}</li>)}</ol>}

@@ -18,6 +18,26 @@ export function parseForecast(json: any, type: Session['type']): Forecast[] {
 /** Standzeit für die aktuell im Boxenmenü gewählten Arbeiten; 0 = nichts gewählt. */
 export const parsePitSeconds = (json: any) => { const v = num(json?.total); return v !== null && v > 0 ? v : null; };
 
+/** Streckenlinie des Spiels: Weltkoordinaten x/z, wie mPos im Shared Memory. */
+export interface TrackLine { track: string; racing: [number, number][]; pit: [number, number][] }
+
+/** Typ 0 = Strecke, 1 = Boxengasse (von anderen Werkzeugen so gelesen, nicht dokumentiert).
+ *  null, wenn die Linie nicht zur Rundenlänge passt. */
+export function parseTrackLine(json: unknown, track: string, lapLength: number): TrackLine | null {
+  if (!Array.isArray(json)) return null;
+  const racing: [number, number][] = [], pit: [number, number][] = [];
+  for (const p of json) {
+    const x = num(p?.x), z = num(p?.z);
+    if (x === null || z === null) continue;
+    if (p.type === 0) racing.push([x, z]); else if (p.type === 1) pit.push([x, z]);
+  }
+  if (racing.length < 100) return null;
+  const length = racing.reduce((sum, a, i) => { const b = racing[(i + 1) % racing.length]; return sum + Math.hypot(b[0] - a[0], b[1] - a[1]); }, 0);
+  if (lapLength > 0 && Math.abs(length / lapLength - 1) > 0.05) return null;
+  const thin = (list: [number, number][]) => { const step = Math.max(1, Math.ceil(list.length / 500)); return list.filter((_, i) => i % step === 0).map(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10] as [number, number]); };
+  return { track, racing: thin(racing), pit: thin(pit) };
+}
+
 function read(host: string, port: number, path: string): Promise<unknown> {
   return new Promise((resolve) => {
     const req = get({ host, port, path, timeout: 1500 }, (res) => {
@@ -38,6 +58,14 @@ export async function readLmu(type: Session['type'], port = 6397): Promise<LmuDa
   for (const host of ['127.0.0.1', '::1']) {
     const [weather, pit] = await Promise.all([read(host, port, '/rest/sessions/weather'), read(host, port, '/rest/strategy/pitstop-estimate')]);
     if (weather || pit) return { weather: parseForecast(weather, type), pitSeconds: parsePitSeconds(pit) };
+  }
+  return null;
+}
+
+export async function readTrackLine(track: string, lapLength: number, port = 6397): Promise<TrackLine | null> {
+  for (const host of ['127.0.0.1', '::1']) {
+    const line = parseTrackLine(await read(host, port, '/rest/watch/trackmap'), track, lapLength);
+    if (line) return line;
   }
   return null;
 }

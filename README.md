@@ -9,6 +9,8 @@ Kostenlose, lokale Companion-App für **Le Mans Ultimate** unter Windows 10/11: 
 2. Der Installer ist nicht signiert. Meldet Windows SmartScreen „Der Computer wurde geschützt“: *Weitere Informationen* → *Trotzdem ausführen*.
 3. In LMU in den Einstellungen **Enable Plugins** einschalten. Für Overlays das Spiel im **randlosen Fenstermodus** starten.
 
+Im Dashboard öffnet ⧉ an einer Kachel ein Fenster, das über dem Spiel liegt. In der Leiste stellst du Hintergrund, Deckkraft und Größe ein; **Fixieren** macht es durchklickbar, **Overlays verschieben** (Strg+Umschalt+E) entsperrt es wieder.
+
 Neue Versionen lädt und installiert die App beim Start selbst. Läuft gerade eine Session, wird erst beim Beenden installiert.
 
 ## Funktionsstand

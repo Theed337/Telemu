@@ -6,8 +6,8 @@ export function Overlays({ state, lang, refresh }: PageProps) {
   const { settings } = state;
   const toggle = (id: string) => call('setSettings', { overlays: { ...settings.overlays, [id]: { ...settings.overlays[id], on: !settings.overlays[id]?.on } } }).then(refresh);
   const change = (id: string, patch: object) => call('setSettings', { overlays: { ...settings.overlays, [id]: { ...settings.overlays[id], ...patch, on: !!settings.overlays[id]?.on } } }).then(refresh);
-  const pick = (id: string, k: 'scale' | 'opacity', values: number[]) => (
-    <select value={settings.overlays[id]?.[k] ?? 1} onChange={(e) => change(id, { [k]: Number(e.target.value) })}>{values.map((v) => <option key={v} value={v}>{Math.round(v * 100)} %</option>)}</select>
+  const pick = (id: string, k: 'scale' | 'opacity' | 'bg', values: number[]) => (
+    <select value={settings.overlays[id]?.[k] ?? (k === 'bg' ? 0.78 : 1)} onChange={(e) => change(id, { [k]: Number(e.target.value) })}>{values.map((v) => <option key={v} value={v}>{Math.round(v * 100)} %</option>)}</select>
   );
   const url = (id: string) => `http://127.0.0.1:${settings.port}/overlay?w=${id}`;
   return (
@@ -16,10 +16,10 @@ export function Overlays({ state, lang, refresh }: PageProps) {
         <p>{t(lang, 'overlayHelp')}</p>
         {state.serverError && <p className="bad">{state.serverError}</p>}
         <button className={state.edit ? 'primary' : ''} onClick={() => call('setEdit', !state.edit).then(refresh)}>{t(lang, 'editMode')}</button>
-        <Table head={['', 'Overlay', t(lang, 'obsUrl'), '', t(lang, 'size'), t(lang, 'opacity')]} rows={state.widgets.map((id) => [
+        <Table head={['', 'Overlay', t(lang, 'obsUrl'), '', t(lang, 'size'), t(lang, 'opacity'), t(lang, 'o_bg')]} rows={state.widgets.map((id) => [
           <input type="checkbox" checked={!!settings.overlays[id]?.on} onChange={() => toggle(id)} />, t(lang, 'w_' + id), <code>{url(id)}</code>,
           <button onClick={() => navigator.clipboard.writeText(url(id))}>{t(lang, 'copy')}</button>,
-          pick(id, 'scale', [0.75, 1, 1.25, 1.5, 2]), pick(id, 'opacity', [0.4, 0.6, 0.8, 1])])} />
+          pick(id, 'scale', [0.75, 1, 1.25, 1.5, 2]), pick(id, 'opacity', [0.4, 0.6, 0.8, 1]), pick(id, 'bg', [0, 0.4, 0.78, 1])])} />
         {state.lanUrls.map((u) => <p key={u}><code>{u}</code></p>)}
       </Card>
     </div>
