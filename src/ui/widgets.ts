@@ -76,7 +76,8 @@ export const FIELDS: Record<string, { label: string; value: (s: Snapshot) => str
 // kürzere Namen für das Lenkrad-Dash
 const DASH_LABELS: Record<string, string> = { speed: 'ds_speed', brakeBias: 'ds_bias', perLap: 'ds_perLap', pitBy: 'ds_pitBy', range: 'ds_range', ...Object.fromEntries(['FL', 'FR', 'RL', 'RR'].flatMap((n) => [['t' + n, 'ds_t' + n], ['p' + n, 'ds_p' + n]])) };
 const secText = (v: number | null) => (v === null || v <= 0 ? '–' : fmt(v, 3));
-const aidText = ([v, max]: [number, number]) => (max > 0 ? String(v) : '–');
+// max: 0 = nicht vorhanden, -1 = Stufe bekannt, Höchstwert unbekannt
+const aidText = ([v, max]: [number, number]) => (max !== 0 ? String(v) : '–');
 function gapText(s: Snapshot, offset: -1 | 1): string {
   const me = s.frame.cars.find((c) => c.isPlayer);
   const other = me && s.frame.cars.find((c) => c.className === me.className && c.classPlace === me.classPlace + offset);
@@ -259,7 +260,7 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
   },
   controls: (s, l) => {
     const p = s.frame.player!;
-    const aid = (k: string, [v, max]: [number, number]) => stat(k, max > 0 ? `${v} / ${max}` : '–');
+    const aid = (k: string, [v, max]: [number, number]) => stat(k, max > 0 ? `${v} / ${max}` : aidText([v, max]));
     return `<div class="grid">${aid('TC', p.aids.tc)}${aid('TC Slip', p.aids.tcSlip)}${aid('TC Cut', p.aids.tcCut)}${aid('ABS', p.aids.abs)}${aid(t(l, 'motorMap'), p.aids.motorMap)}${stat(t(l, 'brakeBias'), fmt((1 - p.brakeBiasRear) * 100) + ' %')}</div>`;
   },
   recommend: (s, l) => {

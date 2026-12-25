@@ -132,7 +132,7 @@ export function parseIracing(b: Buffer): Frame | null {
   if (me && driver && num('IsOnTrack') === 1) {
     const elapsed = num('SessionTime'), intoLap = num('LapCurrentLapTime');
     const side = num('CarLeftRight');
-    const aid = (n: string): [number, number] => (Number.isFinite(v(n)) ? [Math.round(v(n)), 99] : [0, 0]);
+    const aid = (n: string): [number, number] => (Number.isFinite(v(n)) ? [Math.round(v(n)), -1] : [0, 0]);
     const lock = num('SteeringWheelAngleMax');
     player = {
       ...basePlayer(),

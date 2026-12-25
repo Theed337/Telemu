@@ -35,7 +35,10 @@ export function parseEvo(physics: Buffer, graphics: Buffer, statics: Buffer, now
   };
   const car = text(graphics, GR.carModel, 33) || 'AC EVO';
   const el = (table: number, o: number) => graphics.readInt8(table + o);
-  const aid = (o: number): [number, number] => [el(GR.electronics, o), Math.max(0, el(GR.electronicsMax, o))];
+  const aid = (o: number): [number, number] => {
+    const level = el(GR.electronics, o), max = el(GR.electronicsMax, o);
+    return [level, max > 0 ? max : level > 0 ? -1 : 0];
+  };
   const ms = (o: number) => { const v = graphics.readInt32LE(o); return v > 0 && v < 36e5 ? v / 1000 : null; };
   const lapDist = Math.max(0, Math.min(1, graphics.readFloatLE(GR.npos))) * length;
   const intoLap = Math.max(0, graphics.readInt32LE(GR.currentLapMs) / 1000);
