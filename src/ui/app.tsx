@@ -80,6 +80,13 @@ function App() {
     called.current = key;
     if (!speechSynthesis.speaking) say(noteText(state.settings.lang, note), false, true);
   }, [me?.lapDist]);
+  // App-Farbe folgt dem Spiel, das gerade Daten liefert (abschaltbar unter Einstellungen)
+  const game = !state?.settings.demo && snap?.frame.source === 'live' ? snap.frame.game ?? null : null;
+  useEffect(() => {
+    let off = false;
+    try { off = localStorage.getItem('gameColors') === 'off'; } catch { /* Farben bleiben an */ }
+    document.documentElement.dataset.game = off ? '' : game ?? '';
+  }, [game, page]);
   if (!state) return null;
   const lang = state.settings.lang;
   const Page = (modules.find((m) => m.id === page) ?? modules[0]).page;
@@ -96,11 +103,15 @@ function App() {
             <button className={m.id === page ? 'active' : ''} onClick={() => setPage(m.id)}>{t(lang, m.id)}</button>
           </Fragment>
         ))}
-        <div className={'status ' + (connected ? 'on' : '')}>{t(lang, connected ? 'connected' : snap?.gameRunning ? 'gameStarting' : 'disconnected')}{connected && snap?.frame.game && <small>{t(lang, 'g_' + snap.frame.game)}</small>}</div>
+        <div className={'status ' + (connected ? 'on' : '')}>{t(lang, connected ? 'connected' : snap?.gameRunning ? 'gameStarting' : 'disconnected')}</div>
         <small>v{state.version}</small>
         {['available', 'downloading', 'ready'].includes(state.update.status) && <small>{t(lang, 'up_' + state.update.status, [state.update.version, state.update.percent])}</small>}
       </nav>
       <main>
+        <header className={'gamebar' + (game ? ' live' : '')}>
+          <b>{game ? t(lang, 'g_' + game) : t(lang, state.settings.demo ? 'barDemo' : snap?.gameRunning ? 'gameStarting' : 'barNone')}</b>
+          {game && <span>{snap?.frame.session ? snap.frame.session.track.replace(/ · (iRacing|AC EVO)$/, '') : t(lang, 'barMenu')}</span>}
+        </header>
         {['available', 'downloading', 'ready'].includes(state.update.status) && (
           <div className="banner update">
             <b>{t(lang, 'up_' + state.update.status, [state.update.version, state.update.percent])}</b>

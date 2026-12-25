@@ -4,6 +4,8 @@ Kostenlose, lokale Companion-App für **Le Mans Ultimate** unter Windows 10/11: 
 
 > Inoffizielles Fanprojekt. Nicht verbunden mit, unterstützt oder geprüft von Studio 397, Motorsport Games, dem ACO, der FIA oder Fahrzeugherstellern. Alle Marken gehören ihren Inhabern.
 
+**Neu in 0.27:** Eine Leiste oben zeigt, welches Spiel gerade aktiv ist, und die App nimmt dessen Farbe an (LMU blau, iRacing rot, AC EVO orange; unter Einstellungen abschaltbar).
+
 **Neu in 0.26:** Telemu erkennt selbst, ob Le Mans Ultimate, iRacing oder Assetto Corsa EVO läuft (unter Einstellungen auch fest wählbar). iRacing und AC EVO sind neu und noch nicht im Spiel geprüft; was ein Spiel nicht liefert, steht in der App dabei.
 
 **Neu in 0.25:** Lenkrad-Dash zeigt Flaggen (rot, Full Course Yellow, gelb, blau) und in der Boxengasse, ob der Limiter an ist · „Testfahrt mitschreiben“ in den Einstellungen speichert Rohwerte auf dem PC zum Nachprüfen.

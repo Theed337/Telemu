@@ -1,6 +1,9 @@
 html{color-scheme:dark}
 :root{--accent:#35e0c2;--bg:#0f1114;--panel:#16191e;--sub:#1c2026;--line:#242930;--muted:#8a929d}
 :root[data-accent=amber]{--accent:#ffb020}:root[data-accent=blue]{--accent:#5aa9ff}:root[data-accent=red]{--accent:#ff5d5d}
+/* Spielfarben stehen nach der eigenen Akzentfarbe und gehen ihr vor */
+:root[data-game=lmu]{--accent:#4aa3ff}:root[data-game=iracing]{--accent:#ff5d5d}:root[data-game=acevo]{--accent:#ffa02e}
+.gamebar{position:sticky;top:-16px;z-index:20;display:flex;align-items:center;gap:12px;margin:-16px -16px 14px;padding:9px 16px;border-bottom:1px solid var(--line);background:var(--panel)}.gamebar b{text-transform:uppercase;letter-spacing:.14em;font-size:12px;color:var(--muted)}.gamebar b:before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:8px}.gamebar span{color:var(--muted);font-size:12px}.gamebar.live{border-bottom:2px solid var(--accent);background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 18%,var(--panel)),var(--panel) 60%)}.gamebar.live b{color:var(--accent)}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:#e8ecf0;font:14px/1.45 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .app{display:flex;height:100vh}
@@ -30,7 +33,7 @@ input,select{background:#0f1216;color:#e8ecf0;border:1px solid #333a45;border-ra
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 14px}
 .chart small{color:#8b94a0}.chart svg{width:100%;height:80px;background:#101318;border-radius:4px}
 svg.map{width:100%;max-height:420px}code{font-size:12px;color:#8fe8d6}
-@media print{nav,button,.banner{display:none}.app{height:auto}body{background:#fff;color:#000}.card,.stat{background:#fff;color:#000}}
+@media print{.gamebar,nav,button,.banner{display:none}.app{height:auto}body{background:#fff;color:#000}.card,.stat{background:#fff;color:#000}}
 /* Overlay-Widgets innerhalb von Kacheln */
 .w .leds{display:flex;gap:3px}.w .leds i{flex:1;height:8px;background:#2a2f36;border-radius:2px}.w .leds .g{background:#3ddc84}.w .leds .y{background:#ffd23f}.w .leds .r{background:#ff3b30}
 .w .gear{font-size:52px;font-weight:800;text-align:center;line-height:1.15}

@@ -85,6 +85,7 @@ const d: Record<string, [string, string]> = {
   gameChoice: ['Spiel', 'Game'], g_auto: ['Automatisch erkennen', 'Detect automatically'], g_lmu: ['Le Mans Ultimate', 'Le Mans Ultimate'], g_iracing: ['iRacing', 'iRacing'], g_acevo: ['Assetto Corsa EVO', 'Assetto Corsa EVO'],
   note_iracing: ['iRacing (neu, noch nicht im Spiel geprüft): Reifenwerte gibt iRacing nur beim Boxenstopp frei, Sektorzeiten, Streckenkarte und Radar fehlen. Lackierungen, Setups und Aufzeichnungen sind nur für LMU.', 'iRacing (new, not yet tested in game): tyre values are only released at pit stops; sector times, track map and radar are missing. Liveries, setups and recordings are LMU only.'],
   note_acevo: ['Assetto Corsa EVO (neu, noch nicht im Spiel geprüft): Andere Fahrer, Abstände, Spotter, Sektorzeiten, Streckenkarte und Reifenabrieb fehlen. Lackierungen, Setups und Aufzeichnungen sind nur für LMU.', 'Assetto Corsa EVO (new, not yet tested in game): other drivers, gaps, spotter, sectors, track map and tyre wear are missing. Liveries, setups and recordings are LMU only.'],
+  gameColors: ['App-Farbe an das Spiel anpassen', 'Match app colour to the game'], barDemo: ['Demo-Modus', 'Demo mode'], barNone: ['Kein Spiel aktiv', 'No game active'], barMenu: ['im Menü', 'in menu'],
   gameStarting: ['Spiel läuft, noch keine Daten', 'Game running, no data yet'],
   noData: ['Warte auf eine Session.', 'Waiting for a session.'],
   popout: ['Als Fenster über dem Spiel', 'Show as window over the game'],
