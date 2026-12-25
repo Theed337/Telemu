@@ -1,7 +1,8 @@
+import { hexToHsv, hsvToHex } from '../src/core/livery/color';
 import { FrameHold } from '../src/core/sources/hold';
 import { DASH_PRESETS, fitDesign } from '../src/core/dash.ts';
 import { arrange, clamp, flow } from '../src/core/layout.ts';
-import { findParts, grow } from '../src/core/livery/parts.ts';
+import { findParts, grow, twins } from '../src/core/livery/parts.ts';
 import { decode } from '../src/core/shm/parser';
 import { gapSeconds } from '../src/core/engine/insights';
 import { parseTrackLine } from '../src/core/sources/lmuRest';
@@ -352,4 +353,22 @@ test('Runden gehen nicht verloren, wenn die Streckenposition nur fünfmal je Sek
   const trace = storage.trace(storage.laps(storage.sessions()[0].id)[2].id);
   assert.ok(trace.length > 600 && trace[0].d < 20, `${trace.length} Punkte, Start ${trace[0]?.d}`);
   assert.ok(snap.delta !== null && Math.abs(snap.delta) < 0.1, `Delta ${snap.delta}`);
+});
+
+test('Gegenstücke: gespiegelte Teile werden gefunden, Einzelteile nicht', () => {
+  const w = 200, inside = new Uint8Array(w * w);
+  const rect = (x: number, y: number, rw: number, rh: number) => { for (let j = y; j < y + rh; j++) for (let i = x; i < x + rw; i++) inside[j * w + i] = 1; };
+  rect(20, 20, 40, 20); rect(20, 160, 40, 20); // Seiten, oben/unten gespiegelt
+  rect(100, 30, 20, 20); rect(100, 150, 20, 20);
+  rect(90, 80, 70, 40); // Dach in der Mitte
+  const map = findParts(inside, w, w, 10), pairs = twins(map);
+  const at = (x: number, y: number) => map.labels[y * w + x];
+  assert.equal(pairs[at(30, 25)], at(30, 165));
+  assert.equal(pairs[at(105, 35)], at(105, 155));
+  assert.equal(pairs[at(100, 90)], undefined);
+});
+
+test('Farbrad: Hex und HSV passen zueinander', () => {
+  for (const hex of ['#ff0000', '#00ff00', '#0057b8', '#ffffff', '#000000', '#d4af37']) assert.equal(hsvToHex(hexToHsv(hex)), hex);
+  assert.deepEqual(hexToHsv('#ff0000'), [0, 1, 1]);
 });

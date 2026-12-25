@@ -24,7 +24,7 @@
 | Broadcast-Overlays für OBS | im Spiel zu testen | Ohne Kamerasteuerung |
 | Setups vergleichen und sichern | im Spiel zu testen | Nur lesend |
 | Strecken & Training | im Spiel zu testen | Mit Testdaten geprüft |
-| Lackierungs-Editor (2D) | im Spiel zu testen | Mit echten Vorlagen geprüft (BMW M4 LMGT3, Oreca); Ergebnis im Spiel noch prüfen |
+| Lackierungs-Editor (2D, neuer Aufbau seit 0.19) | im Spiel zu testen | Mit echten Vorlagen geprüft (BMW M4 LMGT3, Oreca); Ergebnis im Spiel noch prüfen |
 | Verlaufsdiagramme | im Spiel zu testen | Mit Testdaten geprüft |
 | Kacheln frei verschieben | fertig |  |
 | Lenkrad-Dash zum Selbstgestalten | im Spiel zu testen | Nur Bildschirme, die Windows als Monitor erkennt |

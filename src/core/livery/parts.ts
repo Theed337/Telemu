@@ -40,3 +40,36 @@ export function grow(map: PartMap, steps: number): Uint16Array {
   }
   return from;
 }
+
+/**
+ * Sucht zu jedem Teil sein Gegenstück auf der anderen Fahrzeugseite: gleich groß und an derselben
+ * Achse gespiegelt. Die Achse ergibt sich aus den Teilen selbst. Teile ohne Partner fehlen im Ergebnis.
+ */
+export function twins(map: PartMap): Record<number, number> {
+  const alike = (a: Part, b: Part) => Math.abs(a.size - b.size) <= Math.max(a.size, b.size) * 0.05
+    && Math.abs(a.w - b.w) <= Math.max(3, a.w * 0.06) && Math.abs(a.h - b.h) <= Math.max(3, a.h * 0.06);
+  const tol = map.width * 0.015, cx = (p: Part) => p.x + p.w / 2, cy = (p: Part) => p.y + p.h / 2;
+  let best: Record<number, number> = {}, score = 0;
+  for (const axis of ['x', 'y'] as const) {
+    const along = axis === 'x' ? cx : cy, across = axis === 'x' ? cy : cx;
+    const votes = new Map<number, number>();
+    const pairs: [Part, Part][] = [];
+    for (let i = 0; i < map.parts.length; i++) for (let j = i + 1; j < map.parts.length; j++) {
+      const a = map.parts[i], b = map.parts[j];
+      if (!alike(a, b) || Math.abs(across(a) - across(b)) > tol || Math.abs(along(a) - along(b)) <= tol) continue;
+      pairs.push([a, b]);
+      const bin = Math.round((along(a) + along(b)) / 2 / tol);
+      votes.set(bin, (votes.get(bin) ?? 0) + Math.min(a.size, b.size));
+    }
+    for (const bin of votes.keys()) {
+      const found: Record<number, number> = {};
+      let sum = 0;
+      for (const [a, b] of pairs) {
+        if (found[a.id] || found[b.id] || Math.abs((along(a) + along(b)) / 2 - bin * tol) > tol) continue;
+        found[a.id] = b.id; found[b.id] = a.id; sum += Math.min(a.size, b.size);
+      }
+      if (sum > score) { score = sum; best = found; }
+    }
+  }
+  return best;
+}

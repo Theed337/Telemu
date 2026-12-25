@@ -3,6 +3,7 @@ import { readPsd, type Layer } from 'ag-psd';
 import { decodeTga } from '../../core/livery/tga';
 import { handles } from '../../core/livery/hit';
 import { findParts, grow, type PartMap } from '../../core/livery/parts';
+import { fillPattern, type Fill } from './patterns';
 
 export type Target = 'paint' | 'region';
 export const PATTERNS = ['stripes', 'checker', 'hex', 'dots', 'gradient', 'camo'] as const;
@@ -25,7 +26,11 @@ export interface Template {
   name: string; width: number; height: number; layers: TemplateLayer[]; skipped: string[];
   parts: PartMap | null; grown: Uint16Array | null; outside: HTMLCanvasElement | null; wire: HTMLCanvasElement | null; region: HTMLCanvasElement | null;
 }
-export interface Design { size: number; base: string; elements: Element[]; parts?: Record<number, string>; materials?: Record<number, string>; template?: string }
+export interface Design { size: number; base: string; elements: Element[]; parts?: Record<number, string>; materials?: Record<number, string>; template?: string;
+  /** Muster je Fahrzeugteil, 0 = ganzes Auto */
+  fills?: Record<number, Fill>;
+  /** false: Muster setzen in jedem Teil neu an statt über Kanten weiterzulaufen */
+  align?: boolean }
 
 /** Farben der Material-Karte (customskin_region) laut Community-Anleitung. */
 export const REGION_COLORS = [['#000000', 'matBase'], ['#ff0000', 'matCarbon'], ['#0000ff', 'matBlue'], ['#00ff00', 'matGreen'], ['#ffffff', 'matWhite']] as const;
@@ -152,7 +157,7 @@ export function partAt(t: Template, x: number, y: number) {
 }
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-function paintParts(g: CanvasRenderingContext2D, t: Template, colors: Record<number, string>) {
+function paintParts(g: CanvasRenderingContext2D, t: Template, colors: Record<number, string>, W: number, H: number) {
   if (!t.grown || !t.parts || !Object.keys(colors).length) return;
   const { width, height } = t.parts;
   const small = canvasOf(width, height), sg = small.getContext('2d')!;
@@ -164,7 +169,69 @@ function paintParts(g: CanvasRenderingContext2D, t: Template, colors: Record<num
     if (c) { img.data[i * 4] = c[0]; img.data[i * 4 + 1] = c[1]; img.data[i * 4 + 2] = c[2]; img.data[i * 4 + 3] = 255; }
   }
   sg.putImageData(img, 0, 0);
-  g.save(); g.imageSmoothingEnabled = false; g.drawImage(small, 0, 0, g.canvas.width, g.canvas.height); g.restore();
+  g.save(); g.imageSmoothingEnabled = false; g.drawImage(small, 0, 0, W, H); g.restore();
+}
+
+/** Deckende Maske der genannten Teile in Vorlagen-Auflösung der Teilekarte. */
+function partMask(t: Template, ids: Set<number>) {
+  const { width, height } = t.parts!;
+  const c = canvasOf(width, height), g = c.getContext('2d')!, img = g.createImageData(width, height);
+  for (let i = 0; i < t.grown!.length; i++) if (ids.has(t.grown![i])) img.data[i * 4 + 3] = 255;
+  g.putImageData(img, 0, 0);
+  return c;
+}
+
+let fillCache: { key: string; template: Template | null; canvas: HTMLCanvasElement } | null = null;
+/** Alle Muster als eine Ebene; wird nur neu berechnet, wenn sich an den Mustern etwas ändert. */
+function fillLayer(design: Design, t: Template | null, width: number, height: number) {
+  const fills = Object.entries(design.fills ?? {});
+  if (!fills.length) return null;
+  const key = JSON.stringify([design.fills, design.align !== false, width, height]);
+  if (fillCache && fillCache.key === key && fillCache.template === t) return fillCache.canvas;
+  const out = canvasOf(width, height), og = out.getContext('2d')!;
+  const own = fills.map(([id]) => Number(id)).filter((id) => id > 0);
+  // gleiche Muster zusammenfassen, damit sie in einem Durchgang gezeichnet werden
+  const groups = new Map<string, { fill: Fill; ids: number[] }>();
+  for (const [id, fill] of fills) {
+    const k = JSON.stringify(fill) + (Number(id) ? '' : '|all');
+    const group = groups.get(k) ?? { fill, ids: [] };
+    group.ids.push(Number(id)); groups.set(k, group);
+  }
+  const layer = canvasOf(width, height), g = layer.getContext('2d')!;
+  for (const { fill, ids } of [...groups.values()].sort((a) => (a.ids[0] === 0 ? -1 : 1))) {
+    const whole = ids[0] === 0;
+    const separate = !whole && design.align === false && t?.parts;
+    for (const set of separate ? ids.map((id) => [id]) : [ids]) {
+      g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, width, height);
+      const p = separate ? t!.parts!.parts[set[0] - 1] : null, k = t?.parts ? width / t.parts.width : 1;
+      fillPattern(g, fill, p ? [(p.x + p.w / 2) * k, (p.y + p.h / 2) * k] : [width / 2, height / 2]);
+      if (t?.parts && (!whole || own.length)) {
+        // ganzes Auto: Teile mit eigenem Muster aussparen
+        g.globalCompositeOperation = whole ? 'destination-out' : 'destination-in';
+        g.imageSmoothingEnabled = false;
+        g.drawImage(partMask(t, new Set(whole ? own : set)), 0, 0, width, height);
+      }
+      og.drawImage(layer, 0, 0);
+    }
+  }
+  fillCache = { key, template: t, canvas: out };
+  return out;
+}
+
+/** Umrandung der ausgewählten Teile. */
+export function outlineOf(t: Template, ids: number[]) {
+  const { width, height } = t.parts!;
+  const set = new Set(ids), grown = t.grown!;
+  const c = canvasOf(width, height), g = c.getContext('2d')!, img = g.createImageData(width, height);
+  const r = 3;
+  for (let y = r; y < height - r; y++) for (let x = r; x < width - r; x++) {
+    const i = y * width + x;
+    if (!set.has(grown[i])) continue;
+    if (set.has(grown[i - r]) && set.has(grown[i + r]) && set.has(grown[i - r * width]) && set.has(grown[i + r * width])) continue;
+    img.data.set([255, 255, 255, 255], i * 4);
+  }
+  g.putImageData(img, 0, 0);
+  return c;
 }
 
 /** Muster im Rechteck (-w/2, -h/2, w, h); `cell` ist die Größe einer Kachel. */
@@ -257,11 +324,25 @@ export function drawElement(g: CanvasRenderingContext2D, e: Element) {
   g.restore();
 }
 
+const shades = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>();
+/** Schwarze Fassung der Außenfläche, einmal je Vorlage erzeugt (ein Filter je Bild wäre zu langsam). */
+function shade(mask: HTMLCanvasElement) {
+  let c = shades.get(mask);
+  if (!c) {
+    c = canvasOf(mask.width, mask.height);
+    const g = c.getContext('2d')!;
+    g.drawImage(mask, 0, 0);
+    g.globalCompositeOperation = 'source-in'; g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
+    shades.set(mask, c);
+  }
+  return c;
+}
+
 /** Zeichnet ein Element nur innerhalb seines Fahrzeugteils. */
-function drawClipped(g: CanvasRenderingContext2D, e: Element, t: Template) {
+function drawClipped(g: CanvasRenderingContext2D, e: Element, t: Template, W: number) {
   const part = t.parts?.parts[e.clip! - 1];
   if (!part || !t.parts || !t.grown) return drawElement(g, e);
-  const pad = 3, pw = t.parts.width, k = g.canvas.width / pw;
+  const pad = 3, pw = t.parts.width, k = W / pw;
   const bx = Math.max(0, part.x - pad), by = Math.max(0, part.y - pad);
   const bw = Math.min(pw - bx, part.w + pad * 2), bh = Math.min(t.parts.height - by, part.h + pad * 2);
   const mask = canvasOf(bw, bh), mg = mask.getContext('2d')!, img = mg.createImageData(bw, bh);
@@ -277,14 +358,18 @@ function drawClipped(g: CanvasRenderingContext2D, e: Element, t: Template) {
 }
 
 /** Malt Lack oder Material-Karte. `preview` zeigt zusätzlich Hilfslinien und dunkelt Ungenutztes ab. */
-export function render(c: HTMLCanvasElement, design: Design, template: Template | null, regionBase: HTMLCanvasElement | null, target: Target, preview: { wire: boolean; selected?: number; handles?: Element; unit?: number } | null) {
+export function render(c: HTMLCanvasElement, design: Design, template: Template | null, regionBase: HTMLCanvasElement | null, target: Target, preview: { wire: boolean; outline?: HTMLCanvasElement | null; handles?: Element; unit?: number } | null) {
   const g = c.getContext('2d', { willReadFrequently: false })!;
-  g.clearRect(0, 0, c.width, c.height);
+  const W = template?.width ?? design.size, H = template?.height ?? design.size, k = c.width / W;
+  g.setTransform(k, 0, 0, k, 0, 0);
+  g.clearRect(0, 0, W, H);
   const base = regionBase ?? template?.region ?? null;
-  g.fillStyle = target === 'region' ? '#000' : design.base; g.fillRect(0, 0, c.width, c.height);
-  if (target === 'region' && base) g.drawImage(base, 0, 0, c.width, c.height);
-  if (template) paintParts(g, template, (target === 'region' ? design.materials : design.parts) ?? {});
-  for (const e of design.elements) if (e.target === target && !e.hidden) { if (e.clip && template) drawClipped(g, e, template); else drawElement(g, e); }
+  g.fillStyle = target === 'region' ? '#000' : design.base; g.fillRect(0, 0, W, H);
+  if (target === 'region' && base) g.drawImage(base, 0, 0, W, H);
+  if (template) paintParts(g, template, (target === 'region' ? design.materials : design.parts) ?? {}, W, H);
+  const pat = target === 'paint' ? fillLayer(design, template, W, H) : null;
+  if (pat) g.drawImage(pat, 0, 0);
+  for (const e of design.elements) if (e.target === target && !e.hidden) { if (e.clip && template) drawClipped(g, e, template, W); else drawElement(g, e); }
   if (target === 'paint') template?.layers.filter((l) => l.show && (preview || !l.guide)).forEach((l) => g.drawImage(l.canvas, 0, 0));
   const sel = preview?.handles;
   const finish = () => {
@@ -294,16 +379,13 @@ export function render(c: HTMLCanvasElement, design: Design, template: Template 
     g.translate(sel.x, sel.y); g.rotate((sel.rot * Math.PI) / 180);
     g.strokeRect(-sel.w / 2, -sel.h / 2, sel.w, sel.h);
     g.beginPath(); g.moveTo(0, -sel.h / 2); g.lineTo(0, -sel.h / 2 - u * 14); g.stroke();
-    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.setTransform(k, 0, 0, k, 0, 0);
     for (const [x, y] of [h.rotate, h.scale]) { g.beginPath(); g.arc(x, y, u * 5, 0, Math.PI * 2); g.fill(); g.stroke(); }
     g.restore();
   };
   if (!preview || !template) { finish(); return; }
-  if (template.outside) { g.save(); g.globalAlpha = 0.65; g.filter = 'brightness(0)'; g.drawImage(template.outside, 0, 0); g.restore(); }
+  if (template.outside) { g.save(); g.globalAlpha = 0.65; g.drawImage(shade(template.outside), 0, 0); g.restore(); }
   if (preview.wire && template.wire) { g.save(); g.globalAlpha = 0.35; g.globalCompositeOperation = 'screen'; g.drawImage(template.wire, 0, 0); g.restore(); }
-  if (preview.selected && template.parts) {
-    const p = template.parts.parts[preview.selected - 1], k = c.width / template.parts.width;
-    if (p) { g.strokeStyle = '#35e0c2'; g.lineWidth = 6; g.setLineDash([18, 12]); g.strokeRect(p.x * k, p.y * k, p.w * k, p.h * k); g.setLineDash([]); }
-  }
+  if (preview.outline) g.drawImage(preview.outline, 0, 0, W, H);
   finish();
 }

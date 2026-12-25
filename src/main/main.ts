@@ -279,6 +279,14 @@ const api: Record<string, (...a: any[]) => unknown> = {
     writeLivery({ id, name: String(entry.name).slice(0, 60), template: String(entry.template), thumb: String(entry.thumb), design: String(entry.design), created: old?.created ?? Date.now(), hash: entry.inGame ? activeHash() : old && old.design === entry.design ? old.hash : '' });
     return id;
   },
+  /** Ordner der Lackierungen im Spiel anzeigen. */
+  liveryFolder() {
+    if (!gameDir()) return false;
+    const dir = join(gameDir(), 'UserData', 'Liveries');
+    mkdirSync(dir, { recursive: true });
+    void shell.openPath(dir);
+    return true;
+  },
   liveryLoad: (id: string) => readLivery(id)?.design ?? null,
   liveryDelete(id: string) { if (readLivery(id)) unlinkSync(liveryFile(id)); },
   async liverySave(json: string) {
@@ -445,7 +453,7 @@ async function start() {
   const introDone = intro();
   win = new BrowserWindow({
     show: false,
-    width: 1280, height: 820, minWidth: 960, minHeight: 640, backgroundColor: '#0d0f12', title: 'Telemu', autoHideMenuBar: true,
+    width: 1280, height: 820, icon: join(__dirname, 'icon.png'), minWidth: 960, minHeight: 640, backgroundColor: '#0d0f12', title: 'Telemu', autoHideMenuBar: true,
     webPreferences: { preload: join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, backgroundThrottling: false },
   });
   win.removeMenu();
@@ -483,6 +491,8 @@ async function start() {
 
 process.on('uncaughtException', log);
 app.on('before-quit', () => { quitting = true; });
+// gleiche Kennung wie die Verknüpfung des Installers, damit die Taskleiste deren Symbol nutzt
+app.setAppUserModelId('de.telemu.app');
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { win?.restore(); win?.focus(); });
