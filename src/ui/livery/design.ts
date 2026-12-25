@@ -1,13 +1,19 @@
 /** Lackierungs-Entwurf: eigene Elemente und Vorlagen-Ebenen, gezeichnet auf ein Canvas. */
 import { readPsd, type Layer } from 'ag-psd';
 import { decodeTga } from '../../core/livery/tga';
+import { handles } from '../../core/livery/hit';
 import { findParts, grow, type PartMap } from '../../core/livery/parts';
 
 export type Target = 'paint' | 'region';
 export const PATTERNS = ['stripes', 'checker', 'hex', 'dots', 'gradient', 'camo'] as const;
 export type Pattern = (typeof PATTERNS)[number];
+export const SHAPES = ['round', 'triangle', 'star', 'hexagon', 'chevron', 'bolt', 'swoosh', 'wedge'] as const;
+export type Shape = (typeof SHAPES)[number];
 export interface Element {
-  id: number; target: Target; kind: 'rect' | 'ellipse' | 'text' | 'image' | 'brush' | 'pattern';
+  id: number; target: Target; kind: 'rect' | 'ellipse' | 'text' | 'image' | 'brush' | 'pattern' | 'shape';
+  shape?: Shape; stroke?: string; strokeWidth?: number; flipX?: boolean; flipY?: boolean; hidden?: boolean; locked?: boolean;
+  /** Farbverlauf von color nach color2 */
+  grad?: boolean;
   x: number; y: number; w: number; h: number; rot: number; color: string; opacity: number;
   text?: string; src?: string; points?: [number, number][];
   pattern?: Pattern; color2?: string; scale?: number; font?: string;
@@ -199,6 +205,17 @@ function drawPattern(g: CanvasRenderingContext2D, e: Element) {
   }
 }
 
+/** Umrisse im Einheitsquadrat (-0.5 … 0.5). */
+const OUTLINES: Record<Exclude<Shape, 'round'>, [number, number][]> = {
+  triangle: [[0, -0.5], [0.5, 0.5], [-0.5, 0.5]],
+  star: Array.from({ length: 10 }, (_, i) => { const a = (Math.PI / 5) * i - Math.PI / 2, r = i % 2 ? 0.2 : 0.5; return [Math.cos(a) * r, Math.sin(a) * r] as [number, number]; }),
+  hexagon: Array.from({ length: 6 }, (_, i) => [Math.cos((Math.PI / 3) * i) * 0.5, Math.sin((Math.PI / 3) * i) * 0.5] as [number, number]),
+  chevron: [[-0.5, -0.5], [0, -0.5], [0.5, 0], [0, 0.5], [-0.5, 0.5], [0, 0]],
+  bolt: [[0.05, -0.5], [-0.35, 0.08], [-0.02, 0.08], [-0.1, 0.5], [0.35, -0.1], [0.02, -0.1]],
+  swoosh: [[-0.5, 0.5], [-0.15, -0.1], [0.5, -0.5], [0.15, 0.0], [-0.1, 0.25]],
+  wedge: [[-0.5, -0.5], [0.5, -0.5], [0.2, 0.5], [-0.5, 0.5]],
+};
+
 export function drawElement(g: CanvasRenderingContext2D, e: Element) {
   g.save();
   g.globalAlpha = e.opacity;
@@ -212,10 +229,29 @@ export function drawElement(g: CanvasRenderingContext2D, e: Element) {
   } else {
     g.translate(e.x, e.y);
     g.rotate((e.rot * Math.PI) / 180);
-    if (e.kind === 'rect') g.fillRect(-e.w / 2, -e.h / 2, e.w, e.h);
-    else if (e.kind === 'ellipse') { g.beginPath(); g.ellipse(0, 0, e.w / 2, e.h / 2, 0, 0, Math.PI * 2); g.fill(); }
+    g.scale(e.flipX ? -1 : 1, e.flipY ? -1 : 1);
+    if (e.grad && e.kind !== 'pattern') {
+      const grad = g.createLinearGradient(-e.w / 2, 0, e.w / 2, 0);
+      grad.addColorStop(0, e.color); grad.addColorStop(1, e.color2 ?? '#ffffff');
+      g.fillStyle = grad;
+    }
+    const outline = e.strokeWidth ? e.strokeWidth : 0;
+    g.lineWidth = outline; g.lineJoin = 'round';
+    const paint = () => { g.fill(); if (outline) { g.strokeStyle = e.stroke ?? '#ffffff'; g.stroke(); } };
+    if (e.kind === 'rect') { g.beginPath(); g.rect(-e.w / 2, -e.h / 2, e.w, e.h); paint(); }
+    else if (e.kind === 'ellipse') { g.beginPath(); g.ellipse(0, 0, e.w / 2, e.h / 2, 0, 0, Math.PI * 2); paint(); }
+    else if (e.kind === 'shape') {
+      g.beginPath();
+      if (e.shape === 'round' || !e.shape) g.roundRect(-e.w / 2, -e.h / 2, e.w, e.h, Math.min(e.w, e.h) / 4);
+      else { OUTLINES[e.shape].forEach(([x, y]) => g.lineTo(x * e.w, y * e.h)); g.closePath(); }
+      paint();
+    }
     else if (e.kind === 'pattern') drawPattern(g, e);
-    else if (e.kind === 'text') { g.font = `900 ${e.h}px "${e.font ?? 'Arial Black'}", "Segoe UI", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e.text ?? '', 0, 0, e.w); }
+    else if (e.kind === 'text') {
+      g.font = `900 ${e.h}px "${e.font ?? 'Arial Black'}", "Segoe UI", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      if (outline) { g.lineWidth = outline * 2; g.strokeStyle = e.stroke ?? '#ffffff'; g.strokeText(e.text ?? '', 0, 0, e.w); }
+      g.fillText(e.text ?? '', 0, 0, e.w);
+    }
     else { const img = images.get(e.src!); if (img) g.drawImage(img, -e.w / 2, -e.h / 2, e.w, e.h); }
   }
   g.restore();
@@ -241,20 +277,40 @@ function drawClipped(g: CanvasRenderingContext2D, e: Element, t: Template) {
 }
 
 /** Malt Lack oder Material-Karte. `preview` zeigt zusätzlich Hilfslinien und dunkelt Ungenutztes ab. */
-export function render(c: HTMLCanvasElement, design: Design, template: Template | null, regionBase: HTMLCanvasElement | null, target: Target, preview: { wire: boolean; selected?: number } | null) {
+export function render(c: HTMLCanvasElement, design: Design, template: Template | null, regionBase: HTMLCanvasElement | null, target: Target, preview: { wire: boolean; selected?: number; handles?: Element; unit?: number } | null) {
   const g = c.getContext('2d', { willReadFrequently: false })!;
   g.clearRect(0, 0, c.width, c.height);
   const base = regionBase ?? template?.region ?? null;
   g.fillStyle = target === 'region' ? '#000' : design.base; g.fillRect(0, 0, c.width, c.height);
   if (target === 'region' && base) g.drawImage(base, 0, 0, c.width, c.height);
   if (template) paintParts(g, template, (target === 'region' ? design.materials : design.parts) ?? {});
-  for (const e of design.elements) if (e.target === target) { if (e.clip && template) drawClipped(g, e, template); else drawElement(g, e); }
+  for (const e of design.elements) if (e.target === target && !e.hidden) { if (e.clip && template) drawClipped(g, e, template); else drawElement(g, e); }
   if (target === 'paint') template?.layers.filter((l) => l.show && (preview || !l.guide)).forEach((l) => g.drawImage(l.canvas, 0, 0));
-  if (!preview || !template) return;
+  if (preview && !template) {
+    // Orientierung für das Demo-Auto: Dach in der Mitte, Fahrzeugfront rechts
+    g.save(); g.strokeStyle = 'rgba(255,255,255,.25)'; g.fillStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 3; g.setLineDash([14, 14]);
+    for (const v of [0.1, 0.5, 0.9]) { g.beginPath(); g.moveTo(0, c.height * v); g.lineTo(c.width, c.height * v); g.stroke(); }
+    g.font = `${c.width / 60}px sans-serif`; g.fillText('Dach · Front →', 20, c.height * 0.49); g.fillText('Heckflügel', c.width * 0.06, c.height * 0.915);
+    g.restore();
+  }
+  const sel = preview?.handles;
+  const finish = () => {
+    if (!sel || sel.kind === 'brush') return;
+    const u = preview!.unit ?? 3, h = handles(sel, u * 14);
+    g.save(); g.strokeStyle = '#35e0c2'; g.fillStyle = '#0f1114'; g.lineWidth = u;
+    g.translate(sel.x, sel.y); g.rotate((sel.rot * Math.PI) / 180);
+    g.strokeRect(-sel.w / 2, -sel.h / 2, sel.w, sel.h);
+    g.beginPath(); g.moveTo(0, -sel.h / 2); g.lineTo(0, -sel.h / 2 - u * 14); g.stroke();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    for (const [x, y] of [h.rotate, h.scale]) { g.beginPath(); g.arc(x, y, u * 5, 0, Math.PI * 2); g.fill(); g.stroke(); }
+    g.restore();
+  };
+  if (!preview || !template) { finish(); return; }
   if (template.outside) { g.save(); g.globalAlpha = 0.65; g.filter = 'brightness(0)'; g.drawImage(template.outside, 0, 0); g.restore(); }
   if (preview.wire && template.wire) { g.save(); g.globalAlpha = 0.35; g.globalCompositeOperation = 'screen'; g.drawImage(template.wire, 0, 0); g.restore(); }
   if (preview.selected && template.parts) {
     const p = template.parts.parts[preview.selected - 1], k = c.width / template.parts.width;
     if (p) { g.strokeStyle = '#35e0c2'; g.lineWidth = 6; g.setLineDash([18, 12]); g.strokeRect(p.x * k, p.y * k, p.w * k, p.h * k); g.setLineDash([]); }
   }
+  finish();
 }

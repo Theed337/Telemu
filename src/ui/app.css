@@ -94,3 +94,10 @@ textarea{width:100%;background:#0f1216;color:#e8ecf0;border:1px solid #333a45;bo
 .lv-list .entry button{position:absolute;top:6px;right:6px;padding:0 6px}
 .intro{position:fixed;inset:0;z-index:50;background:#0f1114;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .intro video{width:min(100%,1280px);image-rendering:pixelated}
+.qr{display:flex;gap:16px;flex-wrap:wrap}.qr img{border-radius:8px;background:#fff}.qr>div{flex:1;min-width:220px}.qr code{word-break:break-all}
+.lv-stage{overflow:auto;max-height:calc(100vh - 180px);border:1px solid var(--line);border-radius:8px}
+.livery .lv-stage canvas{max-width:none;max-height:none;border:0;border-radius:0;margin:0 auto}
+.view3d{height:calc(100vh - 180px);min-height:420px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:radial-gradient(#2a3038,#0b0d10)}
+.view3d canvas{max-width:none;max-height:none;border:0;background:none;width:100%;height:100%;display:block}
+.lv-els{max-height:220px;overflow:auto}.lv-els>div{display:flex;align-items:center;gap:2px;border-radius:4px;padding:1px 2px}.lv-els>div.sel{background:rgba(53,224,194,.15)}
+.lv-els span{flex:1;cursor:pointer;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lv-main>div>.card .lv-els button{margin:0;padding:0 5px}

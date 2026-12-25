@@ -1,12 +1,16 @@
-/** Lackierungs-Editor (2D) auf den Vorlagen deiner LMU-Installation. */
+/** Lackierungs-Editor (2D und 3D) auf den Vorlagen deiner LMU-Installation. */
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { t } from '../i18n';
 import { call, type PageProps } from '../bridge';
 import { encodeTga } from '../../core/livery/tga';
-import { FONTS, PATTERNS, REGION_COLORS, canvasOf, loadImage, loadTemplate, partAt, render, tgaCanvas, type Design, type Element, type Pattern, type Target, type Template } from '../livery/design';
+import { View3D, type ModelFile } from '../livery/view3d';
+import { angleTo, handleAt, inside, local } from '../../core/livery/hit';
+import { SHAPES, FONTS, PATTERNS, REGION_COLORS, canvasOf, loadImage, loadTemplate, partAt, render, tgaCanvas, type Design, type Element, type Pattern, type Target, type Template } from '../livery/design';
 import { Card } from './common';
 
-type Tool = 'part' | 'move' | 'brush';
+type Tool = 'part' | 'move' | 'brush' | 'pick' | 'orbit';
+type Sym = 'off' | 'h' | 'v';
+interface Drag { mode: 'move' | 'brush' | 'rotate' | 'scale'; ids: number[]; dx: number; dy: number; last: [number, number] }
 /** Selbst erfundene Beispiel-Sponsoren (keine echten Marken). */
 const SPONSORS = [['NORDWERK', '#ffffff', 'Arial Black'], ['VOLTARA', '#ffd400', 'Impact'], ['KESTREL OIL', '#ff5a36', 'Bahnschrift'], ['BLAUPUNKTUM', '#4ea1ff', 'Georgia']] as const;
 const storedLogos = (): string[] => { try { return JSON.parse(localStorage.getItem('logos') ?? '[]') as string[]; } catch { return []; } };
@@ -39,14 +43,36 @@ export function Livery({ lang }: PageProps) {
   const [brush, setBrush] = useState(40);
   const [msg, setMsg] = useState('');
   const view = useRef<HTMLCanvasElement>(null);
-  const drag = useRef<{ id: number; dx: number; dy: number } | null>(null);
+  const drag = useRef<Drag | null>(null);
+  const [future, setFuture] = useState<Design[]>([]);
+  const [mode, setMode] = useState<'2d' | '3d'>('2d');
+  const [zoom, setZoom] = useState(1);
+  const [sym, setSym] = useState<Sym>('off');
+  const [model, setModel] = useState<ModelFile | null>(null);
+  const [version, setVersion] = useState(0);
+  const [texture] = useState(() => canvasOf(2048, 2048));
   const width = template?.width ?? design.size, height = template?.height ?? design.size;
 
   useEffect(() => { void call<string[]>('liveryTemplates').then(setFiles); }, []);
-  useEffect(() => { if (view.current) render(view.current, design, template, regionBase, target, { wire, selected: part }); }, [design, template, regionBase, target, width, height, wire, part]);
+  /** Größe eines Bildschirmpixels in Vorlagen-Pixeln (für Griffe in passender Größe) */
+  const unit = () => { const w = view.current?.clientWidth; return w ? width / w : 3; };
+  useEffect(() => {
+    if (mode !== '2d' || !view.current) return;
+    const handles = tool === 'move' ? design.elements.find((e) => e.id === selected && e.target === target && !e.hidden && !e.locked) : undefined;
+    render(view.current, design, template, regionBase, target, { wire, selected: part, handles, unit: unit() });
+  }, [mode, design, template, regionBase, target, width, height, wire, part, selected, tool, zoom]);
+  useEffect(() => {
+    if (mode !== '3d') return;
+    if (texture.width !== width || texture.height !== height) { texture.width = width; texture.height = height; }
+    // Das Demo-Auto hat eine eigene Abwicklung: Ebenen und Teile der LMU-Vorlage würden dort sinnlos verteilt
+    render(texture, design, model ? template : null, regionBase, 'paint', null);
+    setVersion((n) => n + 1);
+  }, [mode, design, template, regionBase, width, height, model]);
 
-  const change = (next: Design, remember = true) => { if (remember) setHistory((h) => [...h.slice(-49), design]); setDesign(next); };
-  const undo = () => { const last = history.at(-1); if (last) { setDesign(last); setHistory(history.slice(0, -1)); } };
+  const remember = () => { setHistory((h) => [...h.slice(-79), design]); setFuture([]); };
+  const change = (next: Design, keep = true) => { if (keep) remember(); setDesign(next); };
+  const undo = () => { const last = history.at(-1); if (last) { setFuture([design, ...future]); setDesign(last); setHistory(history.slice(0, -1)); } };
+  const redo = () => { const next = future[0]; if (next) { setHistory([...history, design]); setDesign(next); setFuture(future.slice(1)); } };
   const el = design.elements.find((e) => e.id === selected);
   const patch = (p: Partial<Element>, remember = true) => change({ ...design, elements: design.elements.map((e) => (e.id === selected ? { ...e, ...p } : e)) }, remember);
   const nextId = () => design.elements.reduce((m, e) => Math.max(m, e.id), 0) + 1;
@@ -67,6 +93,22 @@ export function Livery({ lang }: PageProps) {
       ...(p ? { x: (p.x + p.w / 2) * k, y: (p.y + p.h / 2) * k, w: p.w * k, h: p.h * k, clip: part } : { w: width, h: height }),
     }));
   };
+  /** Gegenstück für den Spiegelmodus. Text und Bilder werden verschoben, aber nicht seitenverkehrt. */
+  const mirrored = (e: Element, axis: 'h' | 'v'): Element => {
+    if (e.kind === 'brush') return { ...e, points: e.points!.map(([x, y]) => (axis === 'h' ? [width - x, y] : [x, height - y]) as [number, number]) };
+    const flip = e.kind === 'shape' || e.kind === 'pattern';
+    return { ...e, x: axis === 'h' ? width - e.x : e.x, y: axis === 'v' ? height - e.y : e.y, rot: -e.rot, ...(flip ? (axis === 'h' ? { flipX: !e.flipX } : { flipY: !e.flipY }) : {}), clip: undefined };
+  };
+  const place = (e: Element) => (sym === 'off' ? add(e) : add(e, mirrored(e, sym)));
+  const removeEl = (id: number) => { change({ ...design, elements: design.elements.filter((e) => e.id !== id) }); if (id === selected) setSelected(0); };
+  const duplicate = (e: Element) => add({ ...e, x: e.x + width / 40, y: e.y + height / 40, locked: false });
+  const order = (id: number, step: number) => {
+    const list = [...design.elements], i = list.findIndex((e) => e.id === id), j = i + step;
+    if (i < 0 || j < 0 || j >= list.length) return;
+    [list[i], list[j]] = [list[j], list[i]];
+    change({ ...design, elements: list });
+  };
+  const setFlag = (id: number, p: Partial<Element>) => change({ ...design, elements: design.elements.map((e) => (e.id === id ? { ...e, ...p } : e)) });
   const paintPart = (id: number) => {
     const key = target === 'region' ? 'materials' : 'parts';
     const now = { ...(design[key] ?? {}) };
@@ -99,7 +141,7 @@ export function Livery({ lang }: PageProps) {
     // Entwurf je Auto merken, damit beim Wechseln nichts verloren geht
     if (template) drafts.current[template.name] = design;
     await load(name, bytes);
-    setDesign(drafts.current[name] ?? empty); setHistory([]); setSelected(0); setCurrent(''); setTitle('');
+    setDesign(drafts.current[name] ?? empty); setHistory([]); setFuture([]); setSelected(0); setCurrent(''); setTitle('');
     await list(name);
   });
   const thumbnail = () => {
@@ -154,33 +196,81 @@ export function Livery({ lang }: PageProps) {
     const r = e.currentTarget.getBoundingClientRect();
     return [((e.clientX - r.left) / r.width) * width, ((e.clientY - r.top) / r.height) * height];
   };
-  const down = (ev: PointerEvent<HTMLCanvasElement>) => {
-    const [x, y] = point(ev);
-    ev.currentTarget.setPointerCapture(ev.pointerId);
+  const startStroke = (x: number, y: number) => {
+    const stroke = make('brush', { x: 0, y: 0, w: brush, points: [[x, y]] });
+    const list = sym === 'off' ? [stroke] : [stroke, mirrored(stroke, sym)];
+    const ids = list.map((_, i) => nextId() + i);
+    drag.current = { mode: 'brush', ids, dx: 0, dy: 0, last: [x, y] };
+    setDesign((now) => ({ ...now, elements: [...now.elements, ...list.map((e, i) => ({ ...e, id: ids[i] }))] }));
+    setSelected(ids[0]);
+  };
+  const pickColor = (x: number, y: number) => {
+    const c = canvasOf(width, height);
+    render(c, design, template, regionBase, target, null);
+    const d = c.getContext('2d')!.getImageData(Math.max(0, Math.min(width - 1, x)), Math.max(0, Math.min(height - 1, y)), 1, 1).data;
+    setColor('#' + [0, 1, 2].map((i) => d[i].toString(16).padStart(2, '0')).join(''));
+  };
+  const down = (x: number, y: number) => {
+    if (tool === 'pick') { pickColor(x, y); setTool('brush'); return; }
     if (tool === 'part') {
       const id = template ? partAt(template, x, y) : 0;
       setPart(id); setSelected(0);
       if (id) paintPart(id);
       return;
     }
-    if (tool === 'brush') {
-      const stroke = make('brush', { x: 0, y: 0, w: brush, points: [[x, y]] });
-      add(stroke); setTool('brush'); drag.current = { id: stroke.id, dx: 0, dy: 0 };
-      return;
-    }
-    const hit = [...design.elements].reverse().find((e) => e.target === target && (e.kind === 'brush'
+    if (tool === 'brush') { remember(); startStroke(x, y); return; }
+    const sel = design.elements.find((e) => e.id === selected && e.target === target && !e.hidden && !e.locked);
+    const handle = mode === '2d' && sel && sel.kind !== 'brush' ? handleAt(sel, x, y, unit() * 14, unit() * 9) : null;
+    if (sel && handle) { remember(); drag.current = { mode: handle, ids: [sel.id], dx: 0, dy: 0, last: [x, y] }; return; }
+    const hit = [...design.elements].reverse().find((e) => e.target === target && !e.hidden && !e.locked && (e.kind === 'brush'
       ? e.points!.some(([px, py]) => Math.hypot(px + e.x - x, py + e.y - y) < e.w)
-      : Math.abs(x - e.x) < Math.max(e.w / 2, 20) && Math.abs(y - e.y) < Math.max(e.h / 2, 20) && (!e.clip || !template || partAt(template, x, y) === e.clip)));
+      : inside(e, x, y) && (!e.clip || !template || partAt(template, x, y) === e.clip)));
     setSelected(hit?.id ?? 0);
-    if (hit) { setHistory((h) => [...h.slice(-49), design]); drag.current = { id: hit.id, dx: x - hit.x, dy: y - hit.y }; }
+    if (hit) { remember(); drag.current = { mode: 'move', ids: [hit.id], dx: x - hit.x, dy: y - hit.y, last: [x, y] }; }
   };
-  const move = (ev: PointerEvent<HTMLCanvasElement>) => {
+  const move = (x: number, y: number, shift: boolean) => {
     const d = drag.current;
     if (!d) return;
-    const [x, y] = point(ev);
-    setDesign((now) => ({ ...now, elements: now.elements.map((e) => (e.id !== d.id ? e
-      : tool === 'brush' ? { ...e, points: [...e.points!, [x, y] as [number, number]] } : { ...e, x: x - d.dx, y: y - d.dy })) }));
+    if (d.mode === 'brush') {
+      // Auf dem 3D-Auto springt die Position an Nähten: dann neu ansetzen statt quer durchzumalen
+      if (Math.hypot(x - d.last[0], y - d.last[1]) > width * 0.08) { startStroke(x, y); return; }
+      d.last = [x, y];
+    }
+    setDesign((now) => ({ ...now, elements: now.elements.map((e) => {
+      const i = d.ids.indexOf(e.id);
+      if (i < 0) return e;
+      if (d.mode === 'brush') {
+        const p: [number, number] = i === 0 || sym === 'off' ? [x, y] : sym === 'h' ? [width - x, y] : [x, height - y];
+        return { ...e, points: [...e.points!, p] };
+      }
+      if (d.mode === 'rotate') return { ...e, rot: angleTo(e, x, y, shift) };
+      if (d.mode === 'scale') {
+        const [lx, ly] = local(e, x, y), w = Math.max(10, Math.abs(lx) * 2), h = Math.max(10, Math.abs(ly) * 2);
+        // Bilder behalten ihr Seitenverhältnis, außer mit Umschalt
+        return { ...e, w, h: e.kind === 'image' && !shift ? w * (e.h / e.w) : h };
+      }
+      return { ...e, x: x - d.dx, y: y - d.dy };
+    }) }));
   };
+  const up = () => { drag.current = null; };
+
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (/^(INPUT|SELECT|TEXTAREA)$/.test((e.target as HTMLElement).tagName)) return;
+      const k = e.key.toLowerCase();
+      if (e.ctrlKey && k === 'z') { e.preventDefault(); undo(); return; }
+      if (e.ctrlKey && k === 'y') { e.preventDefault(); redo(); return; }
+      if (!el) return;
+      const step = e.shiftKey ? 20 : 2;
+      const arrows: Record<string, [number, number]> = { arrowleft: [-step, 0], arrowright: [step, 0], arrowup: [0, -step], arrowdown: [0, step] };
+      if (e.ctrlKey && k === 'd') { e.preventDefault(); duplicate(el); }
+      else if (k === 'delete') removeEl(el.id);
+      else if (arrows[k]) { e.preventDefault(); patch({ x: el.x + arrows[k][0], y: el.y + arrows[k][1] }); }
+      else if (k === 'r') patch({ rot: el.rot + (e.shiftKey ? -15 : 15) });
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  });
 
   const exportAll = (toGame: boolean, auto = false) => guard(async () => {
     const tga = (which: Target) => {
@@ -242,15 +332,35 @@ export function Livery({ lang }: PageProps) {
         </div>
         <div>
           <div className="toolbar">
-            {(['paint', 'region'] as const).map((k) => <button key={k} className={target === k ? 'primary' : ''} onClick={() => { setTarget(k); setSelected(0); if (k === 'region') setColor('#ffffff'); }}>{t(lang, 'lv_' + k)}</button>)}
-            {template?.parts && <button className={tool === 'part' ? 'primary' : ''} onClick={() => setTool('part')}>{t(lang, 'toolPart')}</button>}
+            {(['2d', '3d'] as const).map((k) => <button key={k} className={mode === k ? 'primary' : ''} onClick={() => { setMode(k); drag.current = null; if (k === '3d' && tool === 'part' && !model) setTool('move'); if (k === '3d') setTarget('paint'); else if (tool === 'orbit') setTool('move'); }}>{t(lang, k === '2d' ? 'view2d' : 'view3d')}</button>)}
+            <span />
+            {mode === '2d' && (['paint', 'region'] as const).map((k) => <button key={k} className={target === k ? 'primary' : ''} onClick={() => { setTarget(k); setSelected(0); if (k === 'region') setColor('#ffffff'); }}>{t(lang, 'lv_' + k)}</button>)}
+            {mode === '3d' && <>
+              <button onClick={() => guard(async () => { const f = await call<ModelFile | null>('liveryOpen', 'model'); if (f) setModel(f); })}>{t(lang, 'loadModel')}</button>
+              {model && <button onClick={() => setModel(null)}>{t(lang, 'demoCar')}</button>}
+            </>}
+          </div>
+          <div className="toolbar">
+            {mode === '3d' && <button className={tool === 'orbit' ? 'primary' : ''} onClick={() => setTool('orbit')}>{t(lang, 'toolOrbit')}</button>}
+            {template?.parts && (mode === '2d' || model) && <button className={tool === 'part' ? 'primary' : ''} onClick={() => setTool('part')}>{t(lang, 'toolPart')}</button>}
             <button className={tool === 'move' ? 'primary' : ''} onClick={() => setTool('move')}>{t(lang, 'toolMove')}</button>
             <button className={tool === 'brush' ? 'primary' : ''} onClick={() => setTool('brush')}>{t(lang, 'toolBrush')}</button>
+            <button className={tool === 'pick' ? 'primary' : ''} onClick={() => setTool('pick')}>{t(lang, 'toolPick')}</button>
             {tool === 'brush' && <input type="range" min="4" max="300" value={brush} onChange={(e) => setBrush(Number(e.target.value))} />}
             <button onClick={undo} disabled={!history.length}>{t(lang, 'undo')}</button>
-            {template?.wire && <label className="row"><input type="checkbox" checked={wire} onChange={(e) => setWire(e.target.checked)} />{t(lang, 'wire')}</label>}
+            <button onClick={redo} disabled={!future.length}>{t(lang, 'redo')}</button>
+            <label className="row">{t(lang, 'symmetry')}<select value={sym} onChange={(e) => setSym(e.target.value as Sym)}>{(['off', 'h', 'v'] as const).map((k) => <option key={k} value={k}>{t(lang, 'sym_' + k)}</option>)}</select></label>
+            {mode === '2d' && <label className="row">{t(lang, 'zoom')}<input type="range" min="1" max="6" step="0.25" value={zoom} onChange={(e) => setZoom(Number(e.target.value))} /></label>}
+            {mode === '2d' && template?.wire && <label className="row"><input type="checkbox" checked={wire} onChange={(e) => setWire(e.target.checked)} />{t(lang, 'wire')}</label>}
           </div>
-          <canvas ref={view} width={width} height={height} onPointerDown={down} onPointerMove={move} onPointerUp={() => (drag.current = null)} />
+          {mode === '2d'
+            ? <div className="lv-stage" onWheel={(e) => { if (e.ctrlKey) setZoom((z) => Math.min(6, Math.max(1, z - Math.sign(e.deltaY) * 0.25))); }}>
+                <canvas ref={view} width={width} height={height} style={{ width: zoom === 1 ? 'min(100%, calc(100vh - 185px))' : `${zoom * 100}%` }}
+                  onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); down(...point(e)); }} onPointerMove={(e) => move(...point(e), e.shiftKey)} onPointerUp={up} />
+              </div>
+            : <View3D lang={lang} texture={texture} version={version} model={model} orbitOnly={tool === 'orbit'} onDown={down} onMove={move} onUp={up} onError={setMsg} />}
+          <p><small>{t(lang, mode === '2d' ? 'help2d' : 'help3d')}</small></p>
+          {mode === '3d' && <p className="msg"><small>{t(lang, model ? 'modelNote' : 'demoNote')}</small></p>}
         </div>
         <div>
           {tool === 'part' && template?.parts && <Card title={t(lang, 'toolPart')}>
@@ -266,19 +376,20 @@ export function Livery({ lang }: PageProps) {
               : <><select value={color} onChange={(e) => setColor(e.target.value)}>{REGION_COLORS.map(([v, k]) => <option key={v} value={v}>{t(lang, k)}</option>)}</select>
                   <button onClick={() => openFile('region')}>{t(lang, 'loadRegion')}</button></>}
             <div>
-              <button onClick={() => add(make('rect'))}>{t(lang, 'shapeRect')}</button>
-              <button onClick={() => add(make('ellipse', { w: width / 8, h: width / 8 }))}>{t(lang, 'shapeEllipse')}</button>
+              <button onClick={() => place(make('rect'))}>{t(lang, 'shapeRect')}</button>
+              <button onClick={() => place(make('ellipse', { w: width / 8, h: width / 8 }))}>{t(lang, 'shapeEllipse')}</button>
               <button onClick={() => add(make('rect', { w: width / 25, h: height, x: width / 2 - width / 30 }), make('rect', { w: width / 25, h: height, x: width / 2 + width / 30 }))}>{t(lang, 'stripes')}</button>
-              <button onClick={() => add(make('text', { text: '42', w: width / 5, h: height / 8 }))}>{t(lang, 'number')}</button>
+              <button onClick={() => place(make('text', { text: '42', w: width / 5, h: height / 8 }))}>{t(lang, 'number')}</button>
               <button onClick={() => openFile('logo')}>{t(lang, 'logo')}</button>
             </div>
+            <div><small>{t(lang, 'moreShapes')}</small><br />{SHAPES.map((sh) => <button key={sh} onClick={() => place(make('shape', { shape: sh, w: width / 8, h: width / 8 }))}>{t(lang, 'sh_' + sh)}</button>)}</div>
           </Card>
           <Card title={t(lang, part ? 'patternsPart' : 'patterns')}>
             {PATTERNS.map((p) => <button key={p} onClick={() => addPattern(p)}>{t(lang, 'pat_' + p)}</button>)}
             {target === 'paint' && <div><small>{t(lang, 'presets')}</small><br />{(['split', 'racing', 'fade', 'checker'] as const).map((p) => <button key={p} onClick={() => preset(p)}>{t(lang, 'pre_' + p)}</button>)}</div>}
           </Card>
           {target === 'paint' && <Card title={t(lang, 'sponsors')}>
-            {SPONSORS.map(([name, c, font]) => <button key={name} style={{ fontFamily: font }} onClick={() => add(make('text', { text: name, color: c, font, w: width / 6, h: height / 30 }))}>{name}</button>)}
+            {SPONSORS.map(([name, c, font]) => <button key={name} style={{ fontFamily: font }} onClick={() => place(make('text', { text: name, color: c, font, w: width / 6, h: height / 30 }))}>{name}</button>)}
             <div className="logos">{logos.map((src, i) => <img key={i} src={src} alt="" onClick={() => guard(() => addImage(src))} />)}</div>
             <button onClick={() => openFile('logo')}>{t(lang, 'ownLogo')}</button>
           </Card>}
@@ -291,10 +402,38 @@ export function Livery({ lang }: PageProps) {
             {el.kind !== 'image' && <label>{t(lang, 'color')}<input type="color" value={el.color} onChange={(e) => patch({ color: e.target.value }, false)} /></label>}
             <div className="form">{el.kind !== 'brush' ? [num('x', 'X'), num('y', 'Y'), num('w', t(lang, 'width')), num('h', t(lang, 'height')), num('rot', t(lang, 'rotation'))] : [num('w', t(lang, 'width'))]}</div>
             <label>{t(lang, 'opacity')}<input type="range" min="0.1" max="1" step="0.05" value={el.opacity} onChange={(e) => patch({ opacity: Number(e.target.value) }, false)} /></label>
-            {el.kind !== 'brush' && <button onClick={() => add({ ...el, x: width - el.x, rot: -el.rot })}>{t(lang, 'mirror')}</button>}
-            <button onClick={() => change({ ...design, elements: [...design.elements.filter((e) => e.id !== el.id), el] })}>{t(lang, 'toFront')}</button>
-            <button className="danger" onClick={() => { change({ ...design, elements: design.elements.filter((e) => e.id !== el.id) }); setSelected(0); }}>{t(lang, 'delete')}</button>
+            {el.kind !== 'brush' && <>
+              <label>{t(lang, 'rotation')}<input type="range" min="-180" max="180" value={el.rot} onPointerDown={remember} onChange={(e) => patch({ rot: Number(e.target.value) }, false)} /></label>
+              <div>{[-90, -15, 15, 90].map((d) => <button key={d} onClick={() => patch({ rot: el.rot + d })}>{d > 0 ? `+${d}°` : `${d}°`}</button>)}</div>
+              <div>
+                <button onClick={() => patch({ flipX: !el.flipX })}>{t(lang, 'flipH')}</button>
+                <button onClick={() => patch({ flipY: !el.flipY })}>{t(lang, 'flipV')}</button>
+                <button onClick={() => patch({ x: width / 2 })}>{t(lang, 'center')}</button>
+                <button onClick={() => add(mirrored(el, 'h'))}>{t(lang, 'mirror')}</button>
+                <button onClick={() => duplicate(el)}>{t(lang, 'duplicate')}</button>
+              </div>
+            </>}
+            {['rect', 'ellipse', 'shape', 'text'].includes(el.kind) && <>
+              <label>{t(lang, 'outlineWidth')}<input type="range" min="0" max="60" value={el.strokeWidth ?? 0} onPointerDown={remember} onChange={(e) => patch({ strokeWidth: Number(e.target.value) }, false)} /></label>
+              {!!el.strokeWidth && <label>{t(lang, 'outline')}<input type="color" value={el.stroke ?? '#ffffff'} onChange={(e) => patch({ stroke: e.target.value }, false)} /></label>}
+              <label className="row"><input type="checkbox" checked={!!el.grad} onChange={(e) => patch({ grad: e.target.checked })} />{t(lang, 'gradient2')}</label>
+              {el.grad && <label>{t(lang, 'color2')}<input type="color" value={el.color2 ?? '#ffffff'} onChange={(e) => patch({ color2: e.target.value }, false)} /></label>}
+            </>}
+            <button className="danger" onClick={() => removeEl(el.id)}>{t(lang, 'delete')}</button>
           </Card>}
+          <Card title={t(lang, 'myElements')}>
+            {!design.elements.some((e) => e.target === target) && <p><small>{t(lang, 'noElements')}</small></p>}
+            <div className="lv-els">{[...design.elements].reverse().filter((e) => e.target === target).map((e) => (
+              <div key={e.id} className={e.id === selected ? 'sel' : ''}>
+                <i style={{ width: 10, height: 10, background: e.color, borderRadius: 2 }} />
+                <span onClick={() => { setSelected(e.id); setTool('move'); }}>{e.text ?? (e.shape ? t(lang, 'sh_' + e.shape) : t(lang, 'k_' + e.kind))}</span>
+                <button title="▲" onClick={() => order(e.id, 1)}>▲</button><button title="▼" onClick={() => order(e.id, -1)}>▼</button>
+                <button title="👁" onClick={() => setFlag(e.id, { hidden: !e.hidden })}>{e.hidden ? '○' : '●'}</button>
+                <button title="🔒" onClick={() => setFlag(e.id, { locked: !e.locked })}>{e.locked ? '🔒' : '🔓'}</button>
+                <button onClick={() => removeEl(e.id)}>✕</button>
+              </div>
+            ))}</div>
+          </Card>
           {template && !!template.layers.length && <Card title={t(lang, 'layers')}>
             {template.layers.map((l, i) => (
               <label key={i} className="row"><input type="checkbox" checked={l.show} onChange={(e) => setTemplate({ ...template, layers: template.layers.map((x, k) => (k === i ? { ...x, show: e.target.checked } : x)) })} />{l.name}{l.guide ? ` (${t(lang, 'guideOnly')})` : ''}</label>

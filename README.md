@@ -4,6 +4,8 @@ Kostenlose, lokale Companion-App für **Le Mans Ultimate** unter Windows 10/11: 
 
 > Inoffizielles Fanprojekt. Nicht verbunden mit, unterstützt oder geprüft von Studio 397, Motorsport Games, dem ACO, der FIA oder Fahrzeugherstellern. Alle Marken gehören ihren Inhabern.
 
+**Neu in 0.15:** Lackierungs-Editor mit 3D-Ansicht (eigenes Demo-Auto oder eigenes Modell, keine Spiel-Modelle), Drehgriffen, Ebenenliste, Zoom, Spiegelmodus und mehr Formen · QR-Code für das Dash auf Handy/Tablet · Hardware-Seite entfernt.
+
 **Neu in 0.14:** Update wird vorher erfragt · Startanimation · neues Logo · mehrere Lackierungen je Auto · „Live ins Spiel“ · Bild im Bild für den Broadcast (noch nicht im echten Rennen mit Twitch geprüft).
 
 ## Installieren

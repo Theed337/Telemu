@@ -7,7 +7,7 @@ import { randomBytes } from 'node:crypto';
 export class OverlayServer {
   private server: Server | null = null;
   private clients = new Set<ServerResponse>();
-  readonly token = randomBytes(12).toString('hex');
+  token = randomBytes(12).toString('hex');
   error: string | null = null;
   private readonly dir: string;
   constructor(dir: string) { this.dir = dir; }

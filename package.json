@@ -1,7 +1,7 @@
 {
   "name": "telemu",
   "productName": "Telemu",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "description": "Telemu - Companion-App für Le Mans Ultimate (inoffizielles Fanprojekt)",
   "author": "Telemu Projekt",
   "license": "MIT",
@@ -63,8 +63,10 @@
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
     "ag-psd": "^34.2.9",
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
@@ -73,7 +75,9 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tsx": "^4.23.16",
-    "typescript": "^7.1.2"
+    "typescript": "^7.1.2",
+    "three": "^0.188.0",
+    "qrcode": "^1.5.4"
   },
   "repository": {
     "type": "git",

@@ -21,10 +21,10 @@ import { DASH_PRESETS, type DashDesign } from '../core/dash';
 import { createHash } from 'node:crypto';
 const WIDGETS = ['dash', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'map', 'spotter', 'tower', 'battle', 'ticker', 'custom', 'session', 'lap', 'pressure', 'weather', 'saving', 'trend', 'duel', 'status', 'timing', 'laps', 'controls', 'chart_tyres', 'chart_pressure', 'chart_brakes', 'chart_env', 'chart_fuel', 'wheel', 'pip'] as const;
 interface Settings {
-  lang: 'de' | 'en'; demo: boolean; port: number; lan: boolean; reserveLaps: number; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; wheelDash: DashDesign; pip: { on: boolean; car: number; source: 'none' | 'obs' | 'twitch'; channels: Record<string, string> };
+  lang: 'de' | 'en'; demo: boolean; port: number; lan: boolean; reserveLaps: number; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; wheelDash: DashDesign; lanToken: string; pip: { on: boolean; car: number; source: 'none' | 'obs' | 'twitch'; channels: Record<string, string> };
   overlays: Record<string, { on: boolean; bounds?: Electron.Rectangle; scale?: number; opacity?: number; bg?: number; locked?: boolean }>;
 }
-const defaults: Settings = { lang: 'de', demo: false, port: 8642, lan: false, reserveLaps: 1, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, wheelDash: DASH_PRESETS.gt, pip: { on: false, car: -1, source: 'obs', channels: {} }, overlays: {} };
+const defaults: Settings = { lang: 'de', demo: false, port: 8642, lan: false, reserveLaps: 1, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, wheelDash: DASH_PRESETS.gt, lanToken: '', pip: { on: false, car: -1, source: 'obs', channels: {} }, overlays: {} };
 
 let settings: Settings;
 let win: BrowserWindow | null = null;
@@ -244,7 +244,7 @@ const api: Record<string, (...a: any[]) => unknown> = {
   async liveryOpen(kind: string) {
     const r = await dialog.showOpenDialog(win!, {
       properties: ['openFile'], defaultPath: kind === 'template' || kind === 'region' ? templateDir() || undefined : undefined,
-      filters: [kind === 'project' ? { name: 'Telemu', extensions: ['json'] } : { name: 'Bilder', extensions: ['psd', 'tga', 'png', 'jpg', 'jpeg'] }],
+      filters: [kind === 'project' ? { name: 'Telemu', extensions: ['json'] } : kind === 'model' ? { name: '3D', extensions: ['glb', 'gltf', 'obj'] } : { name: 'Bilder', extensions: ['psd', 'tga', 'png', 'jpg', 'jpeg'] }],
     });
     return r.canceled ? null : readLimited(r.filePaths[0]);
   },
@@ -383,6 +383,9 @@ async function start() {
   configureCore();
   setSource();
   server = new OverlayServer(__dirname);
+  // Token bleibt gleich, damit ein einmal gescannter QR-Code nach dem Neustart weiter funktioniert
+  if (!settings.lanToken) { settings.lanToken = server.token; save(); }
+  server.token = settings.lanToken;
   await server.start(settings.port, settings.lan);
 
   ipcMain.handle('api', (e, name: string, ...args: unknown[]) => {

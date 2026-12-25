@@ -1,5 +1,6 @@
 /** Editor für das Lenkrad-Dash. */
 import { useRef, useState, useEffect, type PointerEvent } from 'react';
+import QRCode from 'qrcode';
 import { t } from '../i18n';
 import { call, type PageProps } from '../bridge';
 import { dashHtml, FIELDS } from '../widgets';
@@ -39,7 +40,11 @@ export function Wheel({ state, snap, lang, refresh }: PageProps) {
   };
   const item = design.items.find((i) => i.id === selected);
   const on = !!state.settings.overlays.wheel?.on;
-  const lan = state.lanUrls[0]?.replace('w=dash', 'w=wheel');
+  const urls = state.lanUrls.map((u) => u.replace('w=dash', 'w=wheel'));
+  const [pick, setPick] = useState(0);
+  const lan = urls[pick] ?? urls[0];
+  const [qr, setQr] = useState('');
+  useEffect(() => { if (lan) void QRCode.toDataURL(lan, { margin: 2, width: 260 }).then(setQr); else setQr(''); }, [lan]);
   return (
     <>
       <div className="toolbar">
@@ -68,7 +73,19 @@ export function Wheel({ state, snap, lang, refresh }: PageProps) {
         {item.field !== 'leds' && <label>{t(lang, 'color')}<input type="color" value={item.color} onChange={(e) => store(patch(item.id, { color: e.target.value }))} /></label>}
         <button className="danger" onClick={() => { setSelected(0); store({ ...design, items: design.items.filter((i) => i.id !== item.id) }); }}>{t(lang, 'delete')}</button>
       </Card>}
-      {lan ? <p><small>{t(lang, 'dashPhone')} <code>{lan}</code></small></p> : <p><small>{t(lang, 'dashPhone')} <code>/overlay?w=wheel</code></small></p>}
+      <Card title={t(lang, 'phoneTitle')}>
+        <label className="row"><input type="checkbox" checked={state.settings.lan} onChange={(e) => void call('setSettings', { lan: e.target.checked }).then(refresh)} />{t(lang, 'lan')}</label>
+        {lan && qr ? <div className="qr">
+          <img src={qr} width={220} height={220} alt="QR" />
+          <div>
+            <p>{t(lang, 'qrScan')}</p>
+            {urls.length > 1 && <select value={pick} onChange={(e) => setPick(Number(e.target.value))}>{urls.map((u, i) => <option key={u} value={i}>{new URL(u).hostname}</option>)}</select>}
+            <p><code>{lan}</code></p>
+            <button onClick={() => navigator.clipboard.writeText(lan)}>{t(lang, 'copy')}</button>
+            <p><small>{t(lang, 'qrHint')}</small></p>
+          </div>
+        </div> : <p><small>{t(lang, 'qrOff')}</small></p>}
+      </Card>
     </>
   );
 }

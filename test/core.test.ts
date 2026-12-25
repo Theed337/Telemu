@@ -302,3 +302,14 @@ test('Lenkrad-Dash: ungültige Werte werden auf das Raster begrenzt, Vorlagen si
   assert.deepEqual([d.bg, d.items[0].x, d.items[0].y, d.items[0].w, d.items[0].color], ['#000000', 0, 0, 12, '#ffffff']);
   for (const p of Object.values(DASH_PRESETS)) assert.deepEqual(fitDesign(p), p);
 });
+
+import { angleTo, handleAt, inside } from '../src/core/livery/hit.ts';
+test('Editor: Treffer und Griffe berücksichtigen die Drehung', () => {
+  const b = { x: 100, y: 100, w: 100, h: 20, rot: 90 };
+  assert.ok(inside(b, 100, 145, 1));
+  assert.ok(!inside(b, 145, 100, 1));
+  assert.equal(handleAt({ ...b, rot: 0 }, 150, 110, 30, 5), 'scale');
+  assert.equal(handleAt({ ...b, rot: 0 }, 100, 60, 30, 5), 'rotate');
+  assert.equal(angleTo(b, 200, 100, false), 90);
+  assert.equal(angleTo(b, 100, 0, true), 0);
+});
