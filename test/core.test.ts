@@ -1,3 +1,4 @@
+import { decode } from '../src/core/shm/parser';
 import { gapSeconds } from '../src/core/engine/insights';
 import { parseTrackLine } from '../src/core/sources/lmuRest';
 import { parseSetup, diffSetups } from '../src/core/engine/setup.ts';
@@ -257,4 +258,9 @@ test('Abstand: im Rennen über die Strecke, sonst über die Bestzeit', () => {
   assert.equal(gapSeconds(true, me, other), -410);
   assert.ok(Math.abs(gapSeconds(false, me, other)! + 3.347) < 1e-9);
   assert.equal(gapSeconds(false, me, car(1, 0, null)), null);
+});
+
+test('Namen: UTF-8 und Latin-1', () => {
+  assert.equal(decode(Buffer.from('José María López', 'utf8')), 'José María López');
+  assert.equal(decode(Buffer.from('François', 'latin1')), 'François');
 });

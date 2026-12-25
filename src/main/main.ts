@@ -17,7 +17,7 @@ import { SharedMemorySource } from './shmSource';
 import { OverlayServer } from './overlayServer';
 import { Updater } from './updater';
 
-const WIDGETS = ['dash', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'map', 'spotter', 'tower', 'battle', 'ticker', 'custom', 'session', 'lap', 'pressure', 'weather', 'saving', 'trend', 'duel'] as const;
+const WIDGETS = ['dash', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'map', 'spotter', 'tower', 'battle', 'ticker', 'custom', 'session', 'lap', 'pressure', 'weather', 'saving', 'trend', 'duel', 'status', 'timing', 'laps', 'controls'] as const;
 interface Settings {
   lang: 'de' | 'en'; demo: boolean; port: number; lan: boolean; reserveLaps: number; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number;
   overlays: Record<string, { on: boolean; bounds?: Electron.Rectangle; scale?: number; opacity?: number; bg?: number; locked?: boolean }>;
@@ -111,7 +111,7 @@ function findTelemetryDir(): string {
 }
 
 function overlayUrl(w: string) { return `http://127.0.0.1:${settings.port}/overlay?w=${w}&lang=${settings.lang}`; }
-const BASE: Record<string, [number, number]> = { standings: [480, 320], tower: [380, 520], relative: [380, 260], duel: [520, 150], ticker: [640, 80], battle: [520, 130], spotter: [420, 110], map: [390, 360], tyres: [360, 320] };
+const BASE: Record<string, [number, number]> = { standings: [480, 320], tower: [380, 520], relative: [380, 260], duel: [520, 150], ticker: [640, 80], battle: [520, 130], spotter: [420, 110], map: [390, 360], status: [900, 110], timing: [360, 330], laps: [520, 340], tyres: [360, 320] };
 const clamp = (v: number | undefined, min: number, max: number, fallback: number) => Math.min(max, Math.max(min, v ?? fallback));
 function syncOverlays() {
   for (const id of WIDGETS) {

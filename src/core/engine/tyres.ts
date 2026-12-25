@@ -13,10 +13,14 @@ const MIN_SPEED = 120;
 const SPREAD = 3;              // °C: Faustregel, ab hier wird eine Änderung vorgeschlagen
 const STEP = 2;                // kPa je Vorschlag ohne Zielwert
 
-export class TyreMonitor {
-  private n = 0; private sum: number[][] = []; private lastET = 0; private seconds = 0; private wasPit = false;
+export const WINDOW = 120; // s: ältere Werte zählen nicht mehr, sonst bleiben die kalten ersten Runden stehen
 
-  reset() { this.n = 0; this.sum = []; this.seconds = 0; this.lastET = 0; this.wasPit = false; }
+export class TyreMonitor {
+  private sum: number[][] = []; private queue: { dt: number; v: number[][] }[] = []; private head = 0;
+  private lastET = 0; private seconds = 0; private wasPit = false;
+
+  reset() { this.clear(); this.lastET = 0; this.wasPit = false; }
+  private clear() { this.sum = []; this.queue = []; this.head = 0; this.seconds = 0; }
 
   /** In der Box bleiben die Werte stehen; erst bei der Ausfahrt beginnt ein neuer Stint. */
   update(f: Frame) {
@@ -24,14 +28,19 @@ export class TyreMonitor {
     if (!p) return;
     const dt = Math.min(0.5, Math.max(0, p.elapsed - this.lastET));
     this.lastET = p.elapsed;
-    if (this.wasPit && !p.inPits) { this.n = 0; this.sum = []; this.seconds = 0; }
+    if (this.wasPit && !p.inPits) this.clear();
     this.wasPit = p.inPits;
-    if (p.inPits || p.speedKmh < MIN_SPEED) return;
-    this.n++; this.seconds += dt;
-    p.wheels.forEach((w, i) => {
-      const s = (this.sum[i] ??= [0, 0, 0]);
-      s[0] += w.pressureKPa; s[1] += w.tempC; s[2] += w.tempsC[1] - (w.tempsC[0] + w.tempsC[2]) / 2;
-    });
+    if (p.inPits || p.speedKmh < MIN_SPEED || !dt) return;
+    const v = p.wheels.map((w) => [w.pressureKPa, w.coreC ?? w.tempC, w.tempsC[1] - (w.tempsC[0] + w.tempsC[2]) / 2]);
+    this.add(v, dt, 1);
+    this.queue.push({ dt, v });
+    while (this.seconds > WINDOW) { const old = this.queue[this.head++]; this.add(old.v, old.dt, -1); }
+    if (this.head > 4000) { this.queue = this.queue.slice(this.head); this.head = 0; }
+  }
+
+  private add(v: number[][], dt: number, sign: 1 | -1) {
+    this.seconds += sign * dt;
+    v.forEach((x, i) => { const s = (this.sum[i] ??= [0, 0, 0]); x.forEach((y, k) => { s[k] += sign * y * dt; }); });
   }
 
   report(targets: TyreTargets): TyreReport {
@@ -39,7 +48,7 @@ export class TyreMonitor {
     return {
       seconds: this.seconds,
       wheels: this.sum.map((s, i) => {
-        const [hotKPa, tempC, middleDiff] = s.map((x) => x / this.n);
+        const [hotKPa, tempC, middleDiff] = s.map((x) => x / this.seconds);
         const target = i < 2 ? targets.front : targets.rear;
         const changeKPa = target > 0 ? Math.round(target - hotKPa)
           : middleDiff > SPREAD ? -STEP : middleDiff < -SPREAD ? STEP : 0;

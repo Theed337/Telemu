@@ -22,6 +22,7 @@ const rows: [string, string, S, string, string][] = [
   ['Segmentzeiten & Duell', 'Segment times & duel', 'untested', 'Mit Testdaten geprüft', 'Verified with test data'],
   ['Fenster über dem Spiel (aus dem Dashboard)', 'Windows over the game (from the dashboard)', 'untested', 'Braucht randlosen Fenstermodus', 'Needs borderless window mode'],
   ['Streckenkarte aus dem Spiel', 'Track map from the game', 'untested', 'Nur lesend, Schnittstelle inoffiziell', 'Read-only, unofficial interface'],
+  ['Zeitnahme, Rundenzeiten, Fahrhilfen, Status-Leiste', 'Timing, lap times, driver aids, status bar', 'untested', 'Fahrhilfen und Sektoren im Spiel prüfen', 'Check aids and sectors in game'],
   ['Eigenes Overlay / MFD (Feldbaukasten)', 'Own overlay / MFD (field builder)', 'untested', 'Kein freies Zeichnen', 'No freeform layout'],
   ['Broadcast-Overlays für OBS', 'Broadcast overlays for OBS', 'untested', 'Ohne Kamerasteuerung', 'No camera control'],
   ['Setups vergleichen und sichern', 'Compare and back up setups', 'untested', 'Nur lesend', 'Read-only'],

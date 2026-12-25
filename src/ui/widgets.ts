@@ -67,7 +67,11 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     const p = s.frame.player!, f = s.plan!;
     return `<div class="grid">${stat(t(l, 'fuel'), fmt(p.fuel) + ' l')}${stat(t(l, 've'), p.virtualEnergy === null ? '–' : fmt(p.virtualEnergy * 100) + ' %')}${stat(t(l, 'perLap'), fmt(f.fuel.avg5, 2) + ' l')}${stat(t(l, 'range'), fmt(Math.min(f.lapsOnFuel ?? Infinity, f.lapsOnVe ?? Infinity)))}${stat(t(l, 'toAdd'), f.fuelToAdd === null ? '–' : fmt(f.fuelToAdd) + ' l')}${stat(t(l, 'pitBy'), f.pitByLap === null ? '–' : String(f.pitByLap))}</div>${s.box && s.box.lapsLeft <= 5 ? `<div class="msg ${s.box.lapsLeft ? 'warn' : 'alert'}">${esc(boxText(l, s.box))}</div>` : ''}`;
   },
-  tyres: (s, l) => `<div class="grid">${s.frame.player!.wheels.map((w, i) => `<div class="tyre ${w.optimalC && w.tempC > w.optimalC + 15 ? 'hot' : w.optimalC && w.tempC < w.optimalC - 15 ? 'cold' : ''}"><small>${(l === 'de' ? ['VL', 'VR', 'HL', 'HR'] : ['FL', 'FR', 'RL', 'RR'])[i]}</small><b>${fmt(w.tempC, 0)}°</b><span>${fmt(w.pressureKPa, 0)} kPa · ${fmt(w.treadLeft * 100, 0)}%</span><span>${esc(t(l, 'brake'))} ${fmt(w.brakeC, 0)}°</span>${s.tyres.wheels[i] ? `<span>${esc(changeText(l, s.tyres.wheels[i].changeKPa))}</span>` : ''}</div>`).join('')}</div>`,
+  tyres: (s, l) => `<div class="grid">${s.frame.player!.wheels.map((w, i) => {
+    const core = w.coreC ?? w.tempC;
+    const cls = w.optimalC && core > w.optimalC + 15 ? 'hot' : w.optimalC && core < w.optimalC - 15 ? 'cold' : '';
+    return `<div class="tyre ${cls}"><small>${(l === 'de' ? ['VL', 'VR', 'HL', 'HR'] : ['FL', 'FR', 'RL', 'RR'])[i]}</small><b>${fmt(core, 0)}°</b><span>${w.optimalC ? `Δ ${esc(t(l, 'optimal'))} ${fmt(core - w.optimalC, 0)}° · ` : ''}${esc(t(l, 'surface'))} ${fmt(w.tempC, 0)}°</span><span>${fmt(w.pressureKPa, 0)} kPa · ${fmt(w.treadLeft * 100, 0)}%</span><span>${esc(t(l, 'brake'))} ${fmt(w.brakeC, 0)}°</span>${s.tyres.wheels[i] ? `<span>${esc(changeText(l, s.tyres.wheels[i].changeKPa))}</span>` : ''}</div>`;
+  }).join('')}</div>`,
   radar: (s) => {
     const p = s.frame.player!, sin = Math.sin(p.heading), cos = Math.cos(p.heading);
     const dots = s.frame.cars.filter((c) => !c.isPlayer && !c.inPits).map((c) => {
@@ -137,6 +141,32 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
   trend: (s, l) => (s.trend.length
     ? `<table>${row([t(l, 'lap'), t(l, 'classPos'), t(l, 'gapAhead'), t(l, 'gapBehind')])}${s.trend.slice(-8).reverse().map((x) => row([x.lap, `P${x.classPlace}`, x.ahead === null ? '–' : fmt(x.ahead) + ' s', x.behind === null ? '–' : fmt(x.behind) + ' s'])).join('')}</table>`
     : `<div class="msg">${esc(t(l, 'afterFirstLap'))}</div>`),
+  status: (s, l) => {
+    const x = s.frame.session!, p = s.frame.player!;
+    return `<div class="statusbar">${stat(t(l, 'remaining'), fmtClock(x.remaining))}${stat(t(l, 'lap'), x.maxLaps ? `${p.lap} / ${x.maxLaps}` : String(p.lap))}${stat(t(l, 'position'), `P${p.place} · P${p.classPlace} ${p.className}`)}${stat(t(l, 'airTrack'), `${fmt(x.ambientC, 0)} °C · ${fmt(x.trackC, 0)} °C`)}${stat(t(l, 'rainWet'), `${fmt(x.rain * 100, 0)} % · ${fmt(x.wetness * 100, 0)} %`)}${stat(t(l, 'track'), x.track)}</div>`;
+  },
+  timing: (s, l) => {
+    const p = s.frame.player!;
+    const now = p.elapsed - p.lapStartET;
+    const sectors = [p.curS1, p.curS1 && p.curS2 ? p.curS2 - p.curS1 : null, null];
+    const stint = s.laps.filter((x) => x.stint === s.stint);
+    const valid = stint.filter((x) => x.valid && !x.pit && x.time).map((x) => x.time!);
+    const avg = valid.length ? valid.reduce((a, b) => a + b, 0) / valid.length : null;
+    const delta = s.delta === null ? '–' : (s.delta > 0 ? '+' : '') + s.delta.toFixed(3);
+    const cls = s.delta === null ? '' : s.delta > 0 ? 'bad' : 'good';
+    return `<div class="now ${cls}"><b>${esc(now >= 0 ? fmtTime(now) : '–')}</b><span>${esc(delta)}</span></div><div class="sectors">${sectors.map((v, i) => `<div class="${p.sector === i + 1 ? 'on' : ''}"><small>S${i + 1}</small>${v === null ? '–' : fmt(v, 3)}</div>`).join('')}</div><div class="grid">${stat(t(l, 'lastLap'), fmtTime(p.lastLap))}${stat(t(l, 'bestLap'), fmtTime(p.bestLap))}${stat(t(l, 'avgLap'), fmtTime(avg))}${stat(t(l, 'estLap'), fmtTime(s.delta !== null && p.bestLap ? p.bestLap + s.delta : null))}${stat(t(l, 'stint'), String(s.stint))}${stat(t(l, 'lapsInStint'), String(stint.length))}</div>`;
+  },
+  laps: (s, l) => {
+    if (!s.laps.length) return `<div class="msg">${esc(t(l, 'afterFirstLap'))}</div>`;
+    const best = Math.min(...s.laps.filter((x) => x.valid && x.time).map((x) => x.time!));
+    const sec = (v: number | null) => (v === null ? '–' : fmt(v, 3));
+    return `<table>${row([t(l, 'lap'), 'S1', 'S2', 'S3', t(l, 'time'), 'Δ'])}${s.laps.slice(-10).reverse().map((x) => row([x.lap, sec(x.s1), sec(x.s2), sec(x.s3), x.time ? fmtTime(x.time) : t(l, 'invalid'), x.time && Number.isFinite(best) ? '+' + (x.time - best).toFixed(3) : '–'], x.pit || !x.valid ? 'dim' : '')).join('')}</table>`;
+  },
+  controls: (s, l) => {
+    const p = s.frame.player!;
+    const aid = (k: string, [v, max]: [number, number]) => stat(k, max > 0 ? `${v} / ${max}` : '–');
+    return `<div class="grid">${aid('TC', p.aids.tc)}${aid('TC Slip', p.aids.tcSlip)}${aid('TC Cut', p.aids.tcCut)}${aid('ABS', p.aids.abs)}${aid(t(l, 'motorMap'), p.aids.motorMap)}${stat(t(l, 'brakeBias'), fmt((1 - p.brakeBiasRear) * 100) + ' %')}</div>`;
+  },
   map: (s) => {
     const track = s.frame.session!.track;
     const line = s.trackLine?.track === track ? s.trackLine : null;
@@ -153,7 +183,7 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     const xy = (p: [number, number]) => `${p[0]},${-p[1]}`;
     const xs = pts.map((p) => p[0]), ys = pts.map((p) => -p[1]);
     const x0 = Math.min(...xs), w = Math.max(...xs) - x0, y0 = Math.min(...ys), h = Math.max(...ys) - y0, r = Math.max(w, h) / 45;
-    return `<svg viewBox="${x0 - r * 2} ${y0 - r * 2} ${w + r * 4} ${h + r * 4}">${pit.length > 1 ? `<polyline points="${pit.map(xy).join(' ')}" class="line" stroke-width="${r / 5}" opacity="0.6"/>` : ''}<polyline points="${pts.map(xy).join(' ')}" class="line" stroke-width="${r / 2}"/>${s.frame.cars.map((c) => `<circle cx="${c.x}" cy="${-c.z}" r="${c.isPlayer ? r * 1.4 : r}" class="${c.isPlayer ? 'self' : 'car'}"/>`).join('')}</svg>`;
+    return `<svg viewBox="${x0 - r * 2} ${y0 - r * 2} ${w + r * 4} ${h + r * 4}">${pit.length > 1 ? `<polyline points="${pit.map(xy).join(' ')}" class="line" stroke-width="${r / 5}" opacity="0.6"/>` : ''}<polyline points="${pts.map(xy).join(' ')}" class="line" stroke-width="${r / 2}"/>${[...s.frame.cars].sort((c) => (c.isPlayer ? 1 : -1)).map((c) => `<circle cx="${c.x}" cy="${-c.z}" r="${r * (c.isPlayer ? 1.8 : 1.5)}" class="${c.isPlayer ? 'self' : 'car'}"/><text x="${c.x}" y="${-c.z}" font-size="${r * 1.7}" text-anchor="middle" dominant-baseline="central">${c.classPlace | 0}</text>`).join('')}</svg>`;
   },
 };
 export { esc };

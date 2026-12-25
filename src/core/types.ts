@@ -1,6 +1,8 @@
 /** Normalisiertes Datenmodell. Alle Module sehen nur diese Typen, nie das Spielformat. */
 export type SourceKind = 'live' | 'demo' | 'none';
-export interface Wheel { tempC: number; tempsC: number[]; optimalC: number; pressureKPa: number; treadLeft: number; brakeC: number; flat: boolean }
+export interface Wheel {
+  /** Kerntemperatur der Karkasse; träge und damit aussagekräftiger als die Oberfläche */
+  coreC: number | null; tempC: number; tempsC: number[]; optimalC: number; pressureKPa: number; treadLeft: number; brakeC: number; flat: boolean }
 export interface Car {
   id: number; driver: string; vehicle: string; className: string; place: number; classPlace: number;
   lapDist: number; laps: number; lastLap: number | null; bestLap: number | null; inPits: boolean;
@@ -13,7 +15,10 @@ export interface Player {
   fuel: number; fuelCapacity: number; virtualEnergy: number | null; soc: number | null; brakeBiasRear: number;
   lap: number; lapStartET: number; elapsed: number; lapDist: number; sector: 1 | 2 | 3; inPits: boolean; lapInvalid: boolean;
   place: number; classPlace: number; lastLap: number | null; bestLap: number | null;
-  lastS1: number | null; lastS2: number | null; pitstops: number; penalties: number; damage: number;
+  lastS1: number | null; lastS2: number | null;
+  curS1: number | null; curS2: number | null; // curS2 = Zeit bis Ende Sektor 2
+  /** Fahrhilfen als [Stufe, höchste Stufe]; höchste 0 = nicht vorhanden */
+  aids: Record<'tc' | 'tcSlip' | 'tcCut' | 'abs' | 'motorMap', [number, number]>; pitstops: number; penalties: number; damage: number;
   x: number; z: number; heading: number; wheels: Wheel[];
 }
 export interface Session {

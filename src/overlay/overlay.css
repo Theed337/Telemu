@@ -19,3 +19,9 @@ table{width:100%;border-collapse:collapse}td{padding:2px 6px;white-space:nowrap}
 svg{width:100%;height:calc(100vh - 20px)}rect.self,circle.self{fill:#35e0c2}rect.car,circle.car{fill:#cfd6de}rect.near{fill:#ff3b30}.line{fill:none;stroke:#6b7480}
 .spot{display:flex;gap:8px;align-items:stretch;min-height:64px}.spot .side{width:64px;border-radius:8px;background:rgba(255,255,255,.05);display:flex;align-items:center;justify-content:center;font-size:30px}.spot .side.on{background:#ff3b30}.spot .mid{flex:1;display:flex;align-items:center;justify-content:center}.hazard{background:#ffd23f;color:#1a1400;border-radius:8px;padding:8px 14px;font-weight:800;font-size:18px}
 .battle{display:flex;gap:8px;align-items:stretch}.battle .stat{flex:1}.vs{align-self:center;font-weight:800;font-size:20px}.ticker{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+
+/* Zeitnahme, Statusleiste, Karte */
+text{fill:#06110f;font-weight:700}
+.statusbar{display:flex;gap:6px;flex-wrap:wrap}.statusbar .stat{flex:1;min-width:110px}
+.now{display:flex;align-items:baseline;gap:12px}.now b{font-size:40px;font-variant-numeric:tabular-nums}.now span{font-size:20px;font-weight:700}.now.good span{color:#3ddc84}.now.bad span{color:#ff5a5f}
+.sectors{display:flex;gap:4px;margin:6px 0}.sectors div{flex:1;text-align:center;background:rgba(255,255,255,.06);border-radius:4px;padding:3px}.sectors div.on{box-shadow:inset 0 -3px 0 #35e0c2}

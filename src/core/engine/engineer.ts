@@ -21,8 +21,9 @@ export function advise(f: Frame, plan: FuelPlan, laps: LapRecord[]): Advice[] {
   const tread = Math.min(...p.wheels.map((w) => w.treadLeft));
   if (tread > 0 && tread < 0.5) add('tyreWear', 'warn', Math.round(tread * 100));
   if (p.wheels.some((w) => w.flat)) add('flat', 'alert');
-  const hot = p.wheels.filter((w) => w.optimalC > 0 && w.tempC > w.optimalC + 15);
-  if (hot.length) add('tyreHot', 'warn', Math.round(Math.max(...hot.map((w) => w.tempC))), Math.round(hot[0].optimalC));
+  const core = (w: typeof p.wheels[number]) => w.coreC ?? w.tempC;
+  const hot = p.wheels.filter((w) => w.optimalC > 0 && core(w) > w.optimalC + 15);
+  if (hot.length) add('tyreHot', 'warn', Math.round(Math.max(...hot.map(core))), Math.round(hot[0].optimalC));
   if (p.penalties > 0) add('penalty', 'alert', p.penalties);
   if (s.rain > 0.05) add('rain', 'info', Math.round(s.rain * 100));
   if (p.damage >= 4) add('damage', 'warn');

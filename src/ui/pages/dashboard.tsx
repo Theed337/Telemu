@@ -10,15 +10,15 @@ const WIDTHS = [3, 4, 6, 8, 12];
 interface Tile { id: string; w: number }
 const tiles = (s: string): Tile[] => s.split(' ').map((x) => { const [id, w] = x.split(':'); return { id, w: Number(w) }; });
 const PRESETS: Record<string, Tile[]> = {
-  race: tiles('spotter:12 dash:4 fuel:4 engineer:4 tyres:6 relative:6 duel:6 map:4 trend:4 weather:4 standings:12'),
-  practice: tiles('lap:4 inputs:4 live_tyres:4 tyres:8 fuel:4 map:6 engineer:6'),
+  race: tiles('status:12 timing:4 map:4 live_tyres:4 spotter:12 dash:4 fuel:4 engineer:4 laps:8 controls:4 tyres:6 relative:6 duel:6 trend:6 weather:4 standings:8'),
+  practice: tiles('status:12 timing:4 laps:8 controls:4 inputs:4 live_tyres:4 tyres:8 fuel:4 map:6 engineer:6'),
   wall: tiles('standings:8 map:4 session:4 fuel:4 saving:4 trend:6 weather:6'),
 };
 // Kacheln, die aus den Overlay-Widgets stammen
-const HTML: Record<string, string> = { dash: 'dash', inputs: 'inputs', relative: 'relative', map: 'map', radar: 'radar', live_tyres: 'tyres', spotter: 'spotter', duel: 'duel' };
+const HTML: Record<string, string> = { dash: 'dash', inputs: 'inputs', relative: 'relative', map: 'map', radar: 'radar', status: 'status', timing: 'timing', laps: 'laps', controls: 'controls', live_tyres: 'tyres', spotter: 'spotter', duel: 'duel' };
 // Kachel -> Fenster über dem Spiel (Name im Overlay, falls er abweicht)
 const WINDOW: Record<string, string> = { live_tyres: 'tyres', tyres: 'pressure' };
-const TITLES: Record<string, string> = { dash: 'w_dash', inputs: 'w_inputs', relative: 'w_relative', map: 'w_map', radar: 'w_radar', live_tyres: 'w_tyres', session: 'session', lap: 'lap', fuel: 'fuel', tyres: 'pressure', weather: 'weather', engineer: 'engineer', standings: 'w_standings', saving: 'saving', trend: 'gapTrend', spotter: 'w_spotter', duel: 'duel' };
+const TITLES: Record<string, string> = { status: 'w_status', timing: 'w_timing', laps: 'w_laps', controls: 'w_controls', dash: 'w_dash', inputs: 'w_inputs', relative: 'w_relative', map: 'w_map', radar: 'w_radar', live_tyres: 'w_tyres', session: 'session', lap: 'lap', fuel: 'fuel', tyres: 'pressure', weather: 'weather', engineer: 'engineer', standings: 'w_standings', saving: 'saving', trend: 'gapTrend', spotter: 'w_spotter', duel: 'duel' };
 
 function load(): Tile[] {
   try {

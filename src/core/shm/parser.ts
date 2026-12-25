@@ -6,6 +6,12 @@ type Layout = Record<string, { size: number; fields: Record<string, [number, Des
 const L = layout as unknown as Layout;
 export const BUFFER_SIZE = L.LMUObjectOut.size;
 
+const utf8 = new TextDecoder('utf-8', { fatal: true });
+/** LMU liefert Namen als UTF-8; ältere Inhalte sind teils Latin-1. */
+export function decode(b: Buffer): string {
+  try { return utf8.decode(b); } catch { return b.toString('latin1'); }
+}
+
 /** Liest einzelne Felder ohne den ganzen Puffer zu dekodieren. */
 class View {
   private buf: Buffer; private struct: string; private base: number;
@@ -35,7 +41,7 @@ class View {
     const [o, d] = this.field(name);
     const s = this.buf.subarray(o, o + d.len!);
     const end = s.indexOf(0);
-    return s.subarray(0, end < 0 ? s.length : end).toString('latin1').trim();
+    return decode(s.subarray(0, end < 0 ? s.length : end)).trim();
   }
   sub(name: string, index = 0): View {
     const [o, d] = this.field(name);
@@ -120,6 +126,11 @@ export function parseFrame(buf: Buffer): Frame | null {
       inPits: car.inPits, lapInvalid: t.bool('mLapInvalidated'),
       place: car.place, classPlace: car.classPlace, lastLap: car.lastLap, bestLap: car.bestLap,
       lastS1: time(sc.num('mLastSector1')), lastS2: time(sc.num('mLastSector2')),
+      curS1: time(sc.num('mCurSector1')), curS2: time(sc.num('mCurSector2')),
+      aids: {
+        tc: [t.num('mTC'), t.num('mTCMax')], tcSlip: [t.num('mTCSlip'), t.num('mTCSlipMax')], tcCut: [t.num('mTCCut'), t.num('mTCCutMax')],
+        abs: [t.num('mABS'), t.num('mABSMax')], motorMap: [t.num('mMotorMap'), t.num('mMotorMapMax')],
+      },
       pitstops: sc.num('mNumPitstops'), penalties: sc.num('mNumPenalties'),
       damage: t.list('mDentSeverity').reduce((a, b) => a + b, 0),
       x: car.x, z: car.z,
@@ -129,7 +140,8 @@ export function parseFrame(buf: Buffer): Frame | null {
         const w = t.sub('mWheels', i);
         const temps = w.list('mTemperature').map((k) => k - 273.15); // links, Mitte, rechts
         return {
-          tempC: (temps[0] + temps[1] + temps[2]) / 3, tempsC: temps, optimalC: w.num('mOptimalTemp'),
+          tempC: (temps[0] + temps[1] + temps[2]) / 3, tempsC: temps,
+          coreC: w.num('mTireCarcassTemperature') > 200 ? w.num('mTireCarcassTemperature') - 273.15 : null, optimalC: w.num('mOptimalTemp'),
           pressureKPa: w.num('mPressure'), treadLeft: w.num('mWear'), brakeC: w.num('mBrakeTemp'), flat: w.bool('mFlat'),
         };
       }),

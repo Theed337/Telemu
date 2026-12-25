@@ -52,3 +52,10 @@ textarea{width:100%;background:#0f1216;color:#e8ecf0;border:1px solid #333a45;bo
 .banner.help ol{margin:6px 0;padding-left:20px}.banner.help small{display:block;opacity:.75;margin-top:4px;user-select:text}
 .card h2 .pop{float:right;margin:-3px 0 0 6px;padding:1px 7px;font-size:13px}
 .w-map svg{height:clamp(240px,42vh,520px)}
+
+/* Zeitnahme, Statusleiste, Karte */
+.w text{fill:#06110f;font-weight:700}
+.w .statusbar{display:flex;gap:6px;flex-wrap:wrap}.w .statusbar .stat{flex:1;min-width:110px}
+.w .now{display:flex;align-items:baseline;gap:12px}.w .now b{font-size:40px;font-variant-numeric:tabular-nums}.w .now span{font-size:20px;font-weight:700}.w .now.good span{color:#3ddc84}.w .now.bad span{color:#ff5a5f}
+.w .sectors{display:flex;gap:4px;margin:6px 0}.w .sectors div{flex:1;text-align:center;background:rgba(255,255,255,.06);border-radius:4px;padding:3px}.w .sectors div.on{box-shadow:inset 0 -3px 0 #35e0c2}
+.w tr.dim{opacity:.45}.w table{width:100%;border-collapse:collapse}.w td{padding:3px 6px}
