@@ -1,5 +1,8 @@
 # Änderungen
 
+**Neu in 0.32:**
+- **Pixel-Art-Design** passend zur Startanimation: Pixelschrift, eckige Kacheln mit Schlagschatten, Knöpfe zum Drücken, Telemetrie-Linie unter dem Schriftzug. Auch Overlays und Kamerafenster. Funktionen unverändert; das Lenkrad-Dash behält seine eigenen Designs.
+
 **Neu in 0.31:**
 - **Kamera & Tracking:** Head-Tracking per Webcam (über das kostenlose OpenTrack ins Spiel), Sitzabstand messen, passendes FOV empfehlen und eine Schiebehilfe für verschiebbare Bildschirme. Kamerabilder werden nicht gespeichert oder gesendet. Einmalig nötig: die Datei `face_landmarker.task` (Knopf in der App). *Noch nicht mit echter Kamera oder im Spiel geprüft.*
 - **Fahrzeug-Design im eigenen Fenster**, wahlweise immer im Vordergrund und halbdurchsichtig.

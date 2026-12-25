@@ -1,0 +1,63 @@
+/* Pixel-Art-Look nach der Startanimation. Nur Optik – steht hinter allen anderen Regeln. */
+@font-face{font-family:'Pixel';font-weight:400 500;src:url(pixel-400.woff2) format('woff2')}
+@font-face{font-family:'Pixel';font-weight:400 500;src:url(pixel-ext-400.woff2) format('woff2');unicode-range:U+0100-024F,U+1E00-1EFF,U+20A0-20C0}
+@font-face{font-family:'Pixel';font-weight:600 900;src:url(pixel-700.woff2) format('woff2')}
+@font-face{font-family:'Pixel';font-weight:600 900;src:url(pixel-ext-700.woff2) format('woff2');unicode-range:U+0100-024F,U+1E00-1EFF,U+20A0-20C0}
+/* Ziffern aus VT323: im Fahren auf einen Blick lesbar. Steht zuletzt, damit sie Vorrang haben. */
+@font-face{font-family:'Pixel';font-weight:400 500;src:url(pixel-num.woff2) format('woff2');unicode-range:U+0030-0039;size-adjust:125%}
+@font-face{font-family:'Pixel';font-weight:600 900;src:url(pixel-num.woff2) format('woff2');unicode-range:U+0030-0039;size-adjust:125%}
+:root{--accent:#2fd9bd;--bg:#05090c;--panel:#0d151a;--sub:#152028;--line:#263641;--muted:#8fa0ad;--card:#0d151a;--dim:#8fa0ad}
+body,button,input,select,textarea,code,.bigcode{font-family:'Pixel',"Segoe UI",system-ui,sans-serif}
+body{letter-spacing:.01em}
+*{font-variant-ligatures:none}
+/* eckig statt rund (Lenkrad, Farbrad und Lenkrad-Dash bleiben) */
+*:not(.wheel):not(.ed-wheel):not(.ed-wheel i):not(.wdash):not(.wdash *),*::before,*::after{border-radius:0!important}
+/* gerastertes Dunkel wie im Intro */
+body{background-image:radial-gradient(#ffffff0a 1px,transparent 1px);background-size:4px 4px}
+
+/* Menü mit Schriftzug und Telemetrie-Linie */
+nav{width:204px;background:#070d11;border-right:2px solid var(--line)}nav h3{margin-top:8px}nav button{padding-top:3px;padding-bottom:3px}
+h1{font-size:25px;font-style:italic;font-weight:700;letter-spacing:.04em;color:#f4f8fa;text-shadow:3px 3px 0 #33444f;padding-bottom:14px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='12' shape-rendering='crispEdges'%3E%3Cpath d='M0 8H20L24 4H28L32 8H52L56 1L60 11L64 8H92L98 5H104L110 8H122L126 2L130 10L134 8H150' fill='none' stroke='%232fd9bd' stroke-width='2'/%3E%3C/svg%3E") left bottom no-repeat}
+h1 span{text-shadow:3px 3px 0 #0b5c52}
+nav h3{color:var(--muted)}
+nav button{box-shadow:none!important;transform:none!important;border:2px solid transparent;background:none}
+nav button:hover{background:var(--sub)}
+nav button.active{background:var(--accent);color:#04110e;border-color:#c9fff5;box-shadow:3px 3px 0 #000!important}
+.status:before{content:"■ "}
+.gamebar{border-bottom:2px solid var(--line)}
+.gamebar b:before,.dot{border-radius:0}
+.gamebar.live{border-bottom:4px solid var(--accent)}
+
+/* Kacheln */
+.card,.ed-left,.ed-right,.ed-stage,.ed-foot,.modal>div,.introbar,.ed-pop{border:2px solid var(--line);box-shadow:4px 4px 0 #000}
+h2{color:#e8f1f4}
+.card h2:before,.modal h2:before{content:'';display:inline-block;width:8px;height:8px;margin-right:12px;background:var(--accent);box-shadow:4px 0 0 -1px var(--accent),0 0 0 0 var(--accent)}
+.stat{background:var(--sub);border-left:4px solid var(--accent)}
+.stat.good{border-left-color:#3ddc84}.stat.bad{border-left-color:#ff5a5f}
+.msg,.banner,.boxcall{border-width:2px;border-style:solid}.msg{border-left-width:8px}
+
+/* Knöpfe zum Drücken */
+button{border:2px solid #3b515e;background:var(--sub);box-shadow:3px 3px 0 #000}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:active:not(:disabled){transform:translate(3px,3px);box-shadow:none}
+button:disabled{box-shadow:none}
+button.primary{background:var(--accent);border-color:#c9fff5;color:#04110e}
+.tabs button,.modal .quiet,.steps .quiet{box-shadow:none;border-color:transparent}.tabs button.sel{border-bottom-color:var(--accent)}
+.ed-quick button,.dashgrid *{box-shadow:none}
+input,select,textarea{border:2px solid #3b515e;background:#070d11}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:0}
+input[type=checkbox],input[type=radio]{appearance:none;width:16px;height:16px;padding:0;flex:none;cursor:pointer}
+input[type=checkbox]:checked,input[type=radio]:checked{background:var(--accent);box-shadow:inset 0 0 0 3px #070d11}
+input[type=range]{appearance:none;background:transparent;border:0;padding:0;height:18px}
+input[type=range]::-webkit-slider-runnable-track{height:8px;background:repeating-linear-gradient(90deg,#3b515e 0 8px,transparent 8px 11px)}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:12px;height:18px;margin-top:-5px;background:var(--accent);border:2px solid #c9fff5}
+progress,.modal progress{appearance:none;background:#070d11;border:2px solid var(--line)}
+progress::-webkit-progress-bar{background:#070d11}
+progress::-webkit-progress-value{background:repeating-linear-gradient(90deg,var(--accent) 0 10px,#070d11 10px 13px)}
+
+/* Segment-Balken wie der Ladebalken im Intro */
+.axis span,.wear .meter i{background-image:repeating-linear-gradient(90deg,transparent 0 8px,#05090c 8px 11px)}
+th{border-bottom:2px solid var(--line)}
+::-webkit-scrollbar{width:12px;height:12px}::-webkit-scrollbar-track{background:#070d11}::-webkit-scrollbar-thumb{background:#3b515e;border:2px solid #070d11}::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+img,canvas.pixel{image-rendering:auto}
+@media print{body{background-image:none}.card{box-shadow:none}}

@@ -1,10 +1,13 @@
 <!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; media-src 'self' blob: mediastream:; connect-src 'self'"><title>Telemu – Kamera</title>
 <style>
-body{margin:0;padding:14px;background:#0d0f12;color:#e8eaed;font:14px system-ui,sans-serif;text-align:center}
+@font-face{font-family:'Pixel';src:url(pixel-400.woff2)}
+@font-face{font-family:'Pixel';src:url(pixel-num.woff2);unicode-range:U+0030-0039;size-adjust:125%}
+*{border-radius:0!important;font-variant-ligatures:none}
+body{margin:0;padding:14px;background:#05090c;color:#e8eaed;font:14px 'Pixel',system-ui,sans-serif;text-align:center}
 .view{position:relative;background:#000;border-radius:10px;overflow:hidden}video,canvas{width:100%;display:block;transform:scaleX(-1)}canvas{position:absolute;inset:0;height:100%}
 #dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#e5534b;margin-right:8px}#dot.on{background:#2fd17c}
 #big{font-size:44px;font-weight:700;margin:12px 0 0}#hint{font-size:20px;min-height:28px}small{color:#9aa0a8}
-button{background:#1c2026;color:#e8eaed;border:1px solid #333a43;border-radius:8px;padding:9px 18px;margin-top:10px;cursor:pointer}
+button{font:inherit;box-shadow:3px 3px 0 #000;background:#152028;color:#e8eaed;border:2px solid #3b515e;border-radius:8px;padding:9px 18px;margin-top:10px;cursor:pointer}
 </style></head><body>
 <div class="view"><video id="video" muted playsinline></video><canvas id="draw"></canvas></div>
 <p><span id="dot"></span><span id="state">Lädt …</span></p>

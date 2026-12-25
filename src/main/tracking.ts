@@ -30,7 +30,7 @@ export function createTracking(get: () => TrackSettings | undefined, log: (e: un
       const file = name === MODEL ? modelPath() : normalize(join(root, name));
       if (!file || (name !== MODEL && !file.startsWith(root + sep))) return new Response('', { status: 404 });
       try {
-        const type = name.endsWith('.js') ? 'text/javascript' : name.endsWith('.wasm') ? 'application/wasm' : name.endsWith('.html') ? 'text/html; charset=utf-8' : name.endsWith('.css') ? 'text/css' : 'application/octet-stream';
+        const type = name.endsWith('.js') ? 'text/javascript' : name.endsWith('.wasm') ? 'application/wasm' : name.endsWith('.html') ? 'text/html; charset=utf-8' : name.endsWith('.css') ? 'text/css' : name.endsWith('.woff2') ? 'font/woff2' : 'application/octet-stream';
         const res = await net.fetch(pathToFileURL(file).toString());
         return new Response(res.body, { headers: { 'content-type': type } });
       } catch (e) { log(e); return new Response('', { status: 404 }); }

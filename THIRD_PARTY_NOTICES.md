@@ -30,6 +30,14 @@ Aufbau nach dem iRacing SDK (iRacing.com) und der Schnittstellenbeschreibung von
 https://github.com/google-ai-edge/mediapipe
 Apache License 2.0 – Lizenztext: https://www.apache.org/licenses/LICENSE-2.0
 
+## Pixelify Sans (Schriftart)
+https://github.com/eifetx/Pixelify-Sans
+SIL Open Font License 1.1 – Lizenztext: https://openfontlicense.org
+
+## VT323 (Schriftart, Ziffern)
+https://fonts.google.com/specimen/VT323
+SIL Open Font License 1.1 – Lizenztext: https://openfontlicense.org
+
 ## MIT-Lizenztext
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
