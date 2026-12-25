@@ -3,6 +3,7 @@ import type { Snapshot } from '../core/core';
 import type { Car } from '../core/types';
 import { t, fmt, fmtTime, fmtClock, type Lang } from './i18n';
 import { boxText, changeText } from './tyreText';
+import { gapSeconds } from '../core/engine/insights';
 import { MIN_SECONDS } from '../core/engine/tyres';
 
 const esc = (s: unknown) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -86,12 +87,12 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     const me = s.frame.cars.find((c) => c.isPlayer);
     if (!me) return '';
     const rivals = [-1, 1].map((o) => s.frame.cars.find((c) => c.className === me.className && c.classPlace === me.classPlace + o));
-    return `<table>${row(['', '', t(l, 'gap'), t(l, 'lastLap'), 'Δ', t(l, 'bestLap')])}${rivals.map((c) => {
+    return `<table>${row(['', '', t(l, s.frame.session!.type === 'race' ? 'gap' : 'gapBest'), t(l, 'lastLap'), 'Δ', t(l, 'bestLap')])}${rivals.map((c) => {
       if (!c) return '';
-      const len = me.estLap || c.estLap;
-      const gap = (c.laps - me.laps) * len + c.timeIntoLap - me.timeIntoLap;
+      const race = s.frame.session!.type === 'race';
+      const gap = gapSeconds(race, me, c);
       const d = c.lastLap && me.lastLap ? me.lastLap - c.lastLap : null;
-      return row([`P${c.classPlace}`, c.driver, len ? (gap > 0 ? '+' : '') + gap.toFixed(1) : '–', fmtTime(c.lastLap), d === null ? '–' : (d > 0 ? '+' : '') + d.toFixed(3), fmtTime(c.bestLap)]);
+      return row([`P${c.classPlace}`, c.driver, gap === null ? '–' : (gap > 0 ? '+' : '') + gap.toFixed(race ? 1 : 3), fmtTime(c.lastLap), d === null ? '–' : (d > 0 ? '+' : '') + d.toFixed(3), fmtTime(c.bestLap)]);
     }).join('')}</table>`;
   },
   tower: (s) => `<table>${[...s.frame.cars].sort((a, b) => a.place - b.place).slice(0, 20).map((c) => row([c.place, c.driver, c.className, c.inPits ? 'PIT' : fmtTime(c.lastLap)], c.isPlayer ? 'me' : '')).join('')}</table>`,
@@ -101,9 +102,10 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     const ahead = s.frame.cars.find((c) => c.className === me.className && c.classPlace === me.classPlace - 1);
     const other = ahead ?? s.frame.cars.find((c) => c.className === me.className && c.classPlace === me.classPlace + 1);
     if (!other) return '';
-    const gap = Math.abs((other.laps - me.laps) * (me.estLap || other.estLap) + other.timeIntoLap - me.timeIntoLap);
+    const race = s.frame.session!.type === 'race';
+    const gap = gapSeconds(race, me, other);
     const side = (c: Car) => `<div class="stat"><small>P${c.classPlace} ${esc(c.className)}</small><b>${esc(c.driver)}</b><small>${esc(fmtTime(c.lastLap))}</small></div>`;
-    return `<div class="battle">${side(ahead ? other : me)}<div class="vs">${gap.toFixed(1)} s</div>${side(ahead ? me : other)}</div>`;
+    return `<div class="battle">${side(ahead ? other : me)}<div class="vs">${gap === null ? '–' : Math.abs(gap).toFixed(race ? 1 : 3) + ' s'}</div>${side(ahead ? me : other)}</div>`;
   },
   ticker: (s, l) => {
     const x = s.frame.session!, left = x.remaining;

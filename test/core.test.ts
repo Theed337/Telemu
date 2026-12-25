@@ -1,3 +1,4 @@
+import { gapSeconds } from '../src/core/engine/insights';
 import { parseTrackLine } from '../src/core/sources/lmuRest';
 import { parseSetup, diffSetups } from '../src/core/engine/setup.ts';
 import { training } from '../src/core/engine/training.ts';
@@ -248,4 +249,12 @@ test('Streckenlinie: nur passende Linien, Boxengasse getrennt', () => {
   assert.deepEqual(line.pit, [[1, 2]]);
   assert.equal(parseTrackLine(circle, 'T', 5000), null);
   assert.equal(parseTrackLine(null, 'T', 3141), null);
+});
+
+test('Abstand: im Rennen über die Strecke, sonst über die Bestzeit', () => {
+  const car = (laps: number, timeIntoLap: number, bestLap: number | null) => ({ laps, timeIntoLap, bestLap, estLap: 140 }) as never;
+  const me = car(14, 30, 146.316), other = car(11, 40, 149.663);
+  assert.equal(gapSeconds(true, me, other), -410);
+  assert.ok(Math.abs(gapSeconds(false, me, other)! + 3.347) < 1e-9);
+  assert.equal(gapSeconds(false, me, car(1, 0, null)), null);
 });

@@ -13,6 +13,7 @@ const d: Record<string, [string, string]> = {
   w_saving: ['Sprit sparen', 'Fuel saving'],
   w_trend: ['Abstände-Verlauf', 'Gap trend'],
   w_duel: ['Duell', 'Duel'],
+  gapBest: ['Bestzeit-Abstand', 'Best-lap gap'],
   o_bg: ['Hintergrund', 'Background'], o_fade: ['Deckkraft', 'Opacity'], o_lock: ['🔒 Fixieren', '🔒 Lock'],
   l_notFound: ['LMU stellt noch keine Daten bereit.', 'LMU is not providing data yet.'],
   l_step1: ['In LMU: Einstellungen → Gameplay → „Enable Plugins“ auf ON stellen.', 'In LMU: Settings → Gameplay → set “Enable Plugins” to ON.'],

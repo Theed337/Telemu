@@ -19,13 +19,21 @@ export function saving(f: Frame, plan: FuelPlan, reserve: number): Saving[] {
 
 export interface TrendPoint { lap: number; classPlace: number; ahead: number | null; behind: number | null }
 
+/** Sekunden zwischen zwei Autos, positiv = der andere ist vorn. Außerhalb von Rennen entscheidet
+ *  die Bestzeit über die Reihenfolge, der Abstand auf der Strecke sagt dort nichts. */
+export function gapSeconds(race: boolean, me: Car, o: Car): number | null {
+  if (!race) return me.bestLap && o.bestLap ? me.bestLap - o.bestLap : null;
+  const len = me.estLap || o.estLap;
+  return len ? (o.laps - me.laps) * len + o.timeIntoLap - me.timeIntoLap : null;
+}
+
 /** Abstand in Sekunden zu den Nachbarn in der eigenen Klasse. */
 export function trendPoint(f: Frame, lap: number): TrendPoint | null {
   const me = f.cars.find((c) => c.isPlayer);
   if (!me) return null;
   const gap = (o: Car | undefined) => {
-    const len = me.estLap || o?.estLap;
-    return o && len ? Math.abs((o.laps - me.laps) * len + o.timeIntoLap - me.timeIntoLap) : null;
+    const g = o ? gapSeconds(f.session?.type === 'race', me, o) : null;
+    return g === null ? null : Math.abs(g);
   };
   const at = (place: number) => f.cars.find((c) => c.className === me.className && c.classPlace === place);
   return { lap, classPlace: me.classPlace, ahead: gap(at(me.classPlace - 1)), behind: gap(at(me.classPlace + 1)) };
