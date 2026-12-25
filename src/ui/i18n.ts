@@ -20,6 +20,7 @@ const d: Record<string, [string, string]> = {
   stale: ['Keine Live-Daten – letzte Werte', 'No live data – showing last values'],
   w_chart_tyres: ['Verlauf Reifentemperatur', 'Tyre temperature history'], w_chart_pressure: ['Verlauf Reifendruck', 'Tyre pressure history'], w_chart_brakes: ['Verlauf Bremsen', 'Brake history'], w_chart_env: ['Verlauf Wetter', 'Weather history'], w_chart_fuel: ['Verbrauch je Runde', 'Use per lap'],
   air: ['Luft', 'Air'], trackSurface: ['Strecke', 'Track'], collecting: ['Sammle Daten …', 'Collecting data …'], noFuelUse: ['Noch kein Verbrauch gemessen (erste volle Runde abwarten; bei ausgeschaltetem Verbrauch bleibt das leer).', 'No consumption measured yet (needs a full lap; stays empty if fuel use is off).'],
+  layoutHint: ['Kachel am Titel ziehen zum Verschieben, an der Ecke unten rechts die Größe ändern.', 'Drag a tile by its title to move it, use the bottom right corner to resize.'],
   o_bg: ['Hintergrund', 'Background'], o_fade: ['Deckkraft', 'Opacity'], o_lock: ['🔒 Fixieren', '🔒 Lock'],
   l_notFound: ['LMU stellt noch keine Daten bereit.', 'LMU is not providing data yet.'],
   l_step1: ['In LMU: Einstellungen → Gameplay → „Enable Plugins“ auf ON stellen.', 'In LMU: Settings → Gameplay → set “Enable Plugins” to ON.'],

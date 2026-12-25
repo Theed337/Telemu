@@ -1,16 +1,18 @@
-/** Baukasten-Dashboard: Kacheln hinzufügen, entfernen, ziehen und in der Breite ändern. */
-import { useRef, useState, type ReactNode } from 'react';
+/** Baukasten-Dashboard: Kacheln hinzufügen, entfernen, frei verschieben und in der Größe ändern. */
+import { useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { arrange, clamp, flow, type Box } from '../../core/layout';
 import { t, fmt, fmtTime, fmtClock } from '../i18n';
 import { call, type PageProps } from '../bridge';
 import { widgets } from '../widgets';
 import { TyreAdviceView, boxText } from './tyres';
 import { Card, Stat, Table } from './common';
 
-const WIDTHS = [3, 4, 6, 8, 12];
-interface Tile { id: string; w: number }
-const tiles = (s: string): Tile[] => s.split(' ').map((x) => { const [id, w] = x.split(':'); return { id, w: Number(w) }; });
-const PRESETS: Record<string, Tile[]> = {
-  race: tiles('status:12 timing:4 map:4 live_tyres:4 spotter:12 dash:4 fuel:4 engineer:4 laps:8 controls:4 tyres:6 relative:6 duel:6 chart_tyres:6 chart_pressure:6 chart_brakes:4 chart_env:4 chart_fuel:4 trend:6 weather:4 standings:8'),
+// Standardhöhen in Rasterzeilen (30 px)
+const HEIGHTS: Record<string, number> = { status: 5, spotter: 5, timing: 12, map: 12, live_tyres: 13, dash: 12, fuel: 12, lap: 6, inputs: 6, weather: 7, saving: 5, duel: 7, tyres: 11, relative: 9, trend: 8, chart_tyres: 8, chart_pressure: 8, chart_brakes: 8, chart_env: 8, chart_fuel: 8, standings: 12 };
+const sized = (id: string, w: number) => ({ id, w, h: HEIGHTS[id] ?? 10 });
+const tiles = (s: string): Box[] => flow(s.split(' ').map((x) => { const [id, w] = x.split(':'); return sized(id, Number(w)); }));
+const PRESETS: Record<string, Box[]> = {
+  race: tiles('status:12 timing:4 map:4 live_tyres:4 spotter:12 dash:4 fuel:4 engineer:4 laps:8 controls:4 tyres:6 relative:6 duel:6 trend:6 chart_tyres:6 chart_pressure:6 chart_brakes:4 chart_env:4 chart_fuel:4 weather:4 standings:8'),
   practice: tiles('status:12 timing:4 laps:8 controls:4 inputs:4 live_tyres:4 chart_tyres:6 chart_pressure:6 chart_brakes:6 chart_fuel:6 tyres:8 fuel:4 map:6 engineer:6'),
   wall: tiles('standings:8 map:4 session:4 fuel:4 saving:4 trend:6 weather:6'),
 };
@@ -20,10 +22,13 @@ const HTML: Record<string, string> = { dash: 'dash', inputs: 'inputs', relative:
 const WINDOW: Record<string, string> = { live_tyres: 'tyres', tyres: 'pressure' };
 const TITLES: Record<string, string> = { chart_tyres: 'w_chart_tyres', chart_pressure: 'w_chart_pressure', chart_brakes: 'w_chart_brakes', chart_env: 'w_chart_env', chart_fuel: 'w_chart_fuel', status: 'w_status', timing: 'w_timing', laps: 'w_laps', controls: 'w_controls', dash: 'w_dash', inputs: 'w_inputs', relative: 'w_relative', map: 'w_map', radar: 'w_radar', live_tyres: 'w_tyres', session: 'session', lap: 'lap', fuel: 'fuel', tyres: 'pressure', weather: 'weather', engineer: 'engineer', standings: 'w_standings', saving: 'saving', trend: 'gapTrend', spotter: 'w_spotter', duel: 'duel' };
 
-function load(): Tile[] {
+function load(): Box[] {
   try {
-    const saved = JSON.parse(localStorage.getItem('tiles') ?? 'null') as Tile[] | null;
-    if (saved) return saved.filter((x) => TITLES[x.id] && WIDTHS.includes(x.w));
+    const saved = JSON.parse(localStorage.getItem('layout') ?? 'null') as Box[] | null;
+    if (saved) return saved.filter((x) => TITLES[x.id]).map(clamp);
+    // Layout aus älteren Versionen (nur Reihenfolge und Breite) übernehmen
+    const old = JSON.parse(localStorage.getItem('tiles') ?? 'null') as { id: string; w: number }[] | null;
+    if (old) return flow(old.filter((x) => TITLES[x.id] && x.w > 0 && x.w <= 12).map((x) => sized(x.id, x.w)));
   } catch { /* Standardlayout */ }
   return PRESETS.race;
 }
@@ -31,12 +36,24 @@ function load(): Tile[] {
 export function Dashboard({ state, snap, lang, refresh }: PageProps) {
   const [layout, setLayout] = useState(load);
   const [edit, setEdit] = useState(false);
-  const [drag, setDrag] = useState<string | null>(null);
-  const store = (next: Tile[]) => { setLayout(next); try { localStorage.setItem('tiles', JSON.stringify(next)); } catch { /* nicht gespeichert */ } };
-  const move = (id: string, to: number) => {
-    const next = layout.filter((x) => x.id !== id), tile = layout.find((x) => x.id === id);
-    if (tile && to >= 0 && to < layout.length) { next.splice(to, 0, tile); store(next); }
+  const store = (next: Box[]) => { setLayout(next); try { localStorage.setItem('layout', JSON.stringify(next)); } catch { /* nicht gespeichert */ } };
+  const grid = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ box: Box; before: Box[]; next: Box[]; px: number; py: number; size: boolean } | null>(null);
+  // Ziehen am Titel verschiebt, Ziehen an der Ecke ändert die Größe
+  const down = (e: PointerEvent<HTMLElement>, box: Box, size: boolean) => {
+    if (!edit || (e.target as HTMLElement).closest('button')) return;
+    e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = { box, before: layout, next: layout, px: e.clientX, py: e.clientY, size };
   };
+  const move = (e: PointerEvent<HTMLElement>) => {
+    const d = drag.current;
+    if (!d || !grid.current) return;
+    const dx = Math.round((e.clientX - d.px) / ((grid.current.clientWidth + 10) / 12)), dy = Math.round((e.clientY - d.py) / 30);
+    const box = clamp(d.size ? { ...d.box, w: Math.min(d.box.w + dx, 12 - d.box.x), h: d.box.h + dy } : { ...d.box, x: d.box.x + dx, y: d.box.y + dy });
+    d.next = arrange(d.before.map((x) => (x.id === box.id ? box : x)), box.id);
+    setLayout(d.next);
+  };
+  const up = () => { if (drag.current) { store([...drag.current.next].sort((a, b) => a.y - b.y || a.x - b.x)); drag.current = null; } };
   // Ohne Live-Daten bleiben die letzten Werte stehen: leere Kacheln würden die Seite zusammenschieben
   // und die Ansicht nach oben springen lassen
   const last = useRef<typeof snap>(null);
@@ -87,21 +104,20 @@ export function Dashboard({ state, snap, lang, refresh }: PageProps) {
         {Object.keys(PRESETS).map((k) => <button key={k} onClick={() => store(PRESETS[k])}>{t(lang, 'preset_' + k)}</button>)}
         <span>{!live && data && <small>{t(lang, 'stale')}</small>}</span>
         {Object.values(overlays).some((o) => o.on) && <button className={state.edit ? 'primary' : ''} onClick={() => call('setEdit', !state.edit).then(refresh)}>{t(lang, 'editMode')}</button>}
-        {edit && <select value="" onChange={(e) => e.target.value && store([...layout, { id: e.target.value, w: 4 }])}>
+        {edit && <select value="" onChange={(e) => e.target.value && store([...layout, { ...sized(e.target.value, 4), x: 0, y: Math.max(0, ...layout.map((x) => x.y + x.h)) }])}>
           <option value="">{t(lang, 'addTile')}</option>{free.map((id) => <option key={id} value={id}>{t(lang, TITLES[id])}</option>)}</select>}
         <button className={edit ? 'primary' : ''} onClick={() => setEdit(!edit)}>{t(lang, edit ? 'done' : 'customize')}</button>
       </div>
+      {edit && <p><small>{t(lang, 'layoutHint')}</small></p>}
       {snap?.box && snap.box.lapsLeft <= 5 && <div className={'boxcall' + (snap.box.lapsLeft ? '' : ' now')}>{boxText(lang, snap.box)}</div>}
-      <div className={'tiles' + (edit ? ' edit' : '')}>
-        {layout.map((tile, i) => (
-          <section key={tile.id} className="card" style={{ gridColumn: `span ${tile.w}` }} draggable={edit}
-            onDragStart={() => setDrag(tile.id)} onDragOver={(e) => e.preventDefault()} onDrop={() => drag && move(drag, i)}>
-            <h2>{t(lang, TITLES[tile.id])}
+      <div ref={grid} className={'tiles' + (edit ? ' edit' : '')}>
+        {layout.map((tile) => (
+          <section key={tile.id} className="card" style={{ '--x': tile.x + 1, '--y': tile.y + 1, '--w': tile.w, '--h': tile.h } as CSSProperties}>
+            <h2 onPointerDown={(e) => down(e, tile, false)} onPointerMove={move} onPointerUp={up}>{t(lang, TITLES[tile.id])}
               <button className={'pop' + (overlays[WINDOW[tile.id] ?? tile.id]?.on ? ' primary' : '')} title={t(lang, 'popout')} onClick={() => call('popout', WINDOW[tile.id] ?? tile.id).then(refresh)}>⧉</button>{edit && <span className="tools">
-              <button title="←" onClick={() => move(tile.id, i - 1)}>←</button><button title="→" onClick={() => move(tile.id, i + 1)}>→</button>
-              <button title={t(lang, 'width')} onClick={() => store(layout.map((x) => (x.id === tile.id ? { ...x, w: WIDTHS[(WIDTHS.indexOf(x.w) + 1) % WIDTHS.length] } : x)))}>↔</button>
               <button title={t(lang, 'delete')} onClick={() => store(layout.filter((x) => x.id !== tile.id))}>✕</button></span>}</h2>
-            {content(tile.id)}
+            <div className="body">{content(tile.id)}</div>
+            {edit && <i className="grip" onPointerDown={(e) => down(e, tile, true)} onPointerMove={move} onPointerUp={up} />}
           </section>
         ))}
       </div>

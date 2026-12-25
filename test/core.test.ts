@@ -1,4 +1,5 @@
 import { FrameHold } from '../src/core/sources/hold';
+import { arrange, clamp, flow } from '../src/core/layout.ts';
 import { findParts, grow } from '../src/core/livery/parts.ts';
 import { decode } from '../src/core/shm/parser';
 import { gapSeconds } from '../src/core/engine/insights';
@@ -285,4 +286,12 @@ test('Lackierung: Teile werden als zusammenhängende Flächen erkannt und wachse
   assert.deepEqual([map.parts[0].w, map.parts[0].h, map.parts[0].size], [2, 2, 4]);
   assert.equal(grow(map, 1)[2], 1);
   assert.equal(findParts(inside, 5, 4, 4).parts.length, 1);
+});
+
+test('Dashboard-Layout: Zeilen füllen und Überlappungen nach unten schieben', () => {
+  const boxes = flow([{ id: 'a', w: 8, h: 4 }, { id: 'b', w: 4, h: 6 }, { id: 'c', w: 6, h: 3 }]);
+  assert.deepEqual(boxes.map((b) => [b.x, b.y, b.h]), [[0, 0, 6], [8, 0, 6], [0, 6, 3]]);
+  const moved = arrange(boxes.map((b) => (b.id === 'c' ? { ...b, y: 0 } : b)), 'c');
+  assert.deepEqual(moved.map((b) => [b.id, b.y]), [['a', 3], ['b', 0], ['c', 0]]);
+  assert.equal(clamp({ id: 'x', x: 11, y: -2, w: 5, h: 1 }).x, 7);
 });
