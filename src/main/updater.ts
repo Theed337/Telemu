@@ -7,7 +7,10 @@ export class Updater {
   private readonly busy: () => boolean;
   constructor(busy: () => boolean) { this.busy = busy; }
 
+  private started = 0;
+
   start(log: (e: unknown) => void) {
+    this.started = Date.now();
     if (!app.isPackaged) return;
     autoUpdater.autoDownload = true;
     autoUpdater.autoInstallOnAppQuit = true;
@@ -17,11 +20,13 @@ export class Updater {
     autoUpdater.on('download-progress', (p) => { this.state.percent = Math.round(p.percent); });
     autoUpdater.on('update-downloaded', (i) => {
       this.state = { status: 'ready', version: i.version, percent: 100 };
-      // Sofort installieren und neu starten, außer man sitzt gerade im Auto: dann beim Beenden
-      setTimeout(() => { if (!this.busy()) this.install(); }, 4000);
+      // Direkt nach dem Start ohne Session sofort installieren, später nur auf Knopfdruck (bzw. beim Beenden)
+      setTimeout(() => { if (!this.busy() && Date.now() - this.started < 90_000) this.install(); }, 4000);
     });
     autoUpdater.on('error', (e) => { this.state.status = 'error'; log(e); });
     this.check();
+    // Auch während das Programm läuft nachsehen
+    setInterval(() => { if (this.state.status !== 'downloading' && this.state.status !== 'ready') this.check(); }, 10 * 60_000);
   }
   check() { if (app.isPackaged) void autoUpdater.checkForUpdates().catch(() => { this.state.status = 'error'; }); }
   install() { if (this.state.status === 'ready') autoUpdater.quitAndInstall(true, true); }

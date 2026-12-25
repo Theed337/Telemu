@@ -65,6 +65,12 @@ function App() {
         {['downloading', 'ready'].includes(state.update.status) && <small>{t(lang, 'up_' + state.update.status, [state.update.version, state.update.percent])}</small>}
       </nav>
       <main>
+        {['downloading', 'ready'].includes(state.update.status) && (
+          <div className="banner update">
+            <b>{t(lang, 'up_' + state.update.status, [state.update.version, state.update.percent])}</b>
+            {state.update.status === 'ready' && <button className="primary" onClick={() => call('installUpdate')}>{t(lang, 'installNow')}</button>}
+          </div>
+        )}
         {state.settings.demo && <div className="banner">{t(lang, 'demoBanner')}</div>}
         {link && link.state !== 'ok' && link.state !== 'noSession' && (
           <div className="banner help">

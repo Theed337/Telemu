@@ -17,6 +17,7 @@ const d: Record<string, [string, string]> = {
   w_status: ['Session-Status', 'Session status'], w_timing: ['Zeitnahme', 'Timing'], w_laps: ['Rundenzeiten', 'Lap times'], w_controls: ['Fahrhilfen', 'Driver aids'],
   airTrack: ['Luft · Strecke', 'Air · track'], rainWet: ['Regen · Nässe', 'Rain · wetness'], avgLap: ['Ø Stint', 'Stint average'], estLap: ['Voraussichtlich', 'Predicted'], lapsInStint: ['Runden im Stint', 'Laps in stint'],
   optimal: ['Optimum', 'optimal'], surface: ['Oberfläche', 'surface'], motorMap: ['Motormapping', 'Engine map'], time: ['Zeit', 'Time'], invalid: ['ungültig', 'invalid'],
+  stale: ['Keine Live-Daten – letzte Werte', 'No live data – showing last values'],
   o_bg: ['Hintergrund', 'Background'], o_fade: ['Deckkraft', 'Opacity'], o_lock: ['🔒 Fixieren', '🔒 Lock'],
   l_notFound: ['LMU stellt noch keine Daten bereit.', 'LMU is not providing data yet.'],
   l_step1: ['In LMU: Einstellungen → Gameplay → „Enable Plugins“ auf ON stellen.', 'In LMU: Settings → Gameplay → set “Enable Plugins” to ON.'],

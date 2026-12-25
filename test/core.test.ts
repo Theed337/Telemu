@@ -1,3 +1,4 @@
+import { FrameHold } from '../src/core/sources/hold';
 import { decode } from '../src/core/shm/parser';
 import { gapSeconds } from '../src/core/engine/insights';
 import { parseTrackLine } from '../src/core/sources/lmuRest';
@@ -263,4 +264,15 @@ test('Abstand: im Rennen über die Strecke, sonst über die Bestzeit', () => {
 test('Namen: UTF-8 und Latin-1', () => {
   assert.equal(decode(Buffer.from('José María López', 'utf8')), 'José María López');
   assert.equal(decode(Buffer.from('François', 'latin1')), 'François');
+});
+
+test('Kurze Aussetzer werden überbrückt, längere nicht', () => {
+  const good = { source: 'live', session: {}, player: {}, cars: [] } as never;
+  const empty = { source: 'live', session: null, player: null, cars: [] } as never;
+  const h = new FrameHold(2000);
+  assert.equal(h.pass(empty, 0), empty);
+  h.pass(good, 1000);
+  assert.equal(h.pass(empty, 2500), good);
+  assert.equal(h.pass(null, 2900), good);
+  assert.equal(h.pass(empty, 3100), empty);
 });

@@ -1,6 +1,7 @@
 /** Nur lesender Zugriff auf das eingebaute Shared Memory von LMU (Windows).
  *  Legt nie selbst einen Speicherbereich an und schreibt nie ins Spiel. */
 import { BUFFER_SIZE, gameInfo, parseFrame } from '../core/shm/parser';
+import { FrameHold } from '../core/sources/hold';
 import type { Frame, LinkInfo, TelemetrySource } from '../core/types';
 
 export class SharedMemorySource implements TelemetrySource {
@@ -51,7 +52,10 @@ export class SharedMemorySource implements TelemetrySource {
     return true;
   }
 
-  read(): Frame | null {
+  private readonly hold = new FrameHold();
+  read(): Frame | null { return this.hold.pass(this.readRaw()); }
+
+  private readRaw(): Frame | null {
     if (!this.connect()) return null;
     let f = this.copyFrame();
     const sig = f?.session ? `${f.session.currentET}|${f.player?.elapsed}` : '';

@@ -1,5 +1,5 @@
 /** Baukasten-Dashboard: Kacheln hinzufügen, entfernen, ziehen und in der Breite ändern. */
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { t, fmt, fmtTime, fmtClock } from '../i18n';
 import { call, type PageProps } from '../bridge';
 import { widgets } from '../widgets';
@@ -37,41 +37,47 @@ export function Dashboard({ state, snap, lang, refresh }: PageProps) {
     const next = layout.filter((x) => x.id !== id), tile = layout.find((x) => x.id === id);
     if (tile && to >= 0 && to < layout.length) { next.splice(to, 0, tile); store(next); }
   };
-  const s = snap?.frame.session, p = snap?.frame.player, plan = snap?.plan;
+  // Ohne Live-Daten bleiben die letzten Werte stehen: leere Kacheln würden die Seite zusammenschieben
+  // und die Ansicht nach oben springen lassen
+  const last = useRef<typeof snap>(null);
+  const live = !!(snap?.frame.session && snap.frame.player && snap.plan);
+  if (live) last.current = snap;
+  const data = live ? snap : last.current;
+  const s = data?.frame.session, p = data?.frame.player, plan = data?.plan;
 
   const overlays = state.settings.overlays;
   const content = (id: string): ReactNode => {
-    if (!snap || !s || !p || !plan) return <p>{t(lang, 'noData')}</p>;
-    if (HTML[id]) return <div className={'w w-' + id} dangerouslySetInnerHTML={{ __html: widgets[HTML[id]](snap, lang) }} />;
+    if (!data || !s || !p || !plan) return <p>{t(lang, 'noData')}</p>;
+    if (HTML[id]) return <div className={'w w-' + id} dangerouslySetInnerHTML={{ __html: widgets[HTML[id]](data, lang) }} />;
     switch (id) {
       case 'session': return <div className="grid">
         <Stat k={t(lang, 'track')} v={s.track} /><Stat k={t(lang, 'vehicle')} v={p.vehicle} />
         <Stat k={t(lang, 'class')} v={p.className} /><Stat k={t(lang, 'remaining')} v={fmtClock(s.remaining)} />
         <Stat k={t(lang, 'position')} v={`P${p.place}`} /><Stat k={t(lang, 'classPos')} v={`P${p.classPlace}`} />
-        <Stat k={t(lang, 'lap')} v={p.lap} /><Stat k={t(lang, 'stint')} v={snap.stint} /></div>;
+        <Stat k={t(lang, 'lap')} v={p.lap} /><Stat k={t(lang, 'stint')} v={data.stint} /></div>;
       case 'lap': return <div className="grid">
         <Stat k={t(lang, 'lastLap')} v={fmtTime(p.lastLap)} /><Stat k={t(lang, 'bestLap')} v={fmtTime(p.bestLap)} />
-        <Stat k={t(lang, 'pb')} v={fmtTime(snap.personalBest)} />
-        <Stat k={t(lang, 'delta')} v={snap.delta === null ? '–' : (snap.delta > 0 ? '+' : '') + snap.delta.toFixed(2)} cls={snap.delta === null ? '' : snap.delta > 0 ? 'bad' : 'good'} /></div>;
+        <Stat k={t(lang, 'pb')} v={fmtTime(data.personalBest)} />
+        <Stat k={t(lang, 'delta')} v={data.delta === null ? '–' : (data.delta > 0 ? '+' : '') + data.delta.toFixed(2)} cls={data.delta === null ? '' : data.delta > 0 ? 'bad' : 'good'} /></div>;
       case 'fuel': return <div className="grid">
         <Stat k={t(lang, 'fuel')} v={fmt(p.fuel) + ' l'} /><Stat k={t(lang, 've')} v={p.virtualEnergy === null ? '–' : fmt(p.virtualEnergy * 100) + ' %'} />
         <Stat k={t(lang, 'perLap')} v={fmt(plan.fuel.avg5, 2) + ' l'} /><Stat k={t(lang, 'range')} v={fmt(Math.min(plan.lapsOnFuel ?? Infinity, plan.lapsOnVe ?? Infinity))} />
         <Stat k={t(lang, 'toFinish')} v={fmt(plan.fuelToFinish) + ' l'} /><Stat k={t(lang, 'toAdd')} v={fmt(plan.fuelToAdd) + ' l'} />
         <Stat k={t(lang, 'stops')} v={plan.stopsNeeded ?? '–'} /><Stat k={t(lang, 'pitBy')} v={plan.pitByLap ?? '–'} /></div>;
-      case 'tyres': return <TyreAdviceView report={snap.tyres} lang={lang} />;
+      case 'tyres': return <TyreAdviceView report={data.tyres} lang={lang} />;
       case 'weather': return <>
-        {snap.lmu?.weather.length ? <Table head={[t(lang, 'sessionPart'), t(lang, 'temp'), t(lang, 'rainChance')]}
-          rows={snap.lmu.weather.map((w) => [`${w.at * 100} %`, `${fmt(w.tempC, 0)} °C`, `${fmt(w.rain * 100, 0)} %`])} /> : <p>{t(lang, 'noLmu')}</p>}
-        {snap.lmu?.pitSeconds != null && <Stat k={t(lang, 'pitEstimate')} v={`${fmt(snap.lmu.pitSeconds)} s`} />}</>;
-      case 'engineer': return snap.advice.length ? snap.advice.map((a) => <div key={a.id} className={'msg ' + a.level}>{t(lang, 'a_' + a.id, a.values)}</div>) : <p>{t(lang, 'noAdvice')}</p>;
-      case 'saving': return snap.saving.length ? <>{snap.saving.map((x) => (
+        {data.lmu?.weather.length ? <Table head={[t(lang, 'sessionPart'), t(lang, 'temp'), t(lang, 'rainChance')]}
+          rows={data.lmu.weather.map((w) => [`${w.at * 100} %`, `${fmt(w.tempC, 0)} °C`, `${fmt(w.rain * 100, 0)} %`])} /> : <p>{t(lang, 'noLmu')}</p>}
+        {data.lmu?.pitSeconds != null && <Stat k={t(lang, 'pitEstimate')} v={`${fmt(data.lmu.pitSeconds)} s`} />}</>;
+      case 'engineer': return data.advice.length ? data.advice.map((a) => <div key={a.id} className={'msg ' + a.level}>{t(lang, 'a_' + a.id, a.values)}</div>) : <p>{t(lang, 'noAdvice')}</p>;
+      case 'saving': return data.saving.length ? <>{data.saving.map((x) => (
         <div key={x.kind} className={'msg ' + (x.realistic ? '' : 'warn')}>{t(lang, x.kind === 'fuel' ? 'saveFuel' : 'saveVe', x.kind === 'fuel' ? [x.save.toFixed(2), x.target.toFixed(2), x.percent.toFixed(0)] : [(x.save * 100).toFixed(2), (x.target * 100).toFixed(2), x.percent.toFixed(0)])}{!x.realistic && ' ' + t(lang, 'unrealistic')}</div>))}</>
         : <p>{t(lang, 'noSaving')}</p>;
-      case 'trend': return snap.trend.length ? <Table head={[t(lang, 'lap'), t(lang, 'classPos'), t(lang, 'gapAhead'), t(lang, 'gapBehind')]}
-        rows={snap.trend.slice(-8).reverse().map((x) => [x.lap, `P${x.classPlace}`, x.ahead === null ? '–' : fmt(x.ahead) + ' s', x.behind === null ? '–' : fmt(x.behind) + ' s'])} />
+      case 'trend': return data.trend.length ? <Table head={[t(lang, 'lap'), t(lang, 'classPos'), t(lang, 'gapAhead'), t(lang, 'gapBehind')]}
+        rows={data.trend.slice(-8).reverse().map((x) => [x.lap, `P${x.classPlace}`, x.ahead === null ? '–' : fmt(x.ahead) + ' s', x.behind === null ? '–' : fmt(x.behind) + ' s'])} />
         : <p>{t(lang, 'afterFirstLap')}</p>;
       default: return <Table head={['P', '', t(lang, 'vehicle'), t(lang, 'class'), t(lang, 'laps'), t(lang, 'lastLap'), t(lang, 'bestLap'), '']}
-        rows={[...snap.frame.cars].sort((a, b) => a.place - b.place).map((c) => [c.place, c.isPlayer ? <b>{c.driver}</b> : c.driver, c.vehicle, `${c.className} P${c.classPlace}`, c.laps, fmtTime(c.lastLap), fmtTime(c.bestLap), c.inPits ? 'PIT' : ''])} />;
+        rows={[...data.frame.cars].sort((a, b) => a.place - b.place).map((c) => [c.place, c.isPlayer ? <b>{c.driver}</b> : c.driver, c.vehicle, `${c.className} P${c.classPlace}`, c.laps, fmtTime(c.lastLap), fmtTime(c.bestLap), c.inPits ? 'PIT' : ''])} />;
     }
   };
   const free = Object.keys(TITLES).filter((id) => !layout.some((x) => x.id === id));
@@ -79,7 +85,7 @@ export function Dashboard({ state, snap, lang, refresh }: PageProps) {
     <>
       <div className="toolbar">
         {Object.keys(PRESETS).map((k) => <button key={k} onClick={() => store(PRESETS[k])}>{t(lang, 'preset_' + k)}</button>)}
-        <span />
+        <span>{!live && data && <small>{t(lang, 'stale')}</small>}</span>
         {Object.values(overlays).some((o) => o.on) && <button className={state.edit ? 'primary' : ''} onClick={() => call('setEdit', !state.edit).then(refresh)}>{t(lang, 'editMode')}</button>}
         {edit && <select value="" onChange={(e) => e.target.value && store([...layout, { id: e.target.value, w: 4 }])}>
           <option value="">{t(lang, 'addTile')}</option>{free.map((id) => <option key={id} value={id}>{t(lang, TITLES[id])}</option>)}</select>}
