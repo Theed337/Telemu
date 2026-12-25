@@ -17,12 +17,13 @@ import { SharedMemorySource } from './shmSource';
 import { OverlayServer } from './overlayServer';
 import { Updater } from './updater';
 
-const WIDGETS = ['dash', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'map', 'spotter', 'tower', 'battle', 'ticker', 'custom', 'session', 'lap', 'pressure', 'weather', 'saving', 'trend', 'duel', 'status', 'timing', 'laps', 'controls', 'chart_tyres', 'chart_pressure', 'chart_brakes', 'chart_env', 'chart_fuel'] as const;
+import { DASH_PRESETS, type DashDesign } from '../core/dash';
+const WIDGETS = ['dash', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'map', 'spotter', 'tower', 'battle', 'ticker', 'custom', 'session', 'lap', 'pressure', 'weather', 'saving', 'trend', 'duel', 'status', 'timing', 'laps', 'controls', 'chart_tyres', 'chart_pressure', 'chart_brakes', 'chart_env', 'chart_fuel', 'wheel'] as const;
 interface Settings {
-  lang: 'de' | 'en'; demo: boolean; port: number; lan: boolean; reserveLaps: number; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number;
+  lang: 'de' | 'en'; demo: boolean; port: number; lan: boolean; reserveLaps: number; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; wheelDash: DashDesign;
   overlays: Record<string, { on: boolean; bounds?: Electron.Rectangle; scale?: number; opacity?: number; bg?: number; locked?: boolean }>;
 }
-const defaults: Settings = { lang: 'de', demo: false, port: 8642, lan: false, reserveLaps: 1, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, overlays: {} };
+const defaults: Settings = { lang: 'de', demo: false, port: 8642, lan: false, reserveLaps: 1, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, wheelDash: DASH_PRESETS.gt, overlays: {} };
 
 let settings: Settings;
 let win: BrowserWindow | null = null;
@@ -111,7 +112,7 @@ function findTelemetryDir(): string {
 }
 
 function overlayUrl(w: string) { return `http://127.0.0.1:${settings.port}/overlay?w=${w}&lang=${settings.lang}`; }
-const BASE: Record<string, [number, number]> = { standings: [480, 320], tower: [380, 520], relative: [380, 260], duel: [520, 150], ticker: [640, 80], battle: [520, 130], spotter: [420, 110], map: [390, 360], status: [900, 110], timing: [360, 330], laps: [520, 340], chart_tyres: [440, 240], chart_pressure: [440, 240], chart_brakes: [440, 240], chart_env: [440, 240], chart_fuel: [400, 260], tyres: [360, 320] };
+const BASE: Record<string, [number, number]> = { standings: [480, 320], tower: [380, 520], relative: [380, 260], duel: [520, 150], ticker: [640, 80], battle: [520, 130], spotter: [420, 110], map: [390, 360], status: [900, 110], timing: [360, 330], laps: [520, 340], chart_tyres: [440, 240], chart_pressure: [440, 240], chart_brakes: [440, 240], chart_env: [440, 240], chart_fuel: [400, 260], wheel: [800, 480], tyres: [360, 320] };
 const clamp = (v: number | undefined, min: number, max: number, fallback: number) => Math.min(max, Math.max(min, v ?? fallback));
 function syncOverlays() {
   for (const id of WIDGETS) {
@@ -267,6 +268,16 @@ const api: Record<string, (...a: any[]) => unknown> = {
   },
   setEdit: (v: boolean) => setEdit(v),
   /** Kachel als Fenster über dem Spiel öffnen bzw. schließen. */
+  displays: () => screen.getAllDisplays().map((d, i) => `${i + 1}: ${d.bounds.width} × ${d.bounds.height}${d.id === screen.getPrimaryDisplay().id ? ' *' : ''}`),
+  /** Lenkrad-Dash formatfüllend auf den gewählten Bildschirm legen. */
+  wheelTo(index: number) {
+    const display = screen.getAllDisplays()[index];
+    if (!display) return;
+    settings.overlays = { ...settings.overlays, wheel: { ...settings.overlays.wheel, on: true, locked: true, scale: 1, bg: 1, opacity: 1, bounds: display.bounds } };
+    save();
+    overlays.get('wheel')?.setBounds(display.bounds);
+    syncOverlays();
+  },
   popout(id: string) {
     if (!(WIDGETS as readonly string[]).includes(id)) throw new Error('forbidden');
     const cfg = settings.overlays[id];
@@ -361,7 +372,7 @@ async function start() {
       snapshot.gameRunning = gameRunning;
       const track = snapshot.frame.source === 'live' ? snapshot.frame.session?.track : undefined;
       snapshot.trackLine = track ? trackLines[track] ?? null : null;
-      if (++n % 2 === 0) server.broadcast({ ...snapshot, lang: settings.lang, custom: { fields: settings.customFields, columns: settings.customColumns } });
+      if (++n % 2 === 0) server.broadcast({ ...snapshot, lang: settings.lang, custom: { fields: settings.customFields, columns: settings.customColumns }, wheel: settings.wheelDash });
       if (n % 4 === 0) win?.webContents.send('snapshot', snapshot);
     } catch (e) { log(e); }
   }, 33);

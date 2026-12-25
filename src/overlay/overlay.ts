@@ -6,6 +6,7 @@ import { widgets, esc } from '../ui/widgets';
 const q = new URLSearchParams(location.search);
 const id = q.get('w') ?? 'dash';
 const root = document.getElementById('root')!;
+document.body.classList.add('w-' + id);
 root.style.zoom = String(Math.min(2, Math.max(0.5, Number(q.get('scale')) || 1)));
 const bg = Number(q.get('bg') ?? 0.78);
 document.body.style.setProperty('--bg', String(Math.min(1, Math.max(0, Number.isFinite(bg) ? bg : 0.78))));

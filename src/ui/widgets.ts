@@ -4,6 +4,7 @@ import type { Car } from '../core/types';
 import { t, fmt, fmtTime, fmtClock, type Lang } from './i18n';
 import { boxText, changeText } from './tyreText';
 import { lineChart, WHEEL_COLORS } from './chart';
+import { DASH_PRESETS, fitDesign, type DashDesign } from '../core/dash';
 import { gapSeconds } from '../core/engine/insights';
 import { MIN_SECONDS } from '../core/engine/tyres';
 
@@ -42,6 +43,24 @@ const WHEELS = { de: ['VL', 'VR', 'HL', 'HR'], en: ['FL', 'FR', 'RL', 'RR'] };
 const wheelChart = (s: Snapshot, l: Lang, key: 'core' | 'kPa' | 'brake', unit: string) =>
   lineChart(WHEELS[l].map((name, i) => ({ name, color: WHEEL_COLORS[i], values: s.history.map((h) => h[key][i]) })), unit)
   || `<div class="msg">${esc(t(l, 'collecting'))}</div>`;
+
+/** Ein Feld des Lenkrad-Dashs; ohne Live-Daten erscheinen Striche. */
+function dashContent(field: string, s: Snapshot | null, l: Lang): string {
+  const p = s?.frame.player, live = !!(s && p && s.plan);
+  if (field === 'leds') {
+    const r = p?.maxRpm ? p.rpm / p.maxRpm : 0;
+    return `<div class="leds">${Array.from({ length: 14 }, (_, i) => `<i class="${r > 0.69 + i * 0.02 ? (i < 7 ? 'g' : i < 11 ? 'y' : 'r') : ''}"></i>`).join('')}</div>`;
+  }
+  if (field === 'tyres') return `<div class="tg">${[0, 1, 2, 3].map((i) => `<b>${live ? fmt(p!.wheels[i].coreC ?? p!.wheels[i].tempC, 0) : '–'}°<small>${live ? fmt(p!.wheels[i].pressureKPa, 0) : '–'} kPa</small></b>`).join('')}</div>`;
+  const def = FIELDS[field];
+  if (!def) return '';
+  const value = live ? def.value(s!) : field === 'gear' ? 'N' : '–';
+  return `${field === 'gear' ? '' : `<small>${esc(t(l, def.label))}</small>`}<b>${esc(value)}</b>`;
+}
+export function dashHtml(design: DashDesign, s: Snapshot | null, l: Lang): string {
+  const d = fitDesign(design);
+  return `<div class="wdash" style="background:${d.bg}">${d.items.map((i) => `<div class="f f-${esc(i.field)}" style="grid-column:${i.x + 1}/span ${i.w};grid-row:${i.y + 1}/span ${i.h};color:${i.color}">${dashContent(i.field, s, l)}</div>`).join('')}</div>`;
+}
 
 export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
   dash: (s, l) => {
@@ -121,6 +140,7 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     const x = s.frame.session!, left = x.remaining;
     return `<div class="ticker"><b>${esc(x.track)}</b><span>${esc(t(l, 'remaining'))} ${left === null ? '–' : fmtClock(left)}</span><span>${fmt(x.ambientC, 0)} °C / ${fmt(x.trackC, 0)} °C</span><span>${esc(t(l, 'rainNow'))} ${fmt(x.rain * 100, 0)} %</span></div>`;
   },
+  wheel: (s, l) => dashHtml((s as Snapshot & { wheel?: DashDesign }).wheel ?? DASH_PRESETS.gt, s, l),
   custom: (s, l) => {
     const cfg = (s as Snapshot & { custom?: { fields: string[]; columns: number } }).custom;
     if (!cfg) return '';

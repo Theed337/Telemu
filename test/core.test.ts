@@ -1,4 +1,5 @@
 import { FrameHold } from '../src/core/sources/hold';
+import { DASH_PRESETS, fitDesign } from '../src/core/dash.ts';
 import { arrange, clamp, flow } from '../src/core/layout.ts';
 import { findParts, grow } from '../src/core/livery/parts.ts';
 import { decode } from '../src/core/shm/parser';
@@ -294,4 +295,10 @@ test('Dashboard-Layout: Zeilen füllen und Überlappungen nach unten schieben', 
   const moved = arrange(boxes.map((b) => (b.id === 'c' ? { ...b, y: 0 } : b)), 'c');
   assert.deepEqual(moved.map((b) => [b.id, b.y]), [['a', 3], ['b', 0], ['c', 0]]);
   assert.equal(clamp({ id: 'x', x: 11, y: -2, w: 5, h: 1 }).x, 7);
+});
+
+test('Lenkrad-Dash: ungültige Werte werden auf das Raster begrenzt, Vorlagen sind gültig', () => {
+  const d = fitDesign({ bg: 'red;x', items: [{ id: 1, field: 'gear', x: 20, y: -1, w: 30, h: 2, color: '"><img>' }] });
+  assert.deepEqual([d.bg, d.items[0].x, d.items[0].y, d.items[0].w, d.items[0].color], ['#000000', 0, 0, 12, '#ffffff']);
+  for (const p of Object.values(DASH_PRESETS)) assert.deepEqual(fitDesign(p), p);
 });
