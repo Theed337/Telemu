@@ -23,7 +23,7 @@ export async function importRecording(file: string): Promise<Recording> {
       tables.has(name) ? (await rows(`SELECT ts, value AS v FROM ${q(name)} ORDER BY ts`)).map((r) => ({ ts: Number(r.ts), v: Number(r.v) })) : [];
 
     const dist = await channel('Lap Dist');
-    if (!dist || dist.v.length < 2) throw new Error("Kanal 'Lap Dist' fehlt, Runden nicht erkennbar");
+    if (!dist || dist.v.length < 2) throw new Error('err_lapDist');
     const [speed, thr, brk, steer, rpm, lat, lon, fuel, ve] = await Promise.all(
       ['Ground Speed', 'Throttle Pos', 'Brake Pos', 'Steering Pos', 'Engine RPM', 'GPS Latitude', 'GPS Longitude', 'Fuel Level', 'Virtual Energy'].map(channel));
     const gear = await events('Gear'), lapEv = await events('Lap'), timeEv = await events('Lap Time');
@@ -61,7 +61,7 @@ export async function importRecording(file: string): Promise<Recording> {
       const used = (c: typeof fuel) => { const u = value(c, t0) - value(c, t1); return c && u > 0 ? u : null; };
       const veUsed = used(ve);
       laps.push({
-        lap: b + 1, time: official?.v ?? t1 - t0, s1: null, s2: null, s3: null, valid: true, pit: false, stint: 1,
+        lap: b + 1, time: official?.v ?? t1 - t0, s1: null, s2: null, s3: null, valid: !!official, pit: false, stint: 1,
         fuelUsed: used(fuel), veUsed: veUsed !== null && veUsed > 1 ? veUsed / 100 : veUsed, treadLeft: null, samples,
       });
     }

@@ -17,7 +17,7 @@ export function encodeTga({ width, height, data }: Image32): Uint8Array {
 
 export function decodeTga(b: Uint8Array): Image32 {
   const type = b[2], width = b[12] | (b[13] << 8), height = b[14] | (b[15] << 8), bytes = b[16] / 8;
-  if ((type !== 2 && type !== 10) || (bytes !== 3 && bytes !== 4) || b[1] !== 0 || !width || !height || width * height > 8192 * 8192) throw new Error('Dieses TGA-Format wird nicht unterstützt');
+  if ((type !== 2 && type !== 10) || (bytes !== 3 && bytes !== 4) || b[1] !== 0 || !width || !height || width * height > 8192 * 8192) throw new Error('err_tga');
   const topDown = (b[17] & 0x20) !== 0;
   const data = new Uint8ClampedArray(width * height * 4);
   let o = 18 + b[0], n = 0;
@@ -27,7 +27,7 @@ export function decodeTga(b: Uint8Array): Image32 {
     n++;
   };
   while (n < width * height) {
-    if (o >= b.length) throw new Error('TGA-Datei ist unvollständig');
+    if (o >= b.length) throw new Error('err_tgaShort');
     if (type === 2) { put(o); o += bytes; continue; }
     const head = b[o++], count = Math.min((head & 127) + 1, width * height - n);
     if (head & 128) { for (let k = 0; k < count; k++) put(o); o += bytes; }

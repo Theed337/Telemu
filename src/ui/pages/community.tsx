@@ -50,7 +50,7 @@ export function CommunityPage({ state, lang, refresh }: PageProps) {
     </div>
   );
   const d = view.data;
-  if (!d) return <div className="cards"><Card title={t(lang, 'community')} wide><p>{view.host}</p>{problem}<button onClick={() => run(call<View>('communitySync'))}>{t(lang, 'retry')}</button></Card></div>;
+  if (!d) return <div className="cards"><Card title={t(lang, 'community')} wide><p>{view.host}</p>{problem}<button onClick={() => run(call<View>('communitySync'))}>{t(lang, 'retry')}</button>{' '}<button className="danger" onClick={() => run(call<View>('communityForget'))}>{t(lang, 'cForget')}</button></Card></div>;
 
   const doing = (p: Person) => !p.online ? t(lang, 'offline') : p.status?.state === 'session' ? `${t(lang, 'inSession')} · ${p.status.track} · ${p.status.type}` : t(lang, p.status?.state === 'game' ? 'inGame' : 'online');
   return (

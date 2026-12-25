@@ -57,7 +57,11 @@ export class Hub extends DurableObject {
     const name = text(body.name, 30);
     if (name.length < 2) throw new Fail('name');
     // Schutz vor Missbrauch, falls die Adresse bekannt wird
-    if (this.count('SELECT COUNT(*) n FROM users') >= 200) throw new Fail('full');
+    const users = this.count('SELECT COUNT(*) n FROM users');
+    if (users >= 200) throw new Fail('full');
+    // Nur der Erste (der Betreiber) kommt ohne Einladung hinein
+    const invite = text(body.invite, 16).toUpperCase();
+    if (users && !this.one('SELECT 1 FROM users WHERE code = ?', invite) && !this.one('SELECT 1 FROM groups_ WHERE code = ?', invite)) throw new Fail('invite', 403);
     const id = random().slice(0, 16), secret = random();
     this.run("INSERT INTO users VALUES (?, ?, ?, ?, '', '', '', '', ?)", id, await hash(secret), code('F'), name, Date.now());
     return { id, secret };

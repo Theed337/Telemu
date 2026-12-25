@@ -8,7 +8,7 @@ import { TyreAdviceView, boxText } from './tyres';
 import { Card, Stat, Table } from './common';
 
 // Standardhöhen in Rasterzeilen (30 px)
-const HEIGHTS: Record<string, number> = { status: 5, spotter: 5, timing: 12, map: 12, live_tyres: 13, dash: 12, fuel: 12, lap: 6, inputs: 6, weather: 7, saving: 5, duel: 7, tyres: 11, relative: 9, trend: 8, chart_tyres: 8, chart_pressure: 8, chart_brakes: 8, chart_env: 8, chart_fuel: 8, standings: 12 };
+const HEIGHTS: Record<string, number> = { status: 6, spotter: 5, timing: 12, map: 12, live_tyres: 13, dash: 12, fuel: 12, lap: 6, inputs: 6, weather: 7, saving: 5, duel: 7, tyres: 11, relative: 9, trend: 8, chart_tyres: 8, chart_pressure: 8, chart_brakes: 8, chart_env: 8, chart_fuel: 8, standings: 12 };
 const sized = (id: string, w: number) => ({ id, w, h: HEIGHTS[id] ?? 10 });
 const tiles = (s: string): Box[] => flow(s.split(' ').map((x) => { const [id, w] = x.split(':'); return sized(id, Number(w)); }));
 const PRESETS: Record<string, Box[]> = {
@@ -112,7 +112,7 @@ export function Dashboard({ state, snap, lang, refresh }: PageProps) {
       {snap?.box && snap.box.lapsLeft <= 5 && <div className={'boxcall' + (snap.box.lapsLeft ? '' : ' now')}>{boxText(lang, snap.box)}</div>}
       <div ref={grid} className={'tiles' + (edit ? ' edit' : '')}>
         {layout.map((tile) => (
-          <section key={tile.id} className="card" style={{ '--x': tile.x + 1, '--y': tile.y + 1, '--w': tile.w, '--h': tile.h } as CSSProperties}>
+          <section key={tile.id} className={`card t-${tile.id}`} style={{ '--x': tile.x + 1, '--y': tile.y + 1, '--w': tile.w, '--h': tile.h } as CSSProperties}>
             <h2 onPointerDown={(e) => down(e, tile, false)} onPointerMove={move} onPointerUp={up}>{t(lang, TITLES[tile.id])}
               <button className={'pop' + (overlays[WINDOW[tile.id] ?? tile.id]?.on ? ' primary' : '')} title={t(lang, 'popout')} onClick={() => call('popout', WINDOW[tile.id] ?? tile.id).then(refresh)}>⧉</button>{edit && <span className="tools">
               <button title={t(lang, 'delete')} onClick={() => store(layout.filter((x) => x.id !== tile.id))}>✕</button></span>}</h2>

@@ -133,14 +133,14 @@ function syncOverlays() {
   for (const id of WIDGETS) {
     const cfg = settings.overlays[id];
     let o = overlays.get(id);
-    if (!cfg?.on) { o?.destroy(); overlays.delete(id); shown.delete(id); continue; }
+    if (!cfg?.on) { overlays.delete(id); shown.delete(id); o?.destroy(); continue; }
     const scale = clamp(cfg.scale, 0.5, 2, 1), opacity = clamp(cfg.opacity, 0.3, 1, 1), bg = clamp(cfg.bg, 0, 1, 0.78);
     const interactive = edit || cfg.locked === false;
     const url = `${overlayUrl(id)}&scale=${scale}&bg=${bg}${interactive ? '&edit=1' : ''}`;
     const [w, h] = BASE[id] ?? [360, 260];
     let before = shown.get(id);
     // Fensterart ändert sich (anklickbar <-> durchklickbar): neu aufbauen
-    if (o && before && before.interactive !== interactive) { o.destroy(); overlays.delete(id); o = undefined; before = undefined; }
+    if (o && before && before.interactive !== interactive) { overlays.delete(id); o.destroy(); o = undefined; before = undefined; }
     if (!o) {
       const i = WIDGETS.indexOf(id);
       const fallback = { x: 40 + (i % 3) * 380, y: 40 + Math.floor(i / 7) * 280, width: Math.round(w * scale), height: Math.round(h * scale) };
@@ -155,6 +155,12 @@ function syncOverlays() {
       const remember = () => { if (settings.overlays[id]) { settings.overlays[id].bounds = self.getBounds(); save(); } };
       o.on('moved', remember);
       o.on('resized', remember);
+      // Alt+F4: Fenster vergessen, sonst greift die Wiedervorlage auf ein zerstörtes Objekt zu
+      o.on('closed', () => {
+        if (quitting || overlays.get(id) !== self) return;
+        overlays.delete(id); shown.delete(id);
+        if (settings.overlays[id]) { settings.overlays[id].on = false; save(); }
+      });
       overlays.set(id, o);
     } else if (before && before.scale !== scale) {
       const b = o.getBounds(), k = scale / before.scale;
@@ -166,6 +172,7 @@ function syncOverlays() {
     shown.set(id, { url, scale, interactive });
   }
 }
+let quitting = false;
 function setEdit(v: boolean) { edit = v; syncOverlays(); }
 
 /** Knöpfe in den Fenstern über dem Spiel. */
@@ -197,7 +204,7 @@ function gameDir(): string {
 const templateDir = () => (gameDir() ? join(gameDir(), 'Support', 'LiveryTemplates') : '');
 const LIVERY_TYPES = /\.(psd|tga|png|jpe?g)$/i;
 function readLimited(path: string) {
-  if (statSync(path).size > 600_000_000) throw new Error('Datei zu groß');
+  if (statSync(path).size > 600_000_000) throw new Error('err_big');
   return { name: basename(path), bytes: readFileSync(path) };
 }
 let templates: string[] = [];
@@ -345,7 +352,7 @@ const api: Record<string, (...a: any[]) => unknown> = {
   openObsUrl: (w: string) => overlayUrl(w),
   sessions: () => storage.sessions(),
   laps: (id: number) => storage.laps(id),
-  deleteSession: (id: number) => storage.deleteSession(id),
+  deleteSession: (id: number) => { storage.deleteSession(id); core.forget(id); },
   compare: (refId: number, cmpId: number) => {
     const ref = storage.trace(refId), cmp = storage.trace(cmpId);
     return { ref, cmp, delta: deltaTrace(ref, cmp), corners: corners(ref, cmp) };
@@ -376,6 +383,9 @@ const api: Record<string, (...a: any[]) => unknown> = {
     const { importRecording } = await import('../core/duckdbImport');
     const rec = await importRecording(join(findTelemetryDir(), basename(name)));
     if (!rec.laps.length) return 0;
+    // dieselbe Aufzeichnung nicht zweimal übernehmen
+    const fingerprint = (laps: { time: number | null }[]) => laps.map((l) => l.time?.toFixed(3)).join();
+    if (storage.sessions().some((s) => s.source === 'imported' && s.track === rec.track && fingerprint(storage.laps(s.id)) === fingerprint(rec.laps))) return 0;
     const id = storage.createSession({ track: rec.track, type: rec.type, vehicle: rec.vehicle, className: rec.className, source: 'imported', trackLength: rec.trackLength });
     for (const l of rec.laps) storage.addLap(id, l);
     return rec.laps.length;
@@ -392,6 +402,7 @@ const api: Record<string, (...a: any[]) => unknown> = {
   communityJoin: (name: string, invite: string) => community.join(name, invite),
   communityAct: (action: string, data: Record<string, unknown>) => community.act(action, data),
   communityLeave: () => community.leave(),
+  communityForget: () => community.forget(),
   async camSources() {
     const list = await desktopCapturer.getSources({ types: ['window', 'screen'], thumbnailSize: { width: 240, height: 135 } });
     return list.map((x) => ({ id: x.id, name: x.name, thumb: x.thumbnail.toDataURL() }));
@@ -400,7 +411,7 @@ const api: Record<string, (...a: any[]) => unknown> = {
   camFocus(name: string, slot: number) {
     // Slot-Nummern können je PC abweichen, deshalb zuerst über den Namen suchen
     const id = snapshot?.frame.cars.find((c) => c.driver === name)?.id ?? slot;
-    return Number.isInteger(id) && id >= 0 ? focusCar(id) : Promise.resolve('unbekannt');
+    return Number.isInteger(id) && id >= 0 ? focusCar(id) : Promise.resolve('err_car');
   },
   /** Nur fest hinterlegte Adressen im Browser öffnen. */
   openExternal(what: string) {
@@ -440,7 +451,7 @@ async function start() {
   win.removeMenu();
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
-  win.on('closed', () => { win = null; app.quit(); });
+  win.on('closed', () => { quitting = true; win = null; app.quit(); });
   await win.loadFile(join(__dirname, 'index.html'));
   await introDone;
   win?.show();
@@ -471,6 +482,7 @@ async function start() {
 }
 
 process.on('uncaughtException', log);
+app.on('before-quit', () => { quitting = true; });
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { win?.restore(); win?.focus(); });

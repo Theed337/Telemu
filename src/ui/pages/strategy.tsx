@@ -1,14 +1,14 @@
-import { useState } from 'react';
 import { t, fmtClock } from '../i18n';
 import { call, type PageProps } from '../bridge';
 import type { SimInput, SimResult } from '../../core/engine/strategy';
 import { Card, Table } from './common';
+import { useKept } from '../keep';
 
 const fields: [keyof SimInput, string][] = [['durationMin', 'duration'], ['lapTime', 'lapTime'], ['fuelPerLap', 'fuelPerLap'], ['tank', 'tank'], ['vePerLapPct', 'vePerLap'], ['pitLaneSec', 'pitLane'], ['refuelPerSec', 'refuel'], ['tyreSec', 'tyreSec'], ['degPerLap', 'deg'], ['reserveLaps', 'reserve']];
 
 export function Strategy({ snap, lang }: PageProps) {
-  const [input, setInput] = useState<SimInput>({ durationMin: 60, lapTime: 120, fuelPerLap: 3, tank: 90, vePerLapPct: 0, pitLaneSec: 30, refuelPerSec: 2, tyreSec: 25, degPerLap: 0.05, reserveLaps: 1 });
-  const [result, setResult] = useState<SimResult[] | null>(null);
+  const [input, setInput] = useKept<SimInput>('strategyInput', { durationMin: 60, lapTime: 120, fuelPerLap: 3, tank: 90, vePerLapPct: 0, pitLaneSec: 30, refuelPerSec: 2, tyreSec: 25, degPerLap: 0.05, reserveLaps: 1 });
+  const [result, setResult] = useKept<SimResult[] | null>('strategyResult', null);
   const takeLive = () => {
     const p = snap?.frame.player, plan = snap?.plan;
     setInput((i) => ({

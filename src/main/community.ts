@@ -85,7 +85,7 @@ export class Community {
     const config = this.config();
     try {
       if (!config.accounts?.[host]) {
-        const account = await this.request(host, { action: 'register', name });
+        const account = await this.request(host, { action: 'register', name, invite: code });
         config.accounts = { ...config.accounts, [host]: { id: account.id, secret: account.secret } };
       }
       config.communityHost = host; this.data = null; this.save();
@@ -101,6 +101,14 @@ export class Community {
     try { await this.request(this.config().communityHost, { ...data, action }, account); }
     catch (e) { this.error = (e as Error).message; return this.view(); }
     return this.sync();
+  }
+
+  /** Nur auf diesem PC abmelden, falls der Vermittler nicht mehr antwortet. */
+  forget() {
+    const config = this.config();
+    delete config.accounts[config.communityHost];
+    config.communityHost = ''; this.data = null; this.error = ''; this.save();
+    return this.view();
   }
 
   /** Konto und alle eigenen Daten auf dem Server löschen. */

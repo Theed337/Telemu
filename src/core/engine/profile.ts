@@ -16,10 +16,10 @@ function score(laps: ProfileLap[], best: Map<string, number>): Scores {
   const flying = laps.filter((l) => !l.pit);
   const consistency: number[] = [], pace: number[] = [], weights: number[] = [];
   const groups = new Map<string, number[]>();
-  for (const l of flying) if (l.valid && l.time) groups.set(key(l), [...(groups.get(key(l)) ?? []), l.time]);
+  for (const l of flying) if (l.valid && l.time) { const list = groups.get(key(l)); if (list) list.push(l.time); else groups.set(key(l), [l.time]); }
   for (const [k, times] of groups) {
     // Ausreißer (Dreher, Verkehr) über 107 % des Medians zählen nicht
-    const used = times.filter((t) => t <= median(times) * 1.07);
+    const limit = median(times) * 1.07, used = times.filter((t) => t <= limit);
     if (used.length < MIN_LAPS) continue;
     const avg = mean(used), dev = Math.sqrt(mean(used.map((t) => (t - avg) ** 2)));
     consistency.push((100 - (dev / avg) * 4000) * used.length);
@@ -38,7 +38,7 @@ export function buildProfile(laps: ProfileLap[]): Profile {
   const records = new Map<string, Profile['records'][number]>();
   const sessions = new Map<number, ProfileLap[]>();
   for (const l of laps) {
-    sessions.set(l.sessionId, [...(sessions.get(l.sessionId) ?? []), l]);
+    const own = sessions.get(l.sessionId); if (own) own.push(l); else sessions.set(l.sessionId, [l]);
     if (!l.valid || l.pit || !l.time) continue;
     best.set(key(l), Math.min(best.get(key(l)) ?? Infinity, l.time));
     const r = records.get(key(l));

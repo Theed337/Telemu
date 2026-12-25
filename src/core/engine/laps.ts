@@ -11,9 +11,10 @@ export class LapRecorder {
   private s1: number | null = null; private s2: number | null = null;
   private pending: { rec: LapRecord; since: number; oldLast: number | null } | null = null;
   stint = 1;
-  private wasPit = false; private prevFuel = 0; private stops = 0;
+  private wasPit = false; private prevFuel: number | null = null; private stops = 0;
+  private baseLast: number | null = null;
 
-  reset() { this.lap = null; this.samples = []; this.pending = null; this.stint = 1; this.wasPit = false; this.stops = 0; }
+  reset() { this.lap = null; this.samples = []; this.pending = null; this.stint = 1; this.wasPit = false; this.stops = 0; this.prevFuel = null; this.prevLast = null; this.baseLast = null; }
 
   /** Liefert eine abgeschlossene Runde, sobald das Spiel die Rundenzeit gemeldet hat. */
   update(f: Frame): LapRecord | null {
@@ -42,7 +43,7 @@ export class LapRecorder {
         const used = this.fuelStart - p.fuel;
         const ve = this.veStart !== null && p.virtualEnergy !== null ? this.veStart - p.virtualEnergy : null;
         this.pending = {
-          since: p.elapsed, oldLast: done ? done.time : this.prevLast,
+          since: p.elapsed, oldLast: this.baseLast,
           rec: {
             lap: this.lap, time: null, s1: this.s1, s2: this.s2, s3: null, valid: !this.invalid, pit: this.sawPit, stint: this.stint,
             fuelUsed: used > 0 && !this.sawPit ? used : null, veUsed: ve !== null && ve > 0 && !this.sawPit ? ve : null,
@@ -57,9 +58,17 @@ export class LapRecorder {
     }
 
     // Stintwechsel: Boxenstopp beendet (Zähler steigt oder Tank wird in der Box voller)
-    if (p.inPits && (p.pitstops > this.stops || p.fuel > this.prevFuel + 1)) this.wasPit = true;
+    // Beim ersten Bild gibt es noch keinen Vergleich, also auch keinen Stopp
+    if (this.prevFuel !== null && p.inPits && (p.pitstops > this.stops || p.fuel > this.prevFuel + 1)) this.wasPit = true;
     if (!p.inPits && this.wasPit) { this.stint++; this.wasPit = false; }
     this.stops = p.pitstops; this.prevFuel = p.fuel; this.prevLast = p.lastLap;
+
+    // Zuletzt gemeldete Rundenzeit, solange die laufende Runde jung ist: daran wird die neue erkannt
+    const age = p.elapsed - p.lapStartET;
+    if (age > 3 && age < 15) this.baseLast = p.lastLap;
+
+    // Position springt zurück (Zurücksetzen, Teleport): neu sammeln
+    if (this.samples.length && this.samples[this.samples.length - 1].d - p.lapDist > 500) this.samples = [];
 
     this.sawPit ||= p.inPits;
     this.invalid ||= p.lapInvalid;
@@ -74,7 +83,7 @@ export class LapRecorder {
 
   private start(f: Frame) {
     const p = f.player!;
-    this.lap = p.lap; this.samples = []; this.fuelStart = p.fuel; this.veStart = p.virtualEnergy;
+    this.lap = p.lap; this.samples = []; this.baseLast = this.prevLast; this.fuelStart = p.fuel; this.veStart = p.virtualEnergy;
     this.sawPit = p.inPits; this.invalid = p.lapInvalid; this.complete = true; this.s1 = null; this.s2 = null;
   }
   get currentSamples(): Sample[] { return this.samples; }

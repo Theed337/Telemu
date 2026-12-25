@@ -9,7 +9,6 @@ import { Archive } from './pages/archive';
 import { Recordings } from './pages/recordings';
 import { Overlays } from './pages/overlays';
 import { Settings } from './pages/settings';
-import { Modules } from './pages/status';
 import { Team } from './pages/team';
 import { Setups } from './pages/setups';
 import { Tracks } from './pages/tracks';
@@ -34,5 +33,4 @@ export const modules: { id: string; group: string; page: ComponentType<PageProps
   { id: 'wheel', group: 'g_create', page: Wheel },
   { id: 'community', group: 'g_community', page: CommunityPage },
   { id: 'settings', group: 'g_system', page: Settings },
-  { id: 'modules', group: 'g_system', page: Modules },
 ];

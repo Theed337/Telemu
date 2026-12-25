@@ -140,7 +140,7 @@ export async function loadTemplate(name: string, bytes: Uint8Array): Promise<Tem
       t.layers.push({ name: label, canvas: c, show: !l.hidden, guide });
     }
   }
-  if (!t.layers.length && !t.parts) throw new Error('Keine darstellbaren Ebenen in der Vorlage');
+  if (!t.layers.length && !t.parts) throw new Error('err_layers');
   return t;
 }
 

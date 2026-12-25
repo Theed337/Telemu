@@ -1,6 +1,7 @@
 /** Zentrale Datenpipeline: Quelle -> Rundenerkennung -> Speicher -> Strategie/Ingenieur -> Anzeigen. */
 import type { Frame, LapRecord, TelemetrySource, LinkInfo } from './types';
 import { LapRecorder } from './engine/laps';
+import { DistanceClock } from './engine/distance';
 import { fuelPlan, type FuelPlan } from './engine/strategy';
 import { advise, type Advice } from './engine/engineer';
 import { at } from './engine/analysis';
@@ -26,6 +27,7 @@ export interface Snapshot {
 export class Core {
   private history = new History();
   private recorder = new LapRecorder();
+  private distance = new DistanceClock();
   private laps: LapRecord[] = [];
   private key = ''; private sessionId: number | null = null; private lastET = 0;
   private best: LapRecord | null = null; private pb: number | null = null;
@@ -38,10 +40,14 @@ export class Core {
   private storage: Storage;
   constructor(storage: Storage) { this.storage = storage; }
 
-  reset() { this.key = ''; this.sessionId = null; this.laps = []; this.best = null; this.pb = null; this.recorder.reset(); this.tyres.reset(); this.trend = []; this.spotter.reset(); this.history.reset(); }
+  reset() { this.key = ''; this.sessionId = null; this.laps = []; this.best = null; this.pb = null; this.recorder.reset(); this.distance.reset(); this.tyres.reset(); this.trend = []; this.spotter.reset(); this.history.reset(); }
+
+  /** Nach dem Löschen im Archiv: die nächste Runde legt eine neue Session an. */
+  forget(sessionId: number) { if (this.sessionId === sessionId) this.sessionId = null; }
 
   tick(source: TelemetrySource | null): Snapshot {
-    const frame: Frame = source?.read() ?? { source: 'none', session: null, player: null, cars: [] };
+    let frame: Frame = source?.read() ?? { source: 'none', session: null, player: null, cars: [] };
+    frame = this.distance.apply(frame);
     const { session: s, player: p } = frame;
     let delta: number | null = null;
     if (s && p) {

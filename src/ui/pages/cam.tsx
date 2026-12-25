@@ -43,7 +43,7 @@ export function ReceiveCard({ state, lang, refresh }: PageProps) {
       {ok && s.pip.source === 'cam' && <p>
         {t(lang, hostState.relay ? 'camRelayOn' : 'camRelayOff')} · {t(lang, hostState.cam ? 'camThere' : 'camWaiting')}
         {hostState.cam && <> · {t(lang, hostState.control ? 'camFollows' : 'camNoFollow')}</>}
-        {hostState.result && !['ok', 'off'].includes(hostState.result) && <b className="bad"> {t(lang, 'camFocusFail', [hostState.result])}</b>}
+        {hostState.result && !['ok', 'off'].includes(hostState.result) && <b className="bad"> {t(lang, 'camFocusFail', [hostState.result.replace(/err_\w+/, (k) => t(lang, k))])}</b>}
       </p>}
     </Card>
   );
@@ -77,8 +77,8 @@ export function SendCard({ lang }: PageProps) {
       {!camState.sending && <div className="sources">{sources.map((x) => (
         <button key={x.id} className={x.id === source ? 'sel' : ''} onClick={() => setSource(x.id)}><img src={x.thumb} alt="" /><span>{x.name}</span></button>
       ))}</div>}
-      <label className="row"><input type="checkbox" checked={control} disabled={camState.sending} onChange={(e) => setControl(e.target.checked)} />{t(lang, 'camAllow')}</label>
-      {camState.sending && <p><b className="live">● {t(lang, 'camLive')}</b> · {t(lang, camState.relay ? 'camRelayOn' : 'camRelayOff')} · {t(lang, 'camViewers', [camState.viewers])}{camState.lastFocus && ` · ${camState.lastFocus}`}</p>}
+      <label className="row"><input type="checkbox" checked={camState.sending ? camState.control : control} disabled={camState.sending} onChange={(e) => setControl(e.target.checked)} />{t(lang, 'camAllow')}</label>
+      {camState.sending && <p><b className="live">● {t(lang, 'camLive')}</b> · {t(lang, camState.relay ? 'camRelayOn' : 'camRelayOff')} · {t(lang, 'camViewers', [camState.viewers])}{camState.lastFocus && ` · ${camState.lastFocus.replace(/err_\w+/, (k) => t(lang, k))}`}</p>}
       {camState.error && <p className="bad">{camState.error === 'direct' ? t(lang, 'camDirectFail') : camState.error}</p>}
     </Card>
   );

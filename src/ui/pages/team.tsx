@@ -6,12 +6,21 @@ import { Card, Table } from './common';
 
 const fields: [Exclude<keyof TeamInput, 'drivers'>, string][] = [['raceMin', 'duration'], ['lapTime', 'lapTime'], ['lapsPerStint', 'lapsPerStint'], ['pitSec', 'pitSec'], ['maxInRow', 'maxInRow'], ['minDriveMin', 'minDrive'], ['maxDriveMin', 'maxDrive']];
 const initial: TeamInput = { raceMin: 360, lapTime: 210, lapsPerStint: 12, pitSec: 60, maxInRow: 2, minDriveMin: 0, maxDriveMin: 0, drivers: [{ name: 'Fahrer 1', offset: 0 }, { name: 'Fahrer 2', offset: 0 }] };
-function load(): TeamInput {
-  try { return { ...initial, ...JSON.parse(localStorage.getItem('team') ?? '{}') }; } catch { return initial; }
+/** Der Plan kann von einem Teammitglied stammen: nur übernehmen, was die richtige Form hat. */
+function load(lang: PageProps['lang']): TeamInput {
+  const start = { ...initial, drivers: [1, 2].map((n) => ({ name: `${t(lang, 'driver')} ${n}`, offset: 0 })) };
+  try {
+    const saved = JSON.parse(localStorage.getItem('team') ?? '{}') ?? {};
+    const out: TeamInput = { ...start };
+    for (const [k] of fields) if (Number.isFinite(saved[k])) out[k] = saved[k];
+    const drivers = Array.isArray(saved.drivers) ? saved.drivers.filter((d: any) => typeof d?.name === 'string' && Number.isFinite(d.offset)).slice(0, 12) : [];
+    if (drivers.length) out.drivers = drivers;
+    return out;
+  } catch { return start; }
 }
 
 export function Team({ lang }: PageProps) {
-  const [input, setInput] = useState<TeamInput>(load);
+  const [input, setInput] = useState<TeamInput>(() => load(lang));
   const [plan, setPlan] = useState<TeamPlan | null | undefined>(undefined);
   const change = (next: TeamInput) => { setInput(next); setPlan(undefined); try { localStorage.setItem('team', JSON.stringify(next)); } catch { /* nicht gespeichert */ } };
   const driver = (i: number, patch: object) => change({ ...input, drivers: input.drivers.map((d, k) => (k === i ? { ...d, ...patch } : d)) });

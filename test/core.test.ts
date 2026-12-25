@@ -325,3 +325,31 @@ test('Zweitkamera: Kopplungscode', () => {
   assert.equal(parsePairing(`${code}@evil host`), null);
   assert.ok(roomUrl(parsePairing(`${code}@127.0.0.1:8799`)!, 'view').startsWith('ws://'));
 });
+
+test('Runden gehen nicht verloren, wenn die Streckenposition nur fünfmal je Sekunde kommt', () => {
+  const L = 7000, v = 50, template = parseFrame(fixture)!;
+  let tick = 0, lastLap: number | null = null, scored = 0;
+  const source = {
+    kind: 'demo' as const, close() {},
+    read() {
+      const t = tick++ / 30, lap = Math.floor((v * t) / L), lapStartET = (lap * L) / v;
+      // Scoring (Position, letzte Rundenzeit) hinkt der Telemetrie hinterher
+      if (tick % 6 === 2) { scored = (v * t) % L; lastLap = lap > 0 ? L / v + lap / 100 : null; }
+      return {
+        source: 'demo' as const, cars: [],
+        session: { ...template.session!, currentET: t, trackLength: L },
+        player: { ...template.player!, lap, lapStartET, elapsed: t, lapDist: scored, speedKmh: v * 3.6, lastLap, lapInvalid: false, inPits: false },
+      };
+    },
+  };
+  const storage = new Storage(join(dir, 'lag.sqlite'));
+  const core = new Core(storage);
+  let snap = core.tick(source);
+  for (let i = 0; i < 30 * (L / v) * 6.5; i++) snap = core.tick(source);
+  assert.deepEqual(snap.laps.map((l) => l.lap), [0, 1, 2, 3, 4, 5]);
+  assert.ok(snap.laps.length >= 5, `nur ${snap.laps.length} Runden`);
+  assert.ok(snap.laps.slice(1).every((l) => l.valid && Math.abs(l.time! - (L / v + (l.lap + 1) / 100)) < 1e-6), JSON.stringify(snap.laps.map((l) => l.time)));
+  const trace = storage.trace(storage.laps(storage.sessions()[0].id)[2].id);
+  assert.ok(trace.length > 600 && trace[0].d < 20, `${trace.length} Punkte, Start ${trace[0]?.d}`);
+  assert.ok(snap.delta !== null && Math.abs(snap.delta) < 0.1, `Delta ${snap.delta}`);
+});

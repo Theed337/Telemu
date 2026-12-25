@@ -6,6 +6,7 @@ import { encodeTga } from '../../core/livery/tga';
 import { angleTo, handleAt, inside, local } from '../../core/livery/hit';
 import { SHAPES, FONTS, PATTERNS, REGION_COLORS, canvasOf, loadImage, loadTemplate, partAt, render, tgaCanvas, type Design, type Element, type Pattern, type Target, type Template } from '../livery/design';
 import { Card } from './common';
+import { keptRef, useKept } from '../keep';
 
 type Tool = 'part' | 'move' | 'brush' | 'pick';
 type Sym = 'off' | 'h' | 'v';
@@ -19,33 +20,33 @@ interface Saved { id: string; name: string; thumb: string; active: boolean }
 
 export function Livery({ lang }: PageProps) {
   const [saved, setSaved] = useState<Saved[]>([]);
-  const [current, setCurrent] = useState('');
-  const [title, setTitle] = useState('');
+  const [current, setCurrent] = useKept('lv_current', '');
+  const [title, setTitle] = useKept('lv_title', '');
   const [toRemove, setToRemove] = useState('');
-  const [liveGame, setLiveGame] = useState(false);
-  const drafts = useRef<Record<string, Design>>({});
-  const stored = useRef(''); // zuletzt gespeicherter Stand der gewählten Lackierung
-  const inGame = useRef(''); // Stand, der zuletzt ins Spiel geschrieben wurde
+  const [liveGame, setLiveGame] = useKept('lv_liveGame', false);
+  const drafts = keptRef<Record<string, Design>>('lv_drafts', {});
+  const stored = keptRef('lv_stored', ''); // zuletzt gespeicherter Stand der gewählten Lackierung
+  const inGame = keptRef('lv_inGame', ''); // Stand, der zuletzt ins Spiel geschrieben wurde
   const [files, setFiles] = useState<string[]>([]);
-  const [template, setTemplate] = useState<Template | null>(null);
-  const [regionBase, setRegionBase] = useState<HTMLCanvasElement | null>(null);
-  const [design, setDesign] = useState<Design>(empty);
-  const [history, setHistory] = useState<Design[]>([]);
-  const [selected, setSelected] = useState(0);
-  const [target, setTarget] = useState<Target>('paint');
-  const [tool, setTool] = useState<Tool>('part');
-  const [part, setPart] = useState(0);
-  const [wire, setWire] = useState(true);
+  const [template, setTemplate] = useKept<Template | null>('lv_template', null);
+  const [regionBase, setRegionBase] = useKept<HTMLCanvasElement | null>('lv_regionBase', null);
+  const [design, setDesign] = useKept<Design>('lv_design', empty);
+  const [history, setHistory] = useKept<Design[]>('lv_history', []);
+  const [selected, setSelected] = useKept('lv_selected', 0);
+  const [target, setTarget] = useKept<Target>('lv_target', 'paint');
+  const [tool, setTool] = useKept<Tool>('lv_tool', 'part');
+  const [part, setPart] = useKept('lv_part', 0);
+  const [wire, setWire] = useKept('lv_wire', true);
   const [logos, setLogos] = useState(storedLogos);
   const [busy, setBusy] = useState(false);
-  const [color, setColor] = useState('#e8222a');
-  const [brush, setBrush] = useState(40);
+  const [color, setColor] = useKept('lv_color', '#e8222a');
+  const [brush, setBrush] = useKept('lv_brush', 40);
   const [msg, setMsg] = useState('');
   const view = useRef<HTMLCanvasElement>(null);
   const drag = useRef<Drag | null>(null);
-  const [future, setFuture] = useState<Design[]>([]);
-  const [zoom, setZoom] = useState(1);
-  const [sym, setSym] = useState<Sym>('off');
+  const [future, setFuture] = useKept<Design[]>('lv_future', []);
+  const [zoom, setZoom] = useKept('lv_zoom', 1);
+  const [sym, setSym] = useKept<Sym>('lv_sym', 'off');
   const width = template?.width ?? design.size, height = template?.height ?? design.size;
 
   useEffect(() => { void call<string[]>('liveryTemplates').then(setFiles); }, []);
@@ -112,7 +113,9 @@ export function Livery({ lang }: PageProps) {
     }[kind];
     add(...list);
   };
-  const guard = (work: () => Promise<void>) => work().catch((e) => setMsg(String(e?.message ?? e)));
+  const guard = (work: () => Promise<void>) => work().catch((e) => { const m = String(e?.message ?? e), k = /err_\w+/.exec(m)?.[0]; setMsg(k ? t(lang, k) : m); });
+  /** Anderer Inhalt: nichts darf die bisher gewählte Lackierung überschreiben. */
+  const detach = () => { setCurrent(''); setTitle(''); setLiveGame(false); inGame.current = ''; };
   const load = async (name: string, bytes: Uint8Array) => {
     setBusy(true); setPart(0); setMsg('');
     await new Promise((ok) => setTimeout(ok, 50)); // erst den Hinweis zeichnen lassen
@@ -158,7 +161,7 @@ export function Livery({ lang }: PageProps) {
   const openFile = (kind: 'template' | 'logo' | 'region' | 'project') => guard(async () => {
     const f = await call<{ name: string; bytes: Uint8Array } | null>('liveryOpen', kind);
     if (!f) return;
-    if (kind === 'template') await load(f.name, f.bytes);
+    if (kind === 'template') { detach(); await load(f.name, f.bytes); }
     else if (kind === 'region') {
       if (f.name.toLowerCase().endsWith('.tga')) setRegionBase(tgaCanvas(f.bytes));
       else { const t2 = await loadTemplate(f.name, f.bytes); const c = canvasOf(t2.width, t2.height); t2.layers.forEach((l) => c.getContext('2d')!.drawImage(l.canvas, 0, 0)); setRegionBase(c); }
@@ -174,7 +177,7 @@ export function Livery({ lang }: PageProps) {
       const saved = JSON.parse(new TextDecoder().decode(f.bytes)) as Design;
       if (!Array.isArray(saved.elements)) throw new Error(t(lang, 'badProject'));
       await Promise.all(saved.elements.filter((e) => e.src?.startsWith('data:image/')).map((e) => loadImage(e.src!)));
-      change(saved); setSelected(0);
+      detach(); change(saved); setSelected(0);
       if (saved.template && saved.template !== template?.name && files.includes(saved.template)) await load(saved.template, await call<Uint8Array>('liveryRead', saved.template));
     }
   });

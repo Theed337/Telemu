@@ -1,0 +1,35 @@
+# Stand der Module
+
+| Modul | Stand | Hinweis |
+|---|---|---|
+| Live-Telemetrie (Shared Memory) | fertig | 25.12. im laufenden Spiel verglichen: Position, Kraftstoff, VE, Bestzeit, Sektor 1 |
+| Rundenerkennung, Archiv, Export | fertig | Mit Testdaten geprüft |
+| Strategie & Renningenieur | fertig | Regelbasiert |
+| Rundenvergleich | fertig | Regelbasiert |
+| DuckDB-Import | im Spiel zu testen | Noch nicht mit echter Aufzeichnung geprüft |
+| Overlays & OBS | im Spiel zu testen | Radar: Ausrichtung noch zu prüfen |
+| Team-Stintplaner | fertig | Schätzung aus Eingaben |
+| Fahrerprofil & eigene Bewertung | fertig | Mit Testdaten geprüft |
+| Overlay-Größe und -Deckkraft | fertig |  |
+| Reifendruck-Empfehlung & Boxenansage | im Spiel zu testen | Schätzung, noch nicht mit LMU geprüft |
+| Wetter & Standzeit (lokale LMU-Schnittstelle) | im Spiel zu testen | Nur lesend, Schnittstelle inoffiziell |
+| Baukasten-Dashboard mit Kacheln | fertig |  |
+| Spritsparrechnung, Abstände, Lift & Coast | im Spiel zu testen | Mit Testdaten geprüft |
+| Spotter & Gefahrenhinweise | im Spiel zu testen | Seiten noch im Spiel zu prüfen |
+| Segmentzeiten & Duell | im Spiel zu testen | Mit Testdaten geprüft |
+| Fenster über dem Spiel (aus dem Dashboard) | im Spiel zu testen | Braucht randlosen Fenstermodus |
+| Streckenkarte aus dem Spiel | fertig | 25.12. mit Spa im laufenden Spiel bestätigt |
+| Zeitnahme, Rundenzeiten, Fahrhilfen, Status-Leiste | im Spiel zu testen | Fahrhilfen und Sektoren im Spiel prüfen |
+| Eigenes Overlay / MFD (Feldbaukasten) | im Spiel zu testen | Kein freies Zeichnen |
+| Broadcast-Overlays für OBS | im Spiel zu testen | Ohne Kamerasteuerung |
+| Setups vergleichen und sichern | im Spiel zu testen | Nur lesend |
+| Strecken & Training | im Spiel zu testen | Mit Testdaten geprüft |
+| Lackierungs-Editor (2D) | im Spiel zu testen | Mit echten Vorlagen geprüft (BMW M4 LMGT3, Oreca); Ergebnis im Spiel noch prüfen |
+| Verlaufsdiagramme | im Spiel zu testen | Mit Testdaten geprüft |
+| Kacheln frei verschieben | fertig |  |
+| Lenkrad-Dash zum Selbstgestalten | im Spiel zu testen | Nur Bildschirme, die Windows als Monitor erkennt |
+| KI-Fragen an den Ingenieur (optional) | geplant | Braucht einen KI-Dienst |
+| Zweitkamera über eigenen Cloudflare-Vermittler | im Spiel zu testen | Lokal mit zwei Testfenstern geprüft; echtes Internet und Kameraschwenk in LMU noch nicht |
+| Freunde, Teams, Liga, Events | im Spiel zu testen | Über eigenen Cloudflare-Vermittler; lokal mit zwei Testkonten geprüft |
+| 3D-Vorschau mit Spielmodellen | nicht zulässig | Modelle verschlüsselt, EULA verbietet Auslesen |
+| Offizielle Ratings/Rankings abfragen | nicht zulässig | Studio 397 geht dagegen vor |

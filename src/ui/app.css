@@ -1,3 +1,4 @@
+html{color-scheme:dark}
 :root{--accent:#35e0c2;--bg:#0f1114;--panel:#16191e;--sub:#1c2026;--line:#242930;--muted:#8a929d}
 :root[data-accent=amber]{--accent:#ffb020}:root[data-accent=blue]{--accent:#5aa9ff}:root[data-accent=red]{--accent:#ff5d5d}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -103,3 +104,6 @@ textarea{width:100%;background:#0f1216;color:#e8ecf0;border:1px solid #333a45;bo
 .sources{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.sources button{width:180px;padding:4px}.sources button.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.sources img{width:100%;display:block}.sources span{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.live{color:#f05252}
 .card ol{padding-left:22px;line-height:2.4}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#555;margin-right:6px}.dot.on{background:#3ddc84}
+.tiles .body .w-map svg,.tiles .body .w-radar svg{display:block}
+.tiles .body .stat b{overflow-wrap:anywhere}
+@media(max-width:1100px){.tiles .card.t-status{grid-column:span 12;grid-row:span 9}th,td{padding:4px}td code{font-size:11px;white-space:normal;word-break:break-all}td select{padding:4px 2px}}

@@ -4,6 +4,8 @@ Kostenlose, lokale Companion-App für **Le Mans Ultimate** unter Windows 10/11: 
 
 > Inoffizielles Fanprojekt. Nicht verbunden mit, unterstützt oder geprüft von Studio 397, Motorsport Games, dem ACO, der FIA oder Fahrzeugherstellern. Alle Marken gehören ihren Inhabern.
 
+**Neu in 0.18:** Runden gehen nicht mehr verloren (Streckenposition wird zwischen den Meldungen des Spiels fortgeschrieben) · Delta läuft ruhiger · Lackierung und Strategie bleiben beim Seitenwechsel · Einladung nötig, um deinem Vermittler beizutreten · viele kleine Fehler behoben. Den Stand je Modul findest du in [docs/STATUS.md](docs/STATUS.md).
+
 **Neu in 0.17:** Freunde, Teams, Liga und Events über den eigenen Vermittler · Dash im Vollbild auf dem iPhone · 3D-Demo wieder entfernt.
 
 **Neu in 0.16:** Startanimation in eigenem Fenster · Update mit einem Klick · Zweitkamera über einen eigenen, kostenlosen Vermittler ([relay/](relay/)).

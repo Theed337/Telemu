@@ -89,5 +89,5 @@ export async function focusCar(slot: number, port = 6397): Promise<string> {
     }
     if (status) return `HTTP ${status}`;
   }
-  return 'LMU nicht erreichbar';
+  return 'err_lmu';
 }

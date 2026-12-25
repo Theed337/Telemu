@@ -9,7 +9,7 @@ export function Overlays({ state, lang, refresh }: PageProps) {
   const pick = (id: string, k: 'scale' | 'opacity' | 'bg', values: number[]) => (
     <select value={settings.overlays[id]?.[k] ?? (k === 'bg' ? 0.78 : 1)} onChange={(e) => change(id, { [k]: Number(e.target.value) })}>{values.map((v) => <option key={v} value={v}>{Math.round(v * 100)} %</option>)}</select>
   );
-  const url = (id: string) => `http://127.0.0.1:${settings.port}/overlay?w=${id}`;
+  const url = (id: string) => `http://${id === 'pip' ? 'localhost' : '127.0.0.1'}:${settings.port}/overlay?w=${id}`;
   return (
     <div className="cards">
       <Card title={t(lang, 'overlays')} wide>

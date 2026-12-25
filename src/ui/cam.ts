@@ -4,9 +4,9 @@ import { call } from './bridge';
 import { ICE, type Pairing } from '../core/relay/protocol';
 import { relaySocket } from '../core/relay/socket';
 
-export interface CamState { sending: boolean; relay: boolean; viewers: number; error: string; lastFocus: string }
+export interface CamState { sending: boolean; relay: boolean; viewers: number; error: string; lastFocus: string; control: boolean }
 export interface HostState { relay: boolean; cam: boolean; control: boolean; result: string }
-export let camState: CamState = { sending: false, relay: false, viewers: 0, error: '', lastFocus: '' };
+export let camState: CamState = { sending: false, relay: false, viewers: 0, error: '', lastFocus: '', control: false };
 export let hostState: HostState = { relay: false, cam: false, control: false, result: '' };
 const listeners = new Set<() => void>();
 export const subscribe = (fn: () => void) => { listeners.add(fn); return () => void listeners.delete(fn); };
@@ -17,7 +17,7 @@ let stopCam: () => void = () => {};
 
 export async function startCam(pairing: Pairing, sourceId: string, control: boolean) {
   stopCam();
-  setCam({ sending: true, relay: false, viewers: 0, error: '', lastFocus: '' });
+  setCam({ control, sending: true, relay: false, viewers: 0, error: '', lastFocus: '' });
   let stream: MediaStream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: false,
