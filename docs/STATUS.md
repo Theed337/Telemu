@@ -47,3 +47,12 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 |---|---|---|
 | iRacing (IRSDK Shared Memory) | nur mit nachgebauten Daten getestet; Startnummern statt Namen | Reifenwerte live, Sektorzeiten, Positionen (Karte, Radar), virtuelle Energie; Lackierungen, Setups, Aufzeichnungen nur LMU |
 | Assetto Corsa EVO (acevo_pmf_*) | nur mit nachgebauten Daten getestet; Versätze aus der Schnittstellenbeschreibung 04/2026 berechnet | andere Fahrer, Spotter, Sektorzeiten, Karte, Reifenabrieb, Restzeit; Lackierungen, Setups, Aufzeichnungen nur LMU |
+
+## Kamera & Tracking (0.31)
+- Rechenlogik (Glättung, Totzone, Gesichtsverlust, FOV, OpenTrack-Paket): automatisch getestet.
+- Kamerafenster: mit simulierter Kamera geprüft (Start, Fehlermeldung, Freigabe beim Schließen).
+- Gesichtserkennung selbst, Abstandsmessung, Blickrichtung, Weitergabe über OpenTrack ins Spiel: **ungetestet**.
+- Modelldatei wird nicht mitgeliefert; der Nutzer lädt sie einmalig herunter.
+
+## Editor-Fenster (0.31)
+- Eigenes Fenster, Vordergrund und Verstecken beim Schließen geprüft; über dem laufenden Spiel **ungetestet**.

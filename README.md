@@ -6,7 +6,7 @@ Kostenlose, lokale Companion-App für **Le Mans Ultimate**, **iRacing.com™** u
 >
 > iRacing.com™ ist eine Marke von iRacing.com Motorsport Simulations: [www.iRacing.com](https://www.iracing.com). Telemu ist keine offizielle iRacing-Seite oder -Software.
 
-**Neu in 0.28:** Tour beim ersten Start (Einrichtung im Spiel und wozu die Tabs da sind) und eine Einführung, die jede Kachel erklärt – beides überspringbar · an jeder Kachel ein „?“ mit ausführlicher Erklärung, oben rechts eine Erklärung je Tab. [Alle Änderungen](docs/AENDERUNGEN.md)
+**Neu in 0.31:** Kamera & Tracking (Head-Tracking, FOV, Schiebehilfe) und Fahrzeug-Design im eigenen Fenster. Details: [docs/AENDERUNGEN.md](docs/AENDERUNGEN.md).
 
 ## Unterstützte Spiele
 | Funktion | Le Mans Ultimate | iRacing | Assetto Corsa EVO |

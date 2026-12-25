@@ -1,5 +1,9 @@
 # Änderungen
 
+**Neu in 0.31:**
+- **Kamera & Tracking:** Head-Tracking per Webcam (über das kostenlose OpenTrack ins Spiel), Sitzabstand messen, passendes FOV empfehlen und eine Schiebehilfe für verschiebbare Bildschirme. Kamerabilder werden nicht gespeichert oder gesendet. Einmalig nötig: die Datei `face_landmarker.task` (Knopf in der App). *Noch nicht mit echter Kamera oder im Spiel geprüft.*
+- **Fahrzeug-Design im eigenen Fenster**, wahlweise immer im Vordergrund und halbdurchsichtig.
+
 **Neu in 0.30:** Telemu liest iRacing erst, nachdem du das Restrisiko akzeptiert hast (unter Einstellungen widerrufbar).
 
 **Neu in 0.29:** iRacing zeigt Startnummern statt Fahrernamen · Abschnitt „Rechtliches“ in den Einstellungen · Nutzungsbedingungen für iRacing und AC EVO geprüft ([RECHTLICHES.md](RECHTLICHES.md)).

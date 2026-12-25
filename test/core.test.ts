@@ -498,3 +498,52 @@ test('AC EVO: nur im laufenden Spiel, Werte aus den berechneten Versätzen', () 
   assert.ok(Math.abs(p.wheels[0].pressureKPa - 186.16) < 0.1 && Math.abs(p.brakeBiasRear - 0.4) < 1e-6);
   assert.equal(evoFlag(0, 3), 'red');
 });
+
+import { FovAdvisor, HeadFilter, TRACK_DEFAULTS, distanceFor, fovFor, poseFromMatrix, screenSize, udpPacket, ZERO } from '../src/core/tracking.ts';
+
+test('FOV: Bildschirmmaße, Formel und Umkehrung', () => {
+  const size = screenSize({ ...TRACK_DEFAULTS, inches: 27 });
+  assert.ok(Math.abs(size.w - 59.8) < 0.1 && Math.abs(size.h - 33.6) < 0.1);
+  assert.ok(Math.abs(fovFor(size.h, 70) - 26.99) < 0.1);
+  assert.ok(Math.abs(distanceFor(size.h, fovFor(size.h, 55)) - 55) < 1e-9);
+  assert.deepEqual(screenSize({ ...TRACK_DEFAULTS, aspect: 'res', resW: 1920, resH: 1080 }), screenSize(TRACK_DEFAULTS));
+});
+
+test('FOV-Empfehlung bleibt bei kleinen Bewegungen ruhig', () => {
+  const s = { ...TRACK_DEFAULTS, fov: true, interval: 1, minChange: 2 }, a = new FovAdvisor();
+  let t = 1000, r = a.update(70, s, t);
+  for (let i = 0; i < 12; i++) r = a.update(70, s, (t += 100));
+  const first = r.vertical;
+  for (let i = 0; i < 30; i++) r = a.update(70 + (i % 2), s, (t += 100));
+  assert.equal(r.vertical, first);
+  for (let i = 0; i < 30; i++) r = a.update(50, s, (t += 100));
+  assert.ok(r.vertical > first + 5);
+  assert.equal(a.update(50, { ...s, fovManual: 40 }, t + 100).vertical, 40);
+  assert.equal(a.update(null, { ...s, distMode: 'manual', manualCm: 20, fovMax: 60 }, t + 200).vertical, 60);
+});
+
+test('Kopf-Filter: Zentrum, Totzone, Grenze und sanfte Rückkehr ohne Gesicht', () => {
+  const s = { ...TRACK_DEFAULTS, smooth: 0, deadzone: 2, sensYaw: 4, maxYaw: 60 }, f = new HeadFilter();
+  let t = 1000;
+  f.update({ ...ZERO, yaw: 5 }, s, t);
+  let out = f.update({ ...ZERO, yaw: 6.5 }, s, (t += 33));
+  assert.ok(Math.abs(out.yaw) < 0.01);
+  for (let i = 0; i < 20; i++) out = f.update({ ...ZERO, yaw: 40 }, s, (t += 33));
+  assert.ok(Math.abs(out.yaw - 60) < 0.1);
+  out = f.update(null, s, (t += 33));
+  assert.ok(Math.abs(out.yaw - 60) < 0.1, 'kurz halten');
+  const before = out.yaw;
+  for (let i = 0; i < 20; i++) out = f.update(null, s, (t += 33));
+  assert.ok(out.yaw < before && out.yaw > 0, 'kein Sprung');
+  for (let i = 0; i < 200; i++) out = f.update(null, s, (t += 33));
+  assert.ok(Math.abs(out.yaw) < 0.5);
+});
+
+test('Kopflage aus der Matrix und UDP-Paket für OpenTrack', () => {
+  const a = (20 * Math.PI) / 180;
+  // Drehung um die Hochachse, spaltenweise, 60 cm vor der Kamera
+  const p = poseFromMatrix([Math.cos(a), 0, -Math.sin(a), 0, 0, 1, 0, 0, Math.sin(a), 0, Math.cos(a), 0, 1, 2, -60, 1]);
+  assert.ok(Math.abs(p.yaw - 20) < 1e-6 && Math.abs(p.pitch) < 1e-6 && p.z === 60);
+  const d = new DataView(udpPacket(p).buffer);
+  assert.deepEqual([d.byteLength, d.getFloat64(0, true), d.getFloat64(16, true), Math.round(d.getFloat64(24, true))], [48, 1, 60, 20]);
+});

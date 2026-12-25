@@ -1,4 +1,5 @@
 /** Modulregister der Oberfläche: neue Seite = neue Datei in pages/ + eine Zeile hier. */
+import { CameraPage } from './pages/camera';
 import { CommunityPage } from './pages/community';
 import type { ComponentType } from 'react';
 import type { PageProps } from './bridge';
@@ -13,13 +14,14 @@ import { Team } from './pages/team';
 import { Setups } from './pages/setups';
 import { Tracks } from './pages/tracks';
 import { Broadcast } from './pages/broadcast';
-import { Livery } from './pages/livery';
+import { LiveryOpen } from './pages/liveryopen';
 import { ProfilePage } from './pages/profile';
 import { Wheel } from './pages/wheel';
 
 export const modules: { id: string; group: string; page: ComponentType<PageProps> }[] = [
   { id: 'dashboard', group: 'g_drive', page: Dashboard },
   { id: 'overlays', group: 'g_drive', page: Overlays },
+  { id: 'camera', group: 'g_drive', page: CameraPage },
   { id: 'broadcast', group: 'g_drive', page: Broadcast },
   { id: 'strategy', group: 'g_plan', page: Strategy },
   { id: 'team', group: 'g_plan', page: Team },
@@ -29,7 +31,7 @@ export const modules: { id: string; group: string; page: ComponentType<PageProps
   { id: 'archive', group: 'g_review', page: Archive },
   { id: 'profile', group: 'g_review', page: ProfilePage },
   { id: 'recordings', group: 'g_review', page: Recordings },
-  { id: 'livery', group: 'g_create', page: Livery },
+  { id: 'livery', group: 'g_create', page: LiveryOpen },
   { id: 'wheel', group: 'g_create', page: Wheel },
   { id: 'community', group: 'g_community', page: CommunityPage },
   { id: 'settings', group: 'g_system', page: Settings },

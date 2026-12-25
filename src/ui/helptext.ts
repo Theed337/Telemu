@@ -15,6 +15,7 @@ export const TOUR: Help[] = [
     ['Beide sind noch nicht im echten Spiel geprüft, und nicht jede Funktion ist dort verfügbar. Oben in der App steht, was fehlt.', 'Neither has been tested in the real game yet, and not every feature is available there. The app shows what is missing.']] },
   { title: ['Tabs: Fahren', 'Tabs: Drive'], body: [
     ['Dashboard: deine Live-Werte als Kacheln.', 'Dashboard: your live values as tiles.'],
+    ['Kamera & Tracking: Kopfbewegungen ins Spiel und FOV passend zum Sitzabstand.', 'Camera & tracking: head movement into the game and FOV matching your seat distance.'],
     ['Overlays & OBS: Anzeigen über dem Spiel oder im Stream.', 'Overlays & OBS: displays on top of the game or in your stream.'],
     ['Broadcast & Baukasten: für Streamer und Kommentatoren.', 'Broadcast & builder: for streamers and commentators.']] },
   { title: ['Tabs: Planen', 'Tabs: Plan'], body: [
@@ -36,6 +37,10 @@ export const PAGES: Record<string, Text2[]> = {
     ['Deine Live-Werte als Kacheln. Jede Kachel hat ein „?“ mit einer genauen Erklärung.', 'Your live values as tiles. Every tile has a “?” with a detailed explanation.'],
     ['Oben wählst du eine fertige Anordnung (Rennen, Training, Boxenmauer). Mit „Dashboard anpassen“ verschiebst du Kacheln am Titel, ziehst sie an der Ecke größer und fügst welche hinzu.', 'Pick a preset at the top (race, practice, pit wall). With “Customize” you drag tiles by the title, resize them at the corner and add more.'],
     ['Das Symbol ⧉ legt eine Kachel als Fenster über das Spiel.', 'The ⧉ symbol puts a tile on top of the game as a window.']],
+  camera: [
+    ['Die Webcam erkennt dein Gesicht. Daraus macht Telemu zwei Dinge: Kopfbewegungen für die Spielkamera und deinen Sitzabstand für die FOV-Empfehlung. Beides einzeln schaltbar.', 'The webcam finds your face. Telemu uses it for two things: head movement for the game camera and your seat distance for the FOV advice. Each can be switched separately.'],
+    ['Head-Tracking braucht das kostenlose Programm OpenTrack, das die Bewegung an das Spiel weitergibt.', 'Head tracking needs the free program OpenTrack to pass the movement to the game.'],
+    ['Verschiebst du deinen Bildschirm täglich: FOV im Spiel einmal eintragen, dann sagt dir das Kamerafenster, wie weit der Bildschirm noch muss.', 'If you move your screen daily: enter your in-game FOV once and the camera window tells you how far the screen still has to go.']],
   overlays: [
     ['Hier schaltest du Fenster ein, die über dem Spiel liegen, und stellst Größe, Deckkraft und Hintergrund ein.', 'Switch on windows that sit on top of the game and set size, opacity and background.'],
     ['Strg+Umschalt+E entsperrt alle Fenster zum Verschieben, Strg+Umschalt+O blendet sie aus und ein. Das Spiel muss im randlosen Fenstermodus laufen.', 'Ctrl+Shift+E unlocks all windows for moving, Ctrl+Shift+O hides and shows them. The game must run in borderless window mode.'],

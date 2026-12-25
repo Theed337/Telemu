@@ -11,3 +11,10 @@ for (const f of ['dist/app.css', 'dist/overlay.css']) appendFileSync(f, readFile
 cpSync('build/icon.png', 'dist/icon.png');
 // Startanimation, falls vorhanden
 if (existsSync('assets/intro.webm')) cpSync('assets/intro.webm', 'dist/intro.webm');
+// Kamerafenster samt Gesichtserkennung (läuft vollständig lokal)
+mkdirSync('dist/vision');
+await build({ ...common, entryPoints: ['src/camera/camera.ts'], outdir: 'dist/vision', platform: 'browser', format: 'iife', minify: true });
+cpSync('src/camera/camera.html', 'dist/vision/camera.html');
+for (const f of ['vision_wasm_internal.js', 'vision_wasm_internal.wasm', 'vision_wasm_module_internal.js', 'vision_wasm_module_internal.wasm']) cpSync('node_modules/@mediapipe/tasks-vision/wasm/' + f, 'dist/vision/' + f);
+// Erkennungsmodell mitliefern, wenn es im Projekt liegt; sonst wählt der Nutzer es in der App aus
+if (existsSync('assets/face_landmarker.task')) cpSync('assets/face_landmarker.task', 'dist/vision/face_landmarker.task');

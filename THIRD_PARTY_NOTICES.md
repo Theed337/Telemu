@@ -26,6 +26,10 @@ https://crates.io/crates/kerb
 MIT License – kein Code übernommen; Telemu liest die Bereiche mit eigenem TypeScript-Code.
 Aufbau nach dem iRacing SDK (iRacing.com) und der Schnittstellenbeschreibung von Kunos zu Assetto Corsa EVO.
 
+## MediaPipe Tasks Vision (Gesichtserkennung)
+https://github.com/google-ai-edge/mediapipe
+Apache License 2.0 – Lizenztext: https://www.apache.org/licenses/LICENSE-2.0
+
 ## MIT-Lizenztext
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

@@ -176,3 +176,7 @@ Quelle: https://store.steampowered.com/eula/2399420_eula_0
 - Markenklauseln von ACO/24h-Le-Mans-Copyright-Seite nicht lesbar; WEC-Markenregister nicht geprüft.
 - Markenlage aller Fahrzeughersteller nicht einzeln geprüft (nur Porsche, Ferrari).
 - § 95a UrhG, § 25 TDDDG, Jugendschutz: aus allgemeinem Wissen, nicht recherchiert.
+
+## Kamera (Head-Tracking, Sitzabstand)
+Die Kamera läuft nur, wenn der Nutzer sie startet. Bilder werden ausschließlich im Arbeitsspeicher des PCs verarbeitet,
+nicht gespeichert und nicht übertragen. An OpenTrack auf demselben PC gehen nur Zahlen (Kopfwinkel und -lage).

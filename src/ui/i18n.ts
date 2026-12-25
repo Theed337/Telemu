@@ -89,6 +89,7 @@ const d: Record<string, [string, string]> = {
   legalTitle: ['Rechtliches', 'Legal'],
   legalUse: ['Telemu ist kostenlos, werbefrei und nur für den privaten, nicht-kommerziellen Gebrauch gedacht. Es gelten die Nutzungsbedingungen deines Spiels; keiner der Hersteller hat Telemu geprüft oder freigegeben. Nutzung auf eigene Verantwortung.', 'Telemu is free, ad-free and meant for private, non-commercial use only. Your game’s terms of use apply; no game maker has reviewed or approved Telemu. Use at your own risk.'],
   legalMarks: ['iRacing.com™ ist eine Marke von iRacing.com Motorsport Simulations (www.iRacing.com). Assetto Corsa EVO und Le Mans Ultimate sowie weitere Namen sind Marken ihrer Inhaber.', 'iRacing.com™ is a trademark of iRacing.com Motorsport Simulations (www.iRacing.com). Assetto Corsa EVO, Le Mans Ultimate and other names are trademarks of their owners.'],
+  camera: ['Kamera & Tracking', 'Camera & tracking'],
   gameColors: ['App-Farbe an das Spiel anpassen', 'Match app colour to the game'], barDemo: ['Demo-Modus', 'Demo mode'], barNone: ['Kein Spiel aktiv', 'No game active'], barMenu: ['im Menü', 'in menu'],
   gameStarting: ['Spiel läuft, noch keine Daten', 'Game running, no data yet'],
   noData: ['Warte auf eine Session.', 'Waiting for a session.'],

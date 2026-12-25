@@ -1,7 +1,7 @@
 {
   "name": "telemu",
   "productName": "Telemu",
-  "version": "0.30.0",
+  "version": "0.31.0",
   "description": "Telemu - Companion-App für Le Mans Ultimate, iRacing und Assetto Corsa EVO (inoffizielles Fanprojekt)",
   "author": "Telemu Projekt",
   "license": "MIT",
@@ -58,6 +58,7 @@
   },
   "dependencies": {
     "@duckdb/node-api": "^2.0.1-r.2",
+    "@mediapipe/tasks-vision": "^1.5.0",
     "electron-updater": "^6.8.11",
     "koffi": "^3.5.1"
   },

@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client';
+import { EditorWindow } from './editor';
 import { dueNote } from '../core/engine/coach';
 import { noteText } from './widgets';
 import { Fragment, useEffect, useState, useRef } from 'react';
@@ -149,4 +150,4 @@ function App() {
     </div>
   );
 }
-createRoot(document.getElementById('root')!).render(<App />);
+createRoot(document.getElementById('root')!).render(location.hash === '#editor' ? <EditorWindow /> : <App />);

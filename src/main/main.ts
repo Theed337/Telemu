@@ -4,6 +4,8 @@ import { DiagRecorder } from './diag';
 import { DEFAULT_RELAY } from '../core/relay/protocol';
 import { app, BrowserWindow, ipcMain, dialog, globalShortcut, screen, shell, desktopCapturer } from 'electron';
 import { Community } from './community';
+import { createTracking, registerCameraScheme } from './tracking';
+import { TRACK_DEFAULTS, type Pose, type TrackSettings, type TrackStatus } from '../core/tracking';
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
 import { join, basename } from 'node:path';
@@ -40,10 +42,10 @@ let wheelPage = 0;
 let diag: DiagRecorder;
 const WIDGETS = ['dash', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'map', 'spotter', 'tower', 'battle', 'ticker', 'custom', 'session', 'lap', 'pressure', 'weather', 'saving', 'trend', 'duel', 'status', 'timing', 'laps', 'controls', 'chart_tyres', 'chart_pressure', 'chart_brakes', 'chart_env', 'chart_fuel', 'wheel', 'pip', 'coach', 'recommend', 'wear', 'energy', 'coast', 'sectors', 'classbest'] as const;
 interface Settings {
-  lang: 'de' | 'en'; demo: boolean; diag: boolean; game: GameChoice; iracingOk: boolean; port: number; lan: boolean; reserveLaps: number; coachVoice: boolean; coachVoiceLossOnly: boolean; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; wheelDash: DashDesign; lanToken: string; relay: string; communityHost: string; accounts: Record<string, { id: string; secret: string }>; share: boolean; pip: { on: boolean; car: number; code?: string; source: 'none' | 'obs' | 'twitch' | 'cam'; channels: Record<string, string> };
+  lang: 'de' | 'en'; demo: boolean; diag: boolean; game: GameChoice; iracingOk: boolean; track: TrackSettings; port: number; lan: boolean; reserveLaps: number; coachVoice: boolean; coachVoiceLossOnly: boolean; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; wheelDash: DashDesign; lanToken: string; relay: string; communityHost: string; accounts: Record<string, { id: string; secret: string }>; share: boolean; pip: { on: boolean; car: number; code?: string; source: 'none' | 'obs' | 'twitch' | 'cam'; channels: Record<string, string> };
   overlays: Record<string, { on: boolean; bounds?: Electron.Rectangle; scale?: number; opacity?: number; bg?: number; locked?: boolean }>;
 }
-const defaults: Settings = { lang: 'de', demo: false, diag: false, game: 'auto', iracingOk: false, port: 8642, coachVoice: false, coachVoiceLossOnly: false, lan: false, reserveLaps: 1, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, wheelDash: DASH_PRESETS.classic, lanToken: '', relay: '', communityHost: '', accounts: {}, share: true, pip: { on: false, car: -1, source: 'obs', channels: {} }, overlays: {} };
+const defaults: Settings = { lang: 'de', demo: false, diag: false, game: 'auto', iracingOk: false, track: TRACK_DEFAULTS, port: 8642, coachVoice: false, coachVoiceLossOnly: false, lan: false, reserveLaps: 1, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, wheelDash: DASH_PRESETS.classic, lanToken: '', relay: '', communityHost: '', accounts: {}, share: true, pip: { on: false, car: -1, source: 'obs', channels: {} }, overlays: {} };
 
 let settings: Settings;
 let win: BrowserWindow | null = null;
@@ -273,7 +275,39 @@ function coachFor(s: Snapshot): CoachInfo | null {
   return coachCache.info;
 }
 
+/** Lackierungs-Editor im eigenen Fenster. Schließen versteckt nur, damit nichts Ungespeichertes verloren geht. */
+let editor: BrowserWindow | null = null;
+const EDITOR_CALLS = /^(state|livery[A-Za-z]+|editorTop|editorOpacity)$/;
+/** Dateidialoge gehören an das Fenster, in dem gerade gearbeitet wird */
+const host = () => BrowserWindow.getFocusedWindow() ?? win!;
+async function openEditor() {
+  if (editor) { editor.show(); editor.focus(); return; }
+  const w = new BrowserWindow({
+    width: 1280, height: 820, minWidth: 900, minHeight: 600, title: 'Telemu – Design', icon: join(__dirname, 'icon.png'), backgroundColor: '#0d0f12', autoHideMenuBar: true,
+    webPreferences: { preload: join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, backgroundThrottling: false },
+  });
+  editor = w;
+  w.removeMenu();
+  w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  w.webContents.on('will-navigate', (e) => e.preventDefault());
+  w.on('close', (e) => { if (!quitting) { e.preventDefault(); w.hide(); } });
+  w.on('closed', () => { if (editor === w) editor = null; });
+  await w.loadFile(join(__dirname, 'index.html'), { hash: 'editor' });
+}
+
+const tracking = createTracking(() => settings.track, log);
+
 const api: Record<string, (...a: any[]) => unknown> = {
+  editorOpen: () => openEditor(),
+  editorTop: (on: boolean) => editor?.setAlwaysOnTop(!!on, 'screen-saver'),
+  editorOpacity: (v: number) => editor?.setOpacity(Math.max(0.4, Math.min(1, Number(v) || 1))),
+  trackStart: () => tracking.start(),
+  trackStop: () => tracking.stop(),
+  trackCenter: () => tracking.center(),
+  trackStatus: () => tracking.status(),
+  trackPickModel: () => tracking.pickModel(win!),
+  /** offizielle Modelldatei von Google – der Nutzer lädt sie selbst im Browser */
+  trackModelDownload: () => shell.openExternal('https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'),
   setups() {
     const dir = setupDir();
     setupFiles = dir && existsSync(dir) ? (readdirSync(dir, { recursive: true }) as string[]).filter((f) => f.toLowerCase().endsWith('.svm')).sort() : [];
@@ -298,7 +332,7 @@ const api: Record<string, (...a: any[]) => unknown> = {
     return readLimited(join(templateDir(), name)).bytes;
   },
   async liveryOpen(kind: string) {
-    const r = await dialog.showOpenDialog(win!, {
+    const r = await dialog.showOpenDialog(host(), {
       properties: ['openFile'], defaultPath: kind === 'template' || kind === 'region' ? templateDir() || undefined : undefined,
       filters: [kind === 'project' ? { name: 'Telemu', extensions: ['json'] } : { name: 'Bilder', extensions: ['psd', 'tga', 'png', 'jpg', 'jpeg'] }],
     });
@@ -326,7 +360,7 @@ const api: Record<string, (...a: any[]) => unknown> = {
   liveryLoad: (id: string) => readLivery(id)?.design ?? null,
   liveryDelete(id: string) { if (readLivery(id)) unlinkSync(liveryFile(id)); },
   async liverySave(json: string) {
-    const r = await dialog.showSaveDialog(win!, { defaultPath: 'lackierung.telemu.json' });
+    const r = await dialog.showSaveDialog(host(), { defaultPath: 'lackierung.telemu.json' });
     if (!r.canceled && r.filePath) writeFileSync(r.filePath, json);
   },
   /** Schreibt customskin.tga (und ggf. _region). Vorhandene Dateien werden vorher gesichert. */
@@ -336,7 +370,7 @@ const api: Record<string, (...a: any[]) => unknown> = {
     if (auto && !gameDir()) return '';
     if (toGame && gameDir()) dir = join(gameDir(), 'UserData', 'Liveries');
     else {
-      const r = await dialog.showOpenDialog(win!, { properties: ['openDirectory', 'createDirectory'] });
+      const r = await dialog.showOpenDialog(host(), { properties: ['openDirectory', 'createDirectory'] });
       if (r.canceled) return '';
       dir = r.filePaths[0];
     }
@@ -528,7 +562,10 @@ async function start() {
   await server.start(settings.port, settings.lan);
 
   ipcMain.handle('api', (e, name: string, ...args: unknown[]) => {
-    if (e.sender !== win?.webContents || !Object.hasOwn(api, name)) throw new Error('forbidden');
+    // Das Kamerafenster darf ausschließlich seine Werte melden
+    if (name === 'trackFrame' && tracking.isCamera(e.sender)) return { ...tracking.frame(args[0] as TrackStatus, args[1] as Pose | null), lang: settings.lang };
+    const fromEditor = !!editor && e.sender === editor.webContents && EDITOR_CALLS.test(name);
+    if ((e.sender !== win?.webContents && !fromEditor) || !Object.hasOwn(api, name)) throw new Error('forbidden');
     return api[name](...args);
   });
   ipcMain.on('overlay-ctl', (e, action) => overlayControl(e.sender, action));
@@ -543,12 +580,14 @@ async function start() {
   win.removeMenu();
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
-  win.on('closed', () => { quitting = true; win = null; app.quit(); });
+  win.on('closed', () => { quitting = true; win = null; tracking.close(); editor?.destroy(); app.quit(); });
   await win.loadFile(join(__dirname, 'index.html'));
   await introDone;
   win?.show();
   syncOverlays();
   updater.start(log);
+  globalShortcut.register('Control+Shift+Z', () => tracking.center());
+  if (settings.track?.autostart && (settings.track.head || settings.track.fov)) void tracking.start().catch(log);
   globalShortcut.register('Control+Shift+E', () => setEdit(!edit));
   // Lenkrad-Dash im Fenster auf die nächste Seite blättern
   globalShortcut.register('Control+Shift+D', () => { wheelPage++; });
@@ -584,6 +623,7 @@ process.on('uncaughtException', log);
 app.on('before-quit', () => { quitting = true; });
 // gleiche Kennung wie die Verknüpfung des Installers, damit die Taskleiste deren Symbol nutzt
 app.setAppUserModelId('de.telemu.app');
+registerCameraScheme();
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { win?.restore(); win?.focus(); });
