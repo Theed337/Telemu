@@ -18,6 +18,8 @@ const d: Record<string, [string, string]> = {
   airTrack: ['Luft · Strecke', 'Air · track'], rainWet: ['Regen · Nässe', 'Rain · wetness'], avgLap: ['Ø Stint', 'Stint average'], estLap: ['Voraussichtlich', 'Predicted'], lapsInStint: ['Runden im Stint', 'Laps in stint'],
   optimal: ['Optimum', 'optimal'], surface: ['Oberfläche', 'surface'], motorMap: ['Motormapping', 'Engine map'], time: ['Zeit', 'Time'], invalid: ['ungültig', 'invalid'],
   stale: ['Keine Live-Daten – letzte Werte', 'No live data – showing last values'],
+  w_chart_tyres: ['Verlauf Reifentemperatur', 'Tyre temperature history'], w_chart_pressure: ['Verlauf Reifendruck', 'Tyre pressure history'], w_chart_brakes: ['Verlauf Bremsen', 'Brake history'], w_chart_env: ['Verlauf Wetter', 'Weather history'], w_chart_fuel: ['Verbrauch je Runde', 'Use per lap'],
+  air: ['Luft', 'Air'], trackSurface: ['Strecke', 'Track'], collecting: ['Sammle Daten …', 'Collecting data …'], noFuelUse: ['Noch kein Verbrauch gemessen (erste volle Runde abwarten; bei ausgeschaltetem Verbrauch bleibt das leer).', 'No consumption measured yet (needs a full lap; stays empty if fuel use is off).'],
   o_bg: ['Hintergrund', 'Background'], o_fade: ['Deckkraft', 'Opacity'], o_lock: ['🔒 Fixieren', '🔒 Lock'],
   l_notFound: ['LMU stellt noch keine Daten bereit.', 'LMU is not providing data yet.'],
   l_step1: ['In LMU: Einstellungen → Gameplay → „Enable Plugins“ auf ON stellen.', 'In LMU: Settings → Gameplay → set “Enable Plugins” to ON.'],

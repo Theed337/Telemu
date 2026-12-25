@@ -7,6 +7,7 @@ import { at } from './engine/analysis';
 import { TyreMonitor, type TyreReport, type TyreTargets } from './engine/tyres';
 import { boxCall, type BoxCall } from './engine/boxCall';
 import { saving, trendPoint, type Saving, type TrendPoint } from './engine/insights';
+import { History, type HistoryPoint } from './engine/history';
 import { Spotter, type SpotterState } from './engine/spotter';
 import type { LmuData, TrackLine } from './sources/lmuRest';
 import type { Storage } from './storage';
@@ -15,7 +16,7 @@ export interface Snapshot {
   frame: Frame; plan: FuelPlan | null; advice: Advice[]; laps: Omit<LapRecord, 'samples'>[];
   delta: number | null; personalBest: number | null; stint: number;
   spotter: SpotterState;
-  saving: Saving[]; trend: TrendPoint[];
+  saving: Saving[]; trend: TrendPoint[]; history: HistoryPoint[];
   tyres: TyreReport; box: BoxCall | null; link?: LinkInfo | null; lmu?: LmuData | null;
   trackLine?: TrackLine | null;
   /** Spielprozess läuft, auch wenn noch keine Daten kommen */
@@ -23,6 +24,7 @@ export interface Snapshot {
 }
 
 export class Core {
+  private history = new History();
   private recorder = new LapRecorder();
   private laps: LapRecord[] = [];
   private key = ''; private sessionId: number | null = null; private lastET = 0;
@@ -36,7 +38,7 @@ export class Core {
   private storage: Storage;
   constructor(storage: Storage) { this.storage = storage; }
 
-  reset() { this.key = ''; this.sessionId = null; this.laps = []; this.best = null; this.pb = null; this.recorder.reset(); this.tyres.reset(); this.trend = []; this.spotter.reset(); }
+  reset() { this.key = ''; this.sessionId = null; this.laps = []; this.best = null; this.pb = null; this.recorder.reset(); this.tyres.reset(); this.trend = []; this.spotter.reset(); this.history.reset(); }
 
   tick(source: TelemetrySource | null): Snapshot {
     const frame: Frame = source?.read() ?? { source: 'none', session: null, player: null, cars: [] };
@@ -50,6 +52,7 @@ export class Core {
       }
       this.lastET = s.currentET;
       this.tyres.update(frame);
+      this.history.update(frame);
       const lap = this.recorder.update(frame);
       if (lap) {
         this.sessionId ??= this.storage.createSession({ track: s.track, type: s.type, vehicle: p.vehicle, className: p.className, source: frame.source, trackLength: s.trackLength });
@@ -69,6 +72,7 @@ export class Core {
     if (box?.reason === 'tyres' && box.lapsLeft <= 2) advice.unshift({ id: 'boxTyres', level: box.lapsLeft ? 'warn' : 'alert', values: [box.lap] });
     return {
       link: source?.link ?? null,
+      history: this.history.points,
       frame, plan, advice, box, spotter: this.spotter.update(frame), trend: this.trend, saving: plan ? saving(frame, plan, this.reserveLaps) : [], tyres: this.tyres.report(this.tyreTargets),
       laps: this.laps.slice(-30).map(({ samples, ...l }) => l), delta, personalBest: this.pb, stint: this.recorder.stint,
     };

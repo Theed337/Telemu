@@ -3,6 +3,7 @@ import type { Snapshot } from '../core/core';
 import type { Car } from '../core/types';
 import { t, fmt, fmtTime, fmtClock, type Lang } from './i18n';
 import { boxText, changeText } from './tyreText';
+import { lineChart, WHEEL_COLORS } from './chart';
 import { gapSeconds } from '../core/engine/insights';
 import { MIN_SECONDS } from '../core/engine/tyres';
 
@@ -36,6 +37,11 @@ export const FIELDS: Record<string, { label: string; value: (s: Snapshot) => str
   pitBy: { label: 'pitBy', value: (s) => String(s.box?.lap ?? s.plan!.pitByLap ?? '–') },
   brakeBias: { label: 'brakeBias', value: (s) => fmt((1 - s.frame.player!.brakeBiasRear) * 100) + ' %' },
 };
+
+const WHEELS = { de: ['VL', 'VR', 'HL', 'HR'], en: ['FL', 'FR', 'RL', 'RR'] };
+const wheelChart = (s: Snapshot, l: Lang, key: 'core' | 'kPa' | 'brake', unit: string) =>
+  lineChart(WHEELS[l].map((name, i) => ({ name, color: WHEEL_COLORS[i], values: s.history.map((h) => h[key][i]) })), unit)
+  || `<div class="msg">${esc(t(l, 'collecting'))}</div>`;
 
 export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
   dash: (s, l) => {
@@ -166,6 +172,20 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     const p = s.frame.player!;
     const aid = (k: string, [v, max]: [number, number]) => stat(k, max > 0 ? `${v} / ${max}` : '–');
     return `<div class="grid">${aid('TC', p.aids.tc)}${aid('TC Slip', p.aids.tcSlip)}${aid('TC Cut', p.aids.tcCut)}${aid('ABS', p.aids.abs)}${aid(t(l, 'motorMap'), p.aids.motorMap)}${stat(t(l, 'brakeBias'), fmt((1 - p.brakeBiasRear) * 100) + ' %')}</div>`;
+  },
+  chart_tyres: (s, l) => wheelChart(s, l, 'core', '°C'),
+  chart_pressure: (s, l) => wheelChart(s, l, 'kPa', 'kPa'),
+  chart_brakes: (s, l) => wheelChart(s, l, 'brake', '°C'),
+  chart_env: (s, l) => lineChart([
+    { name: t(l, 'air'), color: '#4ea1ff', values: s.history.map((h) => h.air) },
+    { name: t(l, 'trackSurface'), color: '#fbbf24', values: s.history.map((h) => h.track) },
+  ], '°C', 1) || `<div class="msg">${esc(t(l, 'collecting'))}</div>`,
+  chart_fuel: (s, l) => {
+    const laps = s.laps.filter((x) => x.fuelUsed !== null);
+    if (!laps.length) return `<div class="msg">${esc(t(l, 'noFuelUse'))}</div>`;
+    const ve = laps.filter((x) => x.veUsed !== null);
+    const max = Math.max(...laps.map((x) => x.fuelUsed!));
+    return `<div class="bars">${laps.slice(-15).map((x) => `<div><i style="height:${Math.round((x.fuelUsed! / max) * 100)}%"></i><small>${x.lap}</small></div>`).join('')}</div><div class="grid">${stat(t(l, 'perLap'), fmt(s.plan!.fuel.avg5, 2) + ' l')}${stat(t(l, 've'), ve.length ? fmt(ve[ve.length - 1].veUsed! * 100, 2) + ' %' : '–')}</div>`;
   },
   map: (s) => {
     const track = s.frame.session!.track;
