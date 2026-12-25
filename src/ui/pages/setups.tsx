@@ -1,0 +1,36 @@
+import { useEffect, useState } from 'react';
+import { t } from '../i18n';
+import { call, type PageProps } from '../bridge';
+import { diffSetups, parseSetup, type SetupValue } from '../../core/engine/setup';
+import { Card, Table } from './common';
+
+export function Setups({ lang }: PageProps) {
+  const [files, setFiles] = useState<string[]>([]);
+  const [names, setNames] = useState(['', '']);
+  const [values, setValues] = useState<SetupValue[][]>([[], []]);
+  const [msg, setMsg] = useState('');
+  useEffect(() => { void call<string[]>('setups').then(setFiles); }, []);
+  const pick = async (i: number, name: string) => {
+    setNames((n) => n.map((x, k) => (k === i ? name : x)));
+    const v = name ? parseSetup(await call<string>('setupRead', name)) : [];
+    setValues((old) => old.map((x, k) => (k === i ? v : x)));
+  };
+  const [a, b] = values;
+  return (
+    <div className="cards">
+      <Card title={t(lang, 'setups')} wide>
+        {!files.length && <p>{t(lang, 'noSetups')}</p>}
+        <div className="form">{[0, 1].map((i) => (
+          <label key={i}>Setup {i ? 'B' : 'A'}<select value={names[i]} onChange={(e) => pick(i, e.target.value)}><option value="">–</option>{files.map((f) => <option key={f} value={f}>{f}</option>)}</select></label>
+        ))}</div>
+        {names[0] && <button onClick={() => call<string>('setupBackup', names[0]).then((p) => setMsg(t(lang, 'backedUp', [p])))}>{t(lang, 'backupSetup')}</button>}
+        {msg && <p>{msg}</p>}
+      </Card>
+      {a.length > 0 && <Card title={b.length ? t(lang, 'differences') : names[0]} wide>
+        {b.length
+          ? <Table head={['', 'A', 'B']} rows={diffSetups(a, b).map((d) => [d.key, d.a, d.b])} />
+          : <Table head={['', '']} rows={a.map((v) => [v.key, v.value])} />}
+      </Card>}
+    </div>
+  );
+}

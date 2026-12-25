@@ -1,3 +1,5 @@
+import { parseSetup, diffSetups } from '../src/core/engine/setup.ts';
+import { training } from '../src/core/engine/training.ts';
 import { encodeTga, decodeTga } from '../src/core/livery/tga.ts';
 import { Spotter } from '../src/core/engine/spotter.ts';
 import { segmentTimes } from '../src/core/engine/segments.ts';
@@ -224,4 +226,15 @@ test('TGA: schreiben und lesen ergibt dasselbe Bild, auch RLE', () => {
   const rle = new Uint8Array([0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 1, 0, 24, 32, 129, 30, 20, 10]);
   assert.deepEqual([...decodeTga(rle).data], [10, 20, 30, 255, 10, 20, 30, 255]);
   assert.throws(() => decodeTga(new Uint8Array(18)));
+});
+
+test('Setups vergleichen und Training auswerten', () => {
+  const a = parseSetup('[FRONTLEFT]\r\nPressureSetting=10//150 kPa\r\n//Kommentar\r\nCamber=3');
+  assert.deepEqual(a, [{ key: 'FRONTLEFT · PressureSetting', value: '150 kPa' }, { key: 'FRONTLEFT · Camber', value: '3' }]);
+  const b = parseSetup('[FRONTLEFT]\nPressureSetting=12//154 kPa\nCamber=3');
+  assert.deepEqual(diffSetups(a, b), [{ key: 'FRONTLEFT · PressureSetting', a: '150 kPa', b: '154 kPa' }]);
+  const lap = (pace: number) => Array.from({ length: 13 }, (_, i) => ({ d: i * 100, t: i * pace })) as any;
+  const t = training([lap(2), lap(2.5), lap(3)], 4)!;
+  assert.equal(t.theoretical, 24); assert.equal(t.average, 30);
+  assert.equal(training([lap(2)]), null);
 });

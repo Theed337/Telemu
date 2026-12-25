@@ -1,7 +1,7 @@
 /** HTML-Widgets für Overlays und Dashboard-Kacheln. Alle Texte werden maskiert. */
 import type { Snapshot } from '../core/core';
 import type { Car } from '../core/types';
-import { t, fmt, fmtTime, type Lang } from './i18n';
+import { t, fmt, fmtTime, fmtClock, type Lang } from './i18n';
 import { boxText, changeText } from './tyreText';
 
 const esc = (s: unknown) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -18,6 +18,22 @@ function gapTo(me: Car, o: Car): number {
   if (g < -lap / 2) g += lap;
   return g;
 }
+
+/** Felder für das selbst zusammengestellte Overlay. */
+export const FIELDS: Record<string, { label: string; value: (s: Snapshot) => string }> = {
+  speed: { label: 'speed', value: (s) => fmt(s.frame.player!.speedKmh, 0) },
+  gear: { label: 'gear', value: (s) => (s.frame.player!.gear < 0 ? 'R' : String(s.frame.player!.gear || 'N')) },
+  delta: { label: 'delta', value: (s) => (s.delta === null ? '–' : (s.delta > 0 ? '+' : '') + s.delta.toFixed(2)) },
+  lastLap: { label: 'lastLap', value: (s) => fmtTime(s.frame.player!.lastLap) },
+  bestLap: { label: 'bestLap', value: (s) => fmtTime(s.frame.player!.bestLap) },
+  position: { label: 'classPos', value: (s) => `P${s.frame.player!.classPlace}` },
+  lap: { label: 'lap', value: (s) => String(s.frame.player!.lap) },
+  fuel: { label: 'fuel', value: (s) => fmt(s.frame.player!.fuel) + ' l' },
+  ve: { label: 've', value: (s) => (s.frame.player!.virtualEnergy === null ? '–' : fmt(s.frame.player!.virtualEnergy! * 100) + ' %') },
+  perLap: { label: 'perLap', value: (s) => fmt(s.plan!.fuel.avg5, 2) + ' l' },
+  pitBy: { label: 'pitBy', value: (s) => String(s.box?.lap ?? s.plan!.pitByLap ?? '–') },
+  brakeBias: { label: 'brakeBias', value: (s) => fmt((1 - s.frame.player!.brakeBiasRear) * 100) + ' %' },
+};
 
 export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
   dash: (s, l) => {
@@ -76,6 +92,26 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
       const d = c.lastLap && me.lastLap ? me.lastLap - c.lastLap : null;
       return row([`P${c.classPlace}`, c.driver, len ? (gap > 0 ? '+' : '') + gap.toFixed(1) : '–', fmtTime(c.lastLap), d === null ? '–' : (d > 0 ? '+' : '') + d.toFixed(3), fmtTime(c.bestLap)]);
     }).join('')}</table>`;
+  },
+  tower: (s) => `<table>${[...s.frame.cars].sort((a, b) => a.place - b.place).slice(0, 20).map((c) => row([c.place, c.driver, c.className, c.inPits ? 'PIT' : fmtTime(c.lastLap)], c.isPlayer ? 'me' : '')).join('')}</table>`,
+  battle: (s) => {
+    const me = s.frame.cars.find((c) => c.isPlayer);
+    if (!me) return '';
+    const ahead = s.frame.cars.find((c) => c.className === me.className && c.classPlace === me.classPlace - 1);
+    const other = ahead ?? s.frame.cars.find((c) => c.className === me.className && c.classPlace === me.classPlace + 1);
+    if (!other) return '';
+    const gap = Math.abs((other.laps - me.laps) * (me.estLap || other.estLap) + other.timeIntoLap - me.timeIntoLap);
+    const side = (c: Car) => `<div class="stat"><small>P${c.classPlace} ${esc(c.className)}</small><b>${esc(c.driver)}</b><small>${esc(fmtTime(c.lastLap))}</small></div>`;
+    return `<div class="battle">${side(ahead ? other : me)}<div class="vs">${gap.toFixed(1)} s</div>${side(ahead ? me : other)}</div>`;
+  },
+  ticker: (s, l) => {
+    const x = s.frame.session!, left = x.remaining;
+    return `<div class="ticker"><b>${esc(x.track)}</b><span>${esc(t(l, 'remaining'))} ${left === null ? '–' : fmtClock(left)}</span><span>${fmt(x.ambientC, 0)} °C / ${fmt(x.trackC, 0)} °C</span><span>${esc(t(l, 'rainNow'))} ${fmt(x.rain * 100, 0)} %</span></div>`;
+  },
+  custom: (s, l) => {
+    const cfg = (s as Snapshot & { custom?: { fields: string[]; columns: number } }).custom;
+    if (!cfg) return '';
+    return `<div class="grid" style="grid-template-columns:repeat(${Math.min(4, Math.max(1, cfg.columns | 0))},1fr)">${cfg.fields.filter((f) => FIELDS[f]).map((f) => stat(t(l, FIELDS[f].label), FIELDS[f].value(s))).join('')}</div>`;
   },
   map: (s) => {
     if (s.frame.session!.track !== mapTrack) { mapPoints.clear(); mapTrack = s.frame.session!.track; }

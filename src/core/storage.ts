@@ -50,6 +50,15 @@ export class Storage {
     return (this.db.prepare(`SELECT s.id AS sessionId, s.started, s.track, s.className, s.vehicle, s.trackLength, l.time, l.valid, l.pit
       FROM laps l JOIN sessions s ON s.id=l.sessionId WHERE s.source!='demo' ORDER BY l.id`).all() as any[]).map((r) => ({ ...r, valid: !!r.valid, pit: !!r.pit }));
   }
+  /** Die letzten gültigen Runden je Strecke und Klasse (ohne Demo) für das Training. */
+  recentLaps(track: string, className: string, limit = 15): number[] {
+    return (this.db.prepare(`SELECT l.id FROM laps l JOIN sessions s ON s.id=l.sessionId
+      WHERE s.track=? AND s.className=? AND s.source!='demo' AND l.valid=1 AND l.pit=0 AND l.time IS NOT NULL ORDER BY l.id DESC LIMIT ?`).all(track, className, limit) as { id: number }[]).map((r) => r.id);
+  }
+  tracks(): { track: string; className: string; laps: number; best: number | null }[] {
+    return this.db.prepare(`SELECT s.track, s.className, COUNT(l.id) AS laps, MIN(CASE WHEN l.valid=1 AND l.pit=0 THEN l.time END) AS best
+      FROM laps l JOIN sessions s ON s.id=l.sessionId WHERE s.source!='demo' GROUP BY s.track, s.className ORDER BY s.track, s.className`).all() as unknown as { track: string; className: string; laps: number; best: number | null }[];
+  }
   deleteSession(id: number) { this.db.prepare('DELETE FROM sessions WHERE id=?').run(id); }
   backup(target: string) { this.db.exec(`VACUUM INTO '${target.replace(/'/g, "''")}'`); }
   close() { this.db.close(); }

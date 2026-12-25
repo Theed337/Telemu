@@ -13,7 +13,8 @@ const es = new EventSource('/events' + (q.get('token') ? `?token=${encodeURIComp
 es.onmessage = (e) => {
   const s = JSON.parse(e.data) as Snapshot & { lang: Lang };
   const l = s.lang;
-  const ready = s.frame.player && s.plan;
+  // Broadcast-Widgets brauchen kein eigenes Fahrzeug
+  const ready = ['tower', 'ticker'].includes(id) ? s.frame.session : s.frame.player && s.plan;
   root.innerHTML = (s.frame.source === 'demo' ? '<div class="demo">DEMO</div>' : '') + (ready ? widgets[id]?.(s, l) ?? '' : '');
   if (document.body.classList.contains('edit')) root.innerHTML += `<div class="name">${esc(t(l, 'w_' + id))}</div>`;
 };

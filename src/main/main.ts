@@ -7,6 +7,7 @@ import { Storage } from '../core/storage';
 import { DemoSource } from '../core/sources/demo';
 import { simulate } from '../core/engine/strategy';
 import { corners, deltaTrace } from '../core/engine/analysis';
+import { training } from '../core/engine/training';
 import { planTeam } from '../core/engine/teamPlan';
 import { buildProfile } from '../core/engine/profile';
 import { readLmu, type LmuData } from '../core/sources/lmuRest';
@@ -15,12 +16,12 @@ import { SharedMemorySource } from './shmSource';
 import { OverlayServer } from './overlayServer';
 import { Updater } from './updater';
 
-const WIDGETS = ['dash', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'map', 'spotter'] as const;
+const WIDGETS = ['dash', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'map', 'spotter', 'tower', 'battle', 'ticker', 'custom'] as const;
 interface Settings {
-  lang: 'de' | 'en'; demo: boolean; port: number; lan: boolean; reserveLaps: number; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string;
+  lang: 'de' | 'en'; demo: boolean; port: number; lan: boolean; reserveLaps: number; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number;
   overlays: Record<string, { on: boolean; bounds?: Electron.Rectangle; scale?: number; opacity?: number }>;
 }
-const defaults: Settings = { lang: 'de', demo: false, port: 8642, lan: false, reserveLaps: 1, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', overlays: {} };
+const defaults: Settings = { lang: 'de', demo: false, port: 8642, lan: false, reserveLaps: 1, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, overlays: {} };
 
 let settings: Settings;
 let win: BrowserWindow | null = null;
@@ -130,8 +131,28 @@ function readLimited(path: string) {
   return { name: basename(path), bytes: readFileSync(path) };
 }
 let templates: string[] = [];
+let setupFiles: string[] = [];
+const setupDir = () => (gameDir() ? join(gameDir(), 'UserData', 'player', 'Settings') : '');
+function setupPath(name: string) {
+  if (!setupFiles.includes(name)) throw new Error('forbidden');
+  return join(setupDir(), name);
+}
 
 const api: Record<string, (...a: any[]) => unknown> = {
+  setups() {
+    const dir = setupDir();
+    setupFiles = dir && existsSync(dir) ? (readdirSync(dir, { recursive: true }) as string[]).filter((f) => f.toLowerCase().endsWith('.svm')).sort() : [];
+    return setupFiles;
+  },
+  setupRead: (name: string) => readFileSync(setupPath(name), 'latin1'),
+  setupBackup(name: string) {
+    const target = join(dataDir(), 'setup-backups', `${new Date().toISOString().replace(/[:.]/g, '-')}-${basename(name)}`);
+    mkdirSync(join(dataDir(), 'setup-backups'), { recursive: true });
+    copyFileSync(setupPath(name), target);
+    return target;
+  },
+  tracks: () => storage.tracks(),
+  training: (track: string, className: string) => training(storage.recentLaps(track, className).map((id) => storage.trace(id))),
   liveryTemplates() {
     const dir = templateDir();
     templates = dir && existsSync(dir) ? (readdirSync(dir, { recursive: true }) as string[]).filter((f) => LIVERY_TYPES.test(f)).sort() : [];
@@ -274,7 +295,7 @@ async function start() {
     try {
       snapshot = core.tick(source);
       snapshot.lmu = lmu;
-      if (++n % 2 === 0) server.broadcast({ ...snapshot, lang: settings.lang });
+      if (++n % 2 === 0) server.broadcast({ ...snapshot, lang: settings.lang, custom: { fields: settings.customFields, columns: settings.customColumns } });
       if (n % 4 === 0) win?.webContents.send('snapshot', snapshot);
     } catch (e) { log(e); }
   }, 33);
