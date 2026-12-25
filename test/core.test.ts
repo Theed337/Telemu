@@ -415,3 +415,15 @@ test('Segeln: nur Meter ohne Gas und Bremse zählen, Sprünge nicht', () => {
   const at = (d: number, th: number, br: number) => ({ t: 0, d, v: 0, th, br, st: 0, g: 3, rpm: 0, x: 0, z: 0 });
   assert.equal(coasted([at(0, 1, 0), at(10, 0, 0), at(30, 0, 0), at(40, 0, 1), at(5000, 0, 0)]), 30);
 });
+
+import { flagFor, rawDiag } from '../src/core/shm/parser.ts';
+
+test('Flaggen: Abbruch und Full Course Yellow gehen vor, sonst Gelb oder Blau', () => {
+  assert.deepEqual([flagFor(7, true, 6), flagFor(6, true, 6), flagFor(5, true, 6), flagFor(5, false, 6), flagFor(5, false, 0)], ['red', 'fcy', 'yellow', 'blue', null]);
+});
+
+test('Testfahrt-Protokoll: Rohwerte enthalten keine Namen', () => {
+  const raw = rawDiag(readFileSync(new URL('./fixture.bin', import.meta.url)));
+  assert.ok(raw && 'mSpeedLimiterActive' in raw && 'mFlag' in raw);
+  assert.ok(Object.values(raw).every((v) => typeof v === 'number' || (Array.isArray(v) && v.every((n) => typeof n === 'number'))));
+});

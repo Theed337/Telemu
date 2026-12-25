@@ -1,5 +1,6 @@
 import { coach, paceNotes, parseReference, type CoachInfo, type ReferenceLap } from '../core/engine/coach';
 import { gunzipSync, gzipSync } from 'node:zlib';
+import { DiagRecorder } from './diag';
 import { DEFAULT_RELAY } from '../core/relay/protocol';
 import { app, BrowserWindow, ipcMain, dialog, globalShortcut, screen, shell, desktopCapturer } from 'electron';
 import { Community } from './community';
@@ -36,12 +37,13 @@ function intro(): Promise<void> {
 }
 let community: Community;
 let wheelPage = 0;
+let diag: DiagRecorder;
 const WIDGETS = ['dash', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'map', 'spotter', 'tower', 'battle', 'ticker', 'custom', 'session', 'lap', 'pressure', 'weather', 'saving', 'trend', 'duel', 'status', 'timing', 'laps', 'controls', 'chart_tyres', 'chart_pressure', 'chart_brakes', 'chart_env', 'chart_fuel', 'wheel', 'pip', 'coach', 'recommend', 'wear', 'energy', 'coast', 'sectors', 'classbest'] as const;
 interface Settings {
-  lang: 'de' | 'en'; demo: boolean; port: number; lan: boolean; reserveLaps: number; coachVoice: boolean; coachVoiceLossOnly: boolean; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; wheelDash: DashDesign; lanToken: string; relay: string; communityHost: string; accounts: Record<string, { id: string; secret: string }>; share: boolean; pip: { on: boolean; car: number; code?: string; source: 'none' | 'obs' | 'twitch' | 'cam'; channels: Record<string, string> };
+  lang: 'de' | 'en'; demo: boolean; diag: boolean; port: number; lan: boolean; reserveLaps: number; coachVoice: boolean; coachVoiceLossOnly: boolean; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; wheelDash: DashDesign; lanToken: string; relay: string; communityHost: string; accounts: Record<string, { id: string; secret: string }>; share: boolean; pip: { on: boolean; car: number; code?: string; source: 'none' | 'obs' | 'twitch' | 'cam'; channels: Record<string, string> };
   overlays: Record<string, { on: boolean; bounds?: Electron.Rectangle; scale?: number; opacity?: number; bg?: number; locked?: boolean }>;
 }
-const defaults: Settings = { lang: 'de', demo: false, port: 8642, coachVoice: false, coachVoiceLossOnly: false, lan: false, reserveLaps: 1, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, wheelDash: DASH_PRESETS.classic, lanToken: '', relay: '', communityHost: '', accounts: {}, share: true, pip: { on: false, car: -1, source: 'obs', channels: {} }, overlays: {} };
+const defaults: Settings = { lang: 'de', demo: false, diag: false, port: 8642, coachVoice: false, coachVoiceLossOnly: false, lan: false, reserveLaps: 1, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, wheelDash: DASH_PRESETS.classic, lanToken: '', relay: '', communityHost: '', accounts: {}, share: true, pip: { on: false, car: -1, source: 'obs', channels: {} }, overlays: {} };
 
 let settings: Settings;
 let win: BrowserWindow | null = null;
@@ -477,6 +479,7 @@ const api: Record<string, (...a: any[]) => unknown> = {
     if (!r.canceled) { settings.telemetryDir = r.filePaths[0]; save(); }
   },
   openDataDir: () => shell.openPath(dataDir()),
+  openDiagDir: () => { const dir = join(dataDir(), 'diagnose'); mkdirSync(dir, { recursive: true }); return shell.openPath(dir); },
   checkUpdate: () => updater.check(),
   installUpdate: () => updater.install(),
   community: () => community.view(),
@@ -504,6 +507,7 @@ const api: Record<string, (...a: any[]) => unknown> = {
 
 async function start() {
   settings = load();
+  diag = new DiagRecorder(join(dataDir(), 'diagnose'), app.getVersion());
   if (!settings.relay) settings.relay = DEFAULT_RELAY;
   storage = new Storage(join(dataDir(), 'telemu.sqlite'));
   try { backup(); } catch (e) { log(e); }
@@ -554,6 +558,8 @@ async function start() {
   setInterval(() => {
     try {
       snapshot = core.tick(source);
+      if (settings.diag && source instanceof SharedMemorySource && source.raw) diag.add(source.raw, snapshot);
+      else if (!settings.diag) diag.stop();
       snapshot.coach = coachFor(snapshot);
       snapshot.lmu = lmu;
       snapshot.gameRunning = gameRunning;

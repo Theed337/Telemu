@@ -62,6 +62,35 @@ export function gameInfo(buf: Buffer) {
 
 const time = (v: number) => (v > 0 ? v : null);
 
+/** Flagge für den eigenen Fahrer. Sektor-Gelb (mSectorFlag) ist noch nicht im Spiel bestätigt und bleibt außen vor. */
+export function flagFor(gamePhase: number, underYellow: boolean, vehicleFlag: number): Player['flag'] {
+  return gamePhase === 7 ? 'red' : gamePhase === 6 ? 'fcy' : underYellow ? 'yellow' : vehicleFlag === 6 ? 'blue' : null;
+}
+
+/** Unveränderte Rohwerte des eigenen Autos für das Testfahrt-Protokoll (ohne Namen). */
+export function rawDiag(buf: Buffer): Record<string, number | number[]> | null {
+  if (buf.length < BUFFER_SIZE) return null;
+  const root = new View(buf, 'LMUObjectOut');
+  const scoring = root.sub('scoring'), info = scoring.sub('scoringInfo'), tele = root.sub('telemetry');
+  const ti = tele.num('playerVehicleIdx');
+  if (!tele.bool('playerHasVehicle') || ti >= 104) return null;
+  const t = tele.sub('telemInfo', ti);
+  const out: Record<string, number | number[]> = {};
+  for (const k of ['mGamePhase', 'mYellowFlagState', 'mSessionTimeRemaining']) out[k] = info.num(k);
+  out.mSectorFlag = info.list('mSectorFlag');
+  const count = Math.min(info.num('mNumVehicles'), 104);
+  for (let i = 0; i < count; i++) {
+    const v = scoring.sub('vehScoringInfo', i);
+    if (!v.bool('mIsPlayer')) continue;
+    for (const k of ['mFlag', 'mUnderYellow', 'mCountLapFlag', 'mSector', 'mInPits', 'mPitState', 'mCurSector1', 'mCurSector2', 'mLastSector1', 'mLastSector2', 'mLastLapTime']) out[k] = v.num(k);
+  }
+  for (const k of ['mLapNumber', 'mCurrentSector', 'mSpeedLimiter', 'mSpeedLimiterActive', 'mSpeedLimiterAvailable', 'mStateOfCharge', 'mBatteryChargeFraction', 'mVirtualEnergy', 'mFuel', 'mRearBrakeBias',
+    'mTC', 'mTCMax', 'mTCSlip', 'mTCSlipMax', 'mTCCut', 'mTCCutMax', 'mABS', 'mABSMax', 'mMotorMap', 'mMotorMapMax', 'mTCActive', 'mABSActive', 'mLiftAndCoastProgress', 'mTrackLimitsSteps']) out[k] = t.num(k);
+  const wheels = [0, 1, 2, 3].map((i) => t.sub('mWheels', i));
+  for (const k of ['mPressure', 'mWear', 'mBrakeTemp', 'mTireCarcassTemperature']) out[k] = wheels.map((w) => Math.round(w.num(k) * 1000) / 1000);
+  return out;
+}
+
 export function parseFrame(buf: Buffer): Frame | null {
   if (buf.length < BUFFER_SIZE) return null;
   const root = new View(buf, 'LMUObjectOut');
@@ -131,6 +160,7 @@ export function parseFrame(buf: Buffer): Frame | null {
         tc: [t.num('mTC'), t.num('mTCMax')], tcSlip: [t.num('mTCSlip'), t.num('mTCSlipMax')], tcCut: [t.num('mTCCut'), t.num('mTCCutMax')],
         abs: [t.num('mABS'), t.num('mABSMax')], motorMap: [t.num('mMotorMap'), t.num('mMotorMapMax')],
       },
+      limiter: t.bool('mSpeedLimiterActive'), flag: flagFor(info.num('mGamePhase'), sc.bool('mUnderYellow'), sc.num('mFlag')),
       pitstops: sc.num('mNumPitstops'), penalties: sc.num('mNumPenalties'),
       damage: t.list('mDentSeverity').reduce((a, b) => a + b, 0),
       x: car.x, z: car.z,

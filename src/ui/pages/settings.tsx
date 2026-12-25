@@ -25,6 +25,11 @@ export function Settings({ state, lang, refresh }: PageProps) {
         {state.sourceError && <p className="bad">{state.sourceError}</p>}
         <p><small>{t(lang, 'disclaimer')}</small></p>
       </Card>
+      <Card title={t(lang, 'diagTitle')}>
+        <p>{t(lang, 'diagHelp')}</p>
+        <label className="row"><input type="checkbox" checked={s.diag} onChange={(e) => set({ diag: e.target.checked })} />{t(lang, 'diagOn')}</label>
+        <button onClick={() => call('openDiagDir')}>{t(lang, 'diagOpen')}</button>
+      </Card>
     </div>
   );
 }

@@ -20,6 +20,8 @@ export interface Player {
   /** Fahrhilfen als [Stufe, höchste Stufe]; höchste 0 = nicht vorhanden */
   aids: Record<'tc' | 'tcSlip' | 'tcCut' | 'abs' | 'motorMap', [number, number]>; pitstops: number; penalties: number; damage: number;
   x: number; z: number; heading: number; wheels: Wheel[];
+  /** nicht jede Quelle liefert das */
+  limiter?: boolean; flag?: 'red' | 'fcy' | 'yellow' | 'blue' | null;
 }
 export interface Session {
   track: string; type: 'test' | 'practice' | 'qualifying' | 'warmup' | 'race'; phase: number;

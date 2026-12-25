@@ -109,8 +109,11 @@ export function dashHtml(design: DashDesign, s: Snapshot | null, l: Lang, page =
   const d = fitDesign(design);
   const shown = d.pages[((page % d.pages.length) + d.pages.length) % d.pages.length];
   const p = s?.frame.player;
-  const banner = !d.banner || !p ? '' : p.inPits ? `<div class="wb pit">${esc(t(l, 'inPitLane'))}</div>`
-    : s!.box && s!.box.lapsLeft <= 2 ? `<div class="wb${s!.box.lapsLeft ? '' : ' now'}">${esc(boxText(l, s!.box))}</div>` : '';
+  // Flagge geht vor Boxengasse vor Box-Warnung
+  const note = !p ? null : p.flag ? { cls: ' ' + p.flag, text: t(l, 'flag_' + p.flag) }
+    : p.inPits ? (p.limiter === undefined ? { cls: ' pit', text: t(l, 'inPitLane') } : p.limiter ? { cls: ' pit', text: t(l, 'pitLimiterOn') } : { cls: ' now', text: t(l, 'pitLimiterOff') })
+    : s!.box && s!.box.lapsLeft <= 2 ? { cls: s!.box.lapsLeft ? '' : ' now', text: boxText(l, s!.box) } : null;
+  const banner = d.banner && note ? `<div class="wb${note.cls}">${esc(note.text)}</div>` : '';
   return `<div class="wdash th-${d.theme} st-${d.style}"${d.bg ? ` style="background:${d.bg}"` : ''}>${shown.items.map((i) => `<div class="f f-${esc(i.field)}" style="grid-column:${i.x + 1}/span ${i.w};grid-row:${i.y + 1}/span ${i.h}${i.color ? `;--c:${i.color}` : ''}">${dashContent(i.field, s, l)}</div>`).join('')}${banner}${d.pages.length > 1 ? `<div class="wp">${d.pages.map((x) => `<i class="${x === shown ? 'on' : ''}"></i>`).join('')}</div>` : ''}</div>`;
 }
 

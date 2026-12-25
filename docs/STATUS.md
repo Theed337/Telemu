@@ -28,7 +28,7 @@
 | Lackierungs-Editor (2D, neuer Aufbau seit 0.19) | im Spiel zu testen | Mit echten Vorlagen geprüft (BMW M4 LMGT3, Oreca); Ergebnis im Spiel noch prüfen |
 | Verlaufsdiagramme | im Spiel zu testen | Mit Testdaten geprüft |
 | Kacheln frei verschieben | fertig |  |
-| Lenkrad-Dash: Seiten, Farben, Einblendung bei TC/ABS | im Spiel zu testen | Fahrhilfen und Sektoren nur mit Demo-Daten geprüft; keine Flaggen (werden nicht gelesen) |
+| Lenkrad-Dash: Seiten, Farben, Einblendung bei TC/ABS | im Spiel zu testen | Fahrhilfen und Sektoren nur mit Demo-Daten geprüft; Flaggen und Limiter seit 0.25 gelesen, im Spiel noch nicht bestätigt; Sektor-Gelb bleibt außen vor |
 | Dashboard-Kacheln Empfehlung, Energie, Reifenabbau, Sektoren, Lift & Coast, Klassen-Bestzeiten | im Spiel zu testen | Lift & Coast zählt nur Runden der laufenden Sitzung; Skala der Batterieanzeige im Spiel noch nicht bestätigt |
 | Lenkrad-Dash zum Selbstgestalten | im Spiel zu testen | Nur Bildschirme, die Windows als Monitor erkennt |
 | KI-Fragen an den Ingenieur (optional) | geplant | Braucht einen KI-Dienst |

@@ -11,6 +11,8 @@ export class SharedMemorySource implements TelemetrySource {
   private lastChange = 0; private signature = ''; private retryAt = 0;
   private readonly name: string;
   lastError: string | null = null;
+  /** zuletzt gelesener Spielspeicher, für das Testfahrt-Protokoll */
+  get raw(): Buffer | null { return this.view ? this.buf : null; }
   link: LinkInfo = { state: 'notFound' };
 
   constructor(name = 'LMU_Data') {
