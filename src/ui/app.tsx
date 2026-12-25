@@ -1,5 +1,7 @@
 import { createRoot } from 'react-dom/client';
-import { Fragment, useEffect, useState } from 'react';
+import { dueNote } from '../core/engine/coach';
+import { noteText } from './widgets';
+import { Fragment, useEffect, useState, useRef } from 'react';
 import { call, onSnapshot, type AppState } from './bridge';
 import { t } from './i18n';
 import { modules } from './modules';
@@ -53,9 +55,9 @@ function App() {
 
   useEffect(() => { try { document.documentElement.dataset.accent = localStorage.getItem('accent') ?? ''; } catch { /* Standardfarbe */ } }, []);
   // Spotter hat Vorrang: laufende Ansagen werden abgebrochen
-  const say = (key: string, urgent: boolean) => {
+  const say = (key: string, urgent: boolean, plain = false) => {
     if (!state) return;
-    const u = new SpeechSynthesisUtterance(t(state.settings.lang, key));
+    const u = new SpeechSynthesisUtterance(plain ? key : t(state.settings.lang, key));
     u.lang = state.settings.lang === 'de' ? 'de-DE' : 'en-US';
     u.rate = 1.2;
     if (urgent) speechSynthesis.cancel();
@@ -66,6 +68,18 @@ function App() {
   useEffect(() => { if (state?.settings.spotter) { if (side) say('s_' + side, true); else if (clear) say('s_clear', true); } }, [side, clear]);
   useEffect(() => { if (state?.settings.spotter && hazard) say('s_hazard', true); }, [hazard]);
   useEffect(() => { if (state?.settings.speech && boxNow) say('s_box', false); }, [boxNow]);
+  // Kurvenansagen vom Coach: jede Bremszone einmal je Runde
+  const called = useRef('');
+  const me = snap?.frame.player, notes = snap?.coach?.notes;
+  useEffect(() => {
+    if (!state?.settings.coachVoice || !me || !notes || me.inPits || me.speedKmh < 40) return;
+    const length = snap!.frame.session?.trackLength ?? 0;
+    const note = length ? dueNote(notes, me.lapDist, me.speedKmh, length) : null;
+    const key = note ? `${me.lap}:${note.n}` : '';
+    if (!note || key === called.current || (state.settings.coachVoiceLossOnly && !note.tip)) return;
+    called.current = key;
+    if (!speechSynthesis.speaking) say(noteText(state.settings.lang, note), false, true);
+  }, [me?.lapDist]);
   if (!state) return null;
   const lang = state.settings.lang;
   const Page = (modules.find((m) => m.id === page) ?? modules[0]).page;

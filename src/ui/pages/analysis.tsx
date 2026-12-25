@@ -8,7 +8,7 @@ import type { Corner } from '../../core/engine/analysis';
 import type { Sample } from '../../core/types';
 import { Card, Table } from './common';
 import { Chart } from './chart';
-import { tipText } from '../widgets';
+import { noteText, tipText } from '../widgets';
 import type { Tip } from '../../core/engine/coach';
 
 interface Compare { ref: Sample[]; cmp: Sample[]; delta: { d: number; dt: number }[]; corners: Corner[] }
@@ -16,7 +16,7 @@ type Opt = { id: number; label: string };
 interface Help { refId: number; lapId: number; lapSession: number; refTime: number; lapTime: number; refName: string; tips: Tip[] }
 const REF = '#35e0c2', CMP = '#ffb020';
 
-export function Analysis({ lang }: PageProps) {
+export function Analysis({ lang, state, refresh }: PageProps) {
   const [options, setOptions] = useState<Opt[]>([]);
   const [sessions, setSessions] = useState<SessionRow[]>([]);
   const [ref, setRef] = useState(0), [cmp, setCmp] = useState(0);
@@ -77,6 +77,11 @@ export function Analysis({ lang }: PageProps) {
           <button disabled={!cmp} onClick={() => { const s = sessions.find((x) => picked.includes(x.id)); if (s) void call('lapExport', cmp, s.id); }}>{t(lang, 'lapExport')}</button>
         </p>
         {msg && <p>{msg}</p>}
+        <p>
+          <label className="row"><input type="checkbox" checked={state.settings.coachVoice} onChange={(e) => void call('setSettings', { coachVoice: e.target.checked }).then(refresh)} />{t(lang, 'voiceOn')}</label>
+          <label className="row"><input type="checkbox" checked={state.settings.coachVoiceLossOnly} disabled={!state.settings.coachVoice} onChange={(e) => void call('setSettings', { coachVoiceLossOnly: e.target.checked }).then(refresh)} />{t(lang, 'voiceLoss')}</label>
+          <button onClick={() => { const u = new SpeechSynthesisUtterance(noteText(lang, { n: 1, d: 0, dir: 'left', gear: 2 })); u.lang = lang === 'de' ? 'de-DE' : 'en-US'; speechSynthesis.cancel(); speechSynthesis.speak(u); }}>{t(lang, 'voiceTest')}</button>
+        </p>
         <p><small>{t(lang, 'coachNote')}</small></p>
       </Card>
       <Card title={t(lang, 'analysis')} tag={t(lang, 'calculated')} wide>

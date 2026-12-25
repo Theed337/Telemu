@@ -5,12 +5,14 @@ import { t, fmt, fmtTime, fmtClock, type Lang } from './i18n';
 import { boxText, changeText } from './tyreText';
 import { lineChart, WHEEL_COLORS } from './chart';
 import { DASH_PRESETS, fitDesign, type DashDesign } from '../core/dash';
-import { nextTip, type Tip } from '../core/engine/coach';
+import { nextTip, type Note, type Tip } from '../core/engine/coach';
 import { gapSeconds } from '../core/engine/insights';
 import { MIN_SECONDS } from '../core/engine/tyres';
 
 /** Ein Hinweis des Coachs als Satz. */
 export const tipText = (l: Lang, x: Tip) => t(l, 'tip_' + x.code, [x.value]);
+/** Gesprochene Ansage vor einer Bremszone. */
+export const noteText = (l: Lang, n: Note) => [n.dir ? t(l, 'say_' + n.dir) : t(l, 'say_corner'), n.gear > 0 ? t(l, 'say_gear', [n.gear]) : '', n.tip ? tipText(l, n.tip) : ''].filter(Boolean).join(', ');
 const esc = (s: unknown) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const row = (cells: unknown[], cls = '') => `<tr class="${cls}">${cells.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`;
 const stat = (k: string, v: string, cls = '') => `<div class="stat ${cls}"><small>${esc(k)}</small><b>${esc(v)}</b></div>`;

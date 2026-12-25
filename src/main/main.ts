@@ -1,4 +1,4 @@
-import { coach, parseReference, type CoachInfo, type ReferenceLap } from '../core/engine/coach';
+import { coach, paceNotes, parseReference, type CoachInfo, type ReferenceLap } from '../core/engine/coach';
 import { app, BrowserWindow, ipcMain, dialog, globalShortcut, screen, shell, desktopCapturer } from 'electron';
 import { Community } from './community';
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
@@ -35,10 +35,10 @@ function intro(): Promise<void> {
 let community: Community;
 const WIDGETS = ['dash', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'map', 'spotter', 'tower', 'battle', 'ticker', 'custom', 'session', 'lap', 'pressure', 'weather', 'saving', 'trend', 'duel', 'status', 'timing', 'laps', 'controls', 'chart_tyres', 'chart_pressure', 'chart_brakes', 'chart_env', 'chart_fuel', 'wheel', 'pip', 'coach'] as const;
 interface Settings {
-  lang: 'de' | 'en'; demo: boolean; port: number; lan: boolean; reserveLaps: number; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; wheelDash: DashDesign; lanToken: string; relay: string; communityHost: string; accounts: Record<string, { id: string; secret: string }>; share: boolean; pip: { on: boolean; car: number; code?: string; source: 'none' | 'obs' | 'twitch' | 'cam'; channels: Record<string, string> };
+  lang: 'de' | 'en'; demo: boolean; port: number; lan: boolean; reserveLaps: number; coachVoice: boolean; coachVoiceLossOnly: boolean; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; wheelDash: DashDesign; lanToken: string; relay: string; communityHost: string; accounts: Record<string, { id: string; secret: string }>; share: boolean; pip: { on: boolean; car: number; code?: string; source: 'none' | 'obs' | 'twitch' | 'cam'; channels: Record<string, string> };
   overlays: Record<string, { on: boolean; bounds?: Electron.Rectangle; scale?: number; opacity?: number; bg?: number; locked?: boolean }>;
 }
-const defaults: Settings = { lang: 'de', demo: false, port: 8642, lan: false, reserveLaps: 1, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, wheelDash: DASH_PRESETS.gt, lanToken: '', relay: '', communityHost: '', accounts: {}, share: true, pip: { on: false, car: -1, source: 'obs', channels: {} }, overlays: {} };
+const defaults: Settings = { lang: 'de', demo: false, port: 8642, coachVoice: false, coachVoiceLossOnly: false, lan: false, reserveLaps: 1, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, wheelDash: DASH_PRESETS.gt, lanToken: '', relay: '', communityHost: '', accounts: {}, share: true, pip: { on: false, car: -1, source: 'obs', channels: {} }, overlays: {} };
 
 let settings: Settings;
 let win: BrowserWindow | null = null;
@@ -250,7 +250,9 @@ function coachFor(s: Snapshot): CoachInfo | null {
   const laps = storage.coachLaps(session.track, player.className, demo);
   const key = `${scope}|${laps?.ref.id ?? 0}|${laps?.last.id ?? 0}`;
   if (key !== coachCache.key) {
-    coachCache = { key, info: laps && { tips: coach(storage.trace(laps.ref.id), storage.trace(laps.last.id)), refTime: laps.ref.time, lapTime: laps.last.time, refName: laps.ref.source === 'reference' ? laps.ref.vehicle : '' } };
+    const ref = laps ? storage.trace(laps.ref.id) : [], last = laps ? storage.trace(laps.last.id) : [];
+    const tips = coach(ref, last);
+    coachCache = { key, info: laps && { tips, notes: paceNotes(ref, last, tips), refTime: laps.ref.time, lapTime: laps.last.time, refName: laps.ref.source === 'reference' ? laps.ref.vehicle : '' } };
   }
   return coachCache.info;
 }
@@ -402,10 +404,19 @@ const api: Record<string, (...a: any[]) => unknown> = {
   },
   /** Schnelle Runde eines anderen als Vergleich laden. Sie zählt nie zu deinen Bestzeiten. */
   async lapImport() {
-    const r = await dialog.showOpenDialog(win!, { properties: ['openFile'], filters: [{ name: 'Telemu', extensions: ['json'] }] });
+    const r = await dialog.showOpenDialog(win!, { properties: ['openFile'], filters: [{ name: 'Telemu / LMU', extensions: ['json', 'duckdb'] }] });
     if (r.canceled) return null;
-    const lap = parseReference(readLimited(r.filePaths[0]).bytes.toString('utf8'));
-    const id = storage.createSession({ track: lap.track, type: 'reference', vehicle: basename(r.filePaths[0]).replace(/\.telemu-lap\.json$|\.json$/i, '').slice(0, 60), className: lap.className, source: 'reference', trackLength: lap.trackLength || undefined });
+    const file = r.filePaths[0];
+    let lap: ReferenceLap;
+    if (file.toLowerCase().endsWith('.duckdb')) {
+      // Aufzeichnung eines anderen: nur seine schnellste gültige Runde übernehmen
+      const { importRecording } = await import('../core/duckdbImport');
+      const rec = await importRecording(file);
+      const best = rec.laps.filter((l) => l.valid && l.time).sort((a, b) => a.time! - b.time!)[0];
+      if (!best) throw new Error('err_lapfile');
+      lap = { telemu: 'lap', version: 1, track: rec.track, className: rec.className, vehicle: rec.vehicle, driver: '', time: best.time!, trackLength: rec.trackLength, samples: best.samples };
+    } else lap = parseReference(readLimited(file).bytes.toString('utf8'));
+    const id = storage.createSession({ track: lap.track, type: 'reference', vehicle: basename(file).replace(/\.telemu-lap\.json$|\.json$|\.duckdb$/i, '').slice(0, 60), className: lap.className, source: 'reference', trackLength: lap.trackLength || undefined });
     storage.addLap(id, { lap: 1, time: lap.time, s1: null, s2: null, s3: null, valid: true, pit: false, stint: 1, fuelUsed: null, veUsed: null, treadLeft: null, samples: lap.samples });
     coachChecked = 0;
     return lap.track;

@@ -5,7 +5,9 @@ import { at, corners } from './analysis';
 export type TipCode = 'brakeEarly' | 'brakeLate' | 'slowApex' | 'throttleLate' | 'line';
 /** value: Meter (Bremsen/Gas) bzw. km/h (Kurvenspeed); d = Bremspunkt der Referenz in Metern ab Start/Ziel */
 export interface Tip { n: number; d: number; loss: number; code: TipCode; value: number; x: number; z: number }
-export interface CoachInfo { tips: Tip[]; refTime: number; lapTime: number; refName: string }
+/** Ansage je Bremszone der Vergleichsrunde: Richtung, Gang und gegebenenfalls der Hinweis dazu. */
+export interface Note { n: number; d: number; dir: 'left' | 'right' | ''; gear: number; tip?: Tip }
+export interface CoachInfo { notes: Note[]; tips: Tip[]; refTime: number; lapTime: number; refName: string }
 
 export function coach(ref: Sample[], lap: Sample[]): Tip[] {
   return corners(ref, lap).filter((c) => c.loss > 0.05).map((c) => {
@@ -42,4 +44,24 @@ export function parseReference(json: string): ReferenceLap {
     return Object.fromEntries(KEYS.map((k) => [k, s[k]])) as unknown as Sample;
   });
   return { telemu: 'lap', version: 1, track: text(r.track), className: text(r.className), vehicle: text(r.vehicle), driver: text(r.driver), time: r.time, trackLength: Number(r.trackLength) || 0, samples };
+}
+
+export function paceNotes(ref: Sample[], lap: Sample[], tips: Tip[]): Note[] {
+  return corners(ref, lap).map((c) => {
+    const d = ref.find((s) => s.d >= c.from && s.br > 0.2)?.d ?? c.from + 100;
+    const zone = ref.filter((s) => s.d >= d && s.d <= Math.min(c.to, d + 300));
+    const apex = zone.reduce((a, b) => (b.v < a.v ? b : a), zone[0]);
+    // erste deutliche Lenkbewegung: bei Schikanen zählt die Einfahrt. LMU: negativ = links
+    const turn = zone.find((s) => Math.abs(s.st) > 0.08)?.st ?? 0;
+    return { n: c.n, d, dir: turn < 0 ? 'left' as const : turn > 0 ? 'right' as const : '' as const, gear: apex?.g ?? 0, tip: tips.find((t) => t.n === c.n) };
+  });
+}
+
+/** Welche Bremszone jetzt angesagt werden soll: rund vier Sekunden vor dem Bremspunkt. */
+export function dueNote(notes: Note[], lapDist: number, speedKmh: number, trackLength: number): Note | null {
+  const lead = Math.max(80, (speedKmh / 3.6) * 4);
+  return notes.find((n) => {
+    const ahead = n.d >= lapDist ? n.d - lapDist : n.d - lapDist + trackLength;
+    return ahead > 0 && ahead <= lead;
+  }) ?? null;
 }

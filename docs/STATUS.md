@@ -34,3 +34,5 @@
 | Freunde, Teams, Liga, Events | im Spiel zu testen | Über eigenen Cloudflare-Vermittler; lokal mit zwei Testkonten geprüft |
 | 3D-Vorschau mit Spielmodellen | nicht zulässig | Modelle verschlüsselt, EULA verbietet Auslesen |
 | Offizielle Ratings/Rankings abfragen | nicht zulässig | Studio 397 geht dagegen vor |
+
+**0.21:** Gesprochene Kurvenansagen (Richtung, Gang, Coach-Hinweis): Logik per Test geprüft, Sprachausgabe und Timing im Spiel ungeprüft. Import fremder .duckdb als Vergleichsrunde: ungeprüft mit echter fremder Datei.

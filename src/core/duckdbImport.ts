@@ -8,7 +8,7 @@ export interface Recording { trackLength: number; track: string; vehicle: string
 const q = (n: string) => `"${n.replace(/"/g, '""')}"`;
 
 export async function importRecording(file: string): Promise<Recording> {
-  const inst = await DuckDBInstance.create(file, { access_mode: 'READ_ONLY' });
+  const inst = await DuckDBInstance.create(file, { access_mode: 'READ_ONLY', enable_external_access: 'false', autoload_known_extensions: 'false', autoinstall_known_extensions: 'false' });
   const con = await inst.connect();
   try {
     const rows = async (sql: string) => (await con.runAndReadAll(sql)).getRowObjectsJson() as Record<string, any>[];

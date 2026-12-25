@@ -1,4 +1,4 @@
-import { coach, nextTip, parseReference } from '../src/core/engine/coach.ts';
+import { coach, dueNote, nextTip, paceNotes, parseReference } from '../src/core/engine/coach.ts';
 import { hexToHsv, hsvToHex } from '../src/core/livery/color';
 import { FrameHold } from '../src/core/sources/hold';
 import { DASH_PRESETS, fitDesign } from '../src/core/dash.ts';
@@ -393,4 +393,14 @@ test('Referenzrunde: nur saubere Dateien werden angenommen', () => {
   const good = { telemu: 'lap', version: 1, track: 'Spa', className: 'GT3', time: 130, samples };
   assert.equal(parseReference(JSON.stringify(good)).samples.length, 60);
   for (const bad of ['x', '{}', JSON.stringify({ ...good, time: -1 }), JSON.stringify({ ...good, samples: [{ d: 'a' }] })]) assert.throws(() => parseReference(bad), /err_lapfile/);
+});
+
+test('Ansagen: Richtung, Gang und Zeitpunkt', () => {
+  const ref = Array.from({ length: 201 }, (_, i) => { const d = i * 10, zone = d >= 900 && d < 1100; return { d, t: i, v: zone ? 90 : 220, th: zone ? 0 : 1, br: zone ? 1 : 0, st: d >= 930 && d < 1100 ? -0.4 : 0, g: zone ? 2 : 5, rpm: 7000, x: d, z: 0 }; });
+  const [note] = paceNotes(ref, ref, []);
+  assert.equal(note.dir, 'left');
+  assert.equal(note.gear, 2);
+  assert.equal(dueNote([note], 100, 216, 2000), null);
+  assert.equal(dueNote([note], 700, 216, 2000), note);
+  assert.equal(dueNote([note], 950, 90, 2000), null);
 });
