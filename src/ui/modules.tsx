@@ -10,6 +10,7 @@ import { Overlays } from './pages/overlays';
 import { Settings } from './pages/settings';
 import { Modules } from './pages/status';
 import { Team } from './pages/team';
+import { Livery } from './pages/livery';
 import { ProfilePage } from './pages/profile';
 
 export const modules: { id: string; group: string; page: ComponentType<PageProps> }[] = [
@@ -21,6 +22,7 @@ export const modules: { id: string; group: string; page: ComponentType<PageProps
   { id: 'archive', group: 'g_review', page: Archive },
   { id: 'profile', group: 'g_review', page: ProfilePage },
   { id: 'recordings', group: 'g_review', page: Recordings },
+  { id: 'livery', group: 'g_create', page: Livery },
   { id: 'settings', group: 'g_system', page: Settings },
   { id: 'modules', group: 'g_system', page: Modules },
 ];

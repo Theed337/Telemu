@@ -43,3 +43,6 @@ svg.map{width:100%;max-height:420px}code{font-size:12px;color:#8fe8d6}
 .w .wheel{width:80px;height:80px;border:7px solid #cfd6de;border-radius:50%;margin-left:12px;border-top-color:var(--accent)}
 .w svg{width:100%;height:220px}.w rect.self,.w circle.self{fill:var(--accent)}.w rect.car,.w circle.car{fill:#cfd6de}.w rect.near{fill:#ff3b30}.w .line{fill:none;stroke:#6b7480}
 .w .spot{display:flex;gap:8px;align-items:stretch;min-height:64px}.w .spot .side{width:64px;border-radius:8px;background:rgba(255,255,255,.05);display:flex;align-items:center;justify-content:center;font-size:30px}.w .spot .side.on{background:#ff3b30}.w .spot .mid{flex:1;display:flex;align-items:center;justify-content:center}.w .hazard{background:#ffd23f;color:#1a1400;border-radius:8px;padding:8px 14px;font-weight:800;font-size:18px}
+.lv-main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:12px;align-items:start}.lv-main>div>.card{margin-bottom:10px}
+.livery canvas{display:block;max-width:100%;max-height:calc(100vh - 170px);background:#000;border:1px solid var(--line);border-radius:8px;cursor:crosshair;touch-action:none}
+.layer{display:flex;justify-content:space-between;gap:6px;align-items:center}.layer label{margin:0;font-size:12px;overflow:hidden}.layer button{padding:1px 6px;margin:2px 0;font-size:11px;white-space:nowrap}

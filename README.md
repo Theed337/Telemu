@@ -21,7 +21,8 @@ Neue Versionen lädt und installiert die App beim Start selbst. Läuft gerade ei
 | Reifendruck-Empfehlung (geschätzt), Boxenansage, Wetter und Standzeit über die lokale LMU-Schnittstelle (ab 0.3.0) | Logik mit Testdaten geprüft, **noch nicht mit laufendem LMU** |
 | Kachel-Dashboard mit Vorlagen, Spritsparrechnung, Abstandsverlauf, Lift & Coast (ab 0.4.0) | Logik mit Testdaten geprüft, **noch nicht mit laufendem LMU** |
 | Spotter, Gefahrenhinweise, Segmentzeiten, Duell (ab 0.5.0) | Logik mit Testdaten geprüft, **noch nicht mit laufendem LMU** |
-| Community, Livery-Editor, MFD-/Broadcast-Designer, Setup-/Track-Center u. a. | geplant |
+| Lackierungs-Editor 2D (ab 0.6.0) | **noch nicht mit LMU-Vorlagen und im Spiel geprüft** |
+| Community, MFD-/Broadcast-Designer, Setup-/Track-Center u. a. | geplant |
 
 Details: [docs/PRUEFBERICHT.md](docs/PRUEFBERICHT.md) · [Marktanalyse](docs/MARKTANALYSE.md) · [Rechtliches](docs/RECHTLICHES.md)
 

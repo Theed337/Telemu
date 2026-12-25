@@ -1,3 +1,4 @@
+import { encodeTga, decodeTga } from '../src/core/livery/tga.ts';
 import { Spotter } from '../src/core/engine/spotter.ts';
 import { segmentTimes } from '../src/core/engine/segments.ts';
 import { saving, trendPoint, coastMetres } from '../src/core/engine/insights.ts';
@@ -212,4 +213,15 @@ test('Spotter: Seite, Freimeldung, langsames Auto voraus; Segmente', () => {
   assert.equal(s.side, null); assert.ok(s.clear); assert.equal(Math.round(s.hazard!), 100);
   const samples = [0, 100, 200].map((d, i) => ({ d, t: i * 2 })) as any;
   assert.deepEqual(segmentTimes(samples, 0, 200, 2), [2, 2]);
+});
+
+test('TGA: schreiben und lesen ergibt dasselbe Bild, auch RLE', () => {
+  const img = { width: 2, height: 2, data: new Uint8ClampedArray([255, 0, 0, 255, 0, 255, 0, 128, 0, 0, 255, 255, 9, 8, 7, 6]) };
+  const file = encodeTga(img);
+  assert.equal(file.length, 18 + 16);
+  assert.equal(file[16], 32);
+  assert.deepEqual([...decodeTga(file).data], [...img.data]);
+  const rle = new Uint8Array([0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 1, 0, 24, 32, 129, 30, 20, 10]);
+  assert.deepEqual([...decodeTga(rle).data], [10, 20, 30, 255, 10, 20, 30, 255]);
+  assert.throws(() => decodeTga(new Uint8Array(18)));
 });

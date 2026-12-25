@@ -11,6 +11,11 @@ https://github.com/mzluzifer/lmu-telemetry-analyzer
 MIT License
 Copyright (c) 2026 Philipp Brunner
 
+## ag-psd (PSD-Vorlagen lesen)
+https://github.com/Agamnentzar/ag-psd
+MIT License
+Copyright (c) 2016 Agamnentzar
+
 ## MIT-Lizenztext
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

@@ -1,5 +1,5 @@
 import { app, BrowserWindow, ipcMain, dialog, globalShortcut, screen, shell } from 'electron';
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
 import { join, basename } from 'node:path';
 import { Core, type Snapshot } from '../core/core';
@@ -117,7 +117,64 @@ function setEdit(v: boolean) {
 const csv = (rows: Record<string, unknown>[]) => rows.length
   ? [Object.keys(rows[0]).join(';'), ...rows.map((r) => Object.values(r).map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';'))].join('\r\n') : '';
 
+/** Ordner im LMU-Verzeichnis, abgeleitet vom Aufzeichnungsordner (…/UserData/Telemetry). */
+function gameDir(): string {
+  const t = findTelemetryDir();
+  const root = t ? join(t, '..', '..') : '';
+  return root && existsSync(join(root, 'UserData')) ? root : '';
+}
+const templateDir = () => (gameDir() ? join(gameDir(), 'Support', 'LiveryTemplates') : '');
+const LIVERY_TYPES = /\.(psd|tga|png|jpe?g)$/i;
+function readLimited(path: string) {
+  if (statSync(path).size > 600_000_000) throw new Error('Datei zu groß');
+  return { name: basename(path), bytes: readFileSync(path) };
+}
+let templates: string[] = [];
+
 const api: Record<string, (...a: any[]) => unknown> = {
+  liveryTemplates() {
+    const dir = templateDir();
+    templates = dir && existsSync(dir) ? (readdirSync(dir, { recursive: true }) as string[]).filter((f) => LIVERY_TYPES.test(f)).sort() : [];
+    return templates;
+  },
+  liveryRead(name: string) {
+    if (!templates.includes(name)) throw new Error('forbidden');
+    return readLimited(join(templateDir(), name)).bytes;
+  },
+  async liveryOpen(kind: string) {
+    const r = await dialog.showOpenDialog(win!, {
+      properties: ['openFile'], defaultPath: kind === 'template' || kind === 'region' ? templateDir() || undefined : undefined,
+      filters: [kind === 'project' ? { name: 'Telemu', extensions: ['json'] } : { name: 'Bilder', extensions: ['psd', 'tga', 'png', 'jpg', 'jpeg'] }],
+    });
+    return r.canceled ? null : readLimited(r.filePaths[0]);
+  },
+  async liverySave(json: string) {
+    const r = await dialog.showSaveDialog(win!, { defaultPath: 'lackierung.telemu.json' });
+    if (!r.canceled && r.filePath) writeFileSync(r.filePath, json);
+  },
+  /** Schreibt customskin.tga (und ggf. _region). Vorhandene Dateien werden vorher gesichert. */
+  async liveryExport(paint: Uint8Array, region: Uint8Array | null, toGame: boolean) {
+    let dir = '';
+    if (toGame && gameDir()) dir = join(gameDir(), 'UserData', 'Liveries');
+    else {
+      const r = await dialog.showOpenDialog(win!, { properties: ['openDirectory', 'createDirectory'] });
+      if (r.canceled) return '';
+      dir = r.filePaths[0];
+    }
+    mkdirSync(dir, { recursive: true });
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    for (const [name, data] of [['customskin.tga', paint], ['customskin_region.tga', region]] as const) {
+      if (!data) continue;
+      const target = join(dir, name);
+      if (existsSync(target)) {
+        mkdirSync(join(dataDir(), 'livery-backups'), { recursive: true });
+        copyFileSync(target, join(dataDir(), 'livery-backups', `${stamp}-${name}`));
+      }
+      writeFileSync(target, data);
+    }
+    return dir;
+  },
+
   state: () => ({
     settings, snapshot, edit, update: updater.state, widgets: WIDGETS, serverError: server.error, telemetryDir: findTelemetryDir(), version: app.getVersion(),
     sourceError: source instanceof SharedMemorySource ? source.lastError : null,

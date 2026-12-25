@@ -22,7 +22,7 @@ const rows: [string, string, S, string, string][] = [
   ['Segmentzeiten & Duell', 'Segment times & duel', 'untested', 'Mit Testdaten geprüft', 'Verified with test data'],
   ['Freier Overlay-/MFD-Designer', 'Free overlay/MFD designer', 'planned', '', ''], ['Broadcast-Editor & Director', 'Broadcast editor', 'planned', '', ''],
   ['Setup Center, Track Center, Training', 'Setup, track, training centres', 'planned', '', ''],
-  ['Lackierungs-Editor (2D)', 'Livery editor (2D)', 'planned', 'Vorlagen aus deiner Installation', 'Templates from your install'], ['Hardware Center', 'Hardware', 'planned', '', ''],
+  ['Lackierungs-Editor (2D)', 'Livery editor (2D)', 'untested', 'Noch nicht mit LMU-Vorlagen geprüft', 'Not yet verified with LMU templates'], ['Hardware Center', 'Hardware', 'planned', '', ''],
   ['Freunde, Team, Liga, Events (optional)', 'Friends, team, league, events (optional)', 'planned', 'Nachrüstbar; braucht Server und Datenschutz', 'Add later; needs server and privacy setup'],
   ['3D-Vorschau mit Spielmodellen', '3D preview with game models', 'blocked', 'Modelle verschlüsselt, EULA verbietet Auslesen', 'Encrypted, EULA forbids extraction'],
   ['Offizielle Ratings/Rankings abfragen', 'Official ratings/rankings', 'blocked', 'Studio 397 geht dagegen vor', 'Studio 397 acts against this'],
