@@ -1,3 +1,4 @@
+import { saving, trendPoint, coastMetres } from '../src/core/engine/insights.ts';
 import { TyreMonitor } from '../src/core/engine/tyres.ts';
 import { boxCall } from '../src/core/engine/boxCall.ts';
 import { parseForecast, parsePitSeconds } from '../src/core/sources/lmuRest.ts';
@@ -179,4 +180,17 @@ test('LMU-Schnittstelle: Wetter lesen, kaputte Antworten ignorieren', () => {
   assert.deepEqual(parseForecast(null, 'race'), []);
   assert.equal(parsePitSeconds({ total: 0 }), null);
   assert.equal(parsePitSeconds({ total: 34.5 }), 34.5);
+});
+
+test('Spritsparen, Abstände und Rollanteil', () => {
+  const f = new DemoSource().read();
+  f.player!.fuel = 40; f.player!.fuelCapacity = 90; f.player!.virtualEnergy = null;
+  const plan = { lapsToGo: 49, stopsNeeded: 2, fuel: { avg5: 3 } } as any;
+  const [x] = saving(f, plan, 1);
+  assert.equal(x.target, 2.6);
+  assert.ok(Math.abs(x.save - 0.4) < 1e-9 && !x.realistic);
+  assert.deepEqual(saving(f, { ...plan, stopsNeeded: 0 }, 1), []);
+  assert.equal(trendPoint(f, 1)!.classPlace, 3);
+  const s = (d: number, th: number) => ({ d, th, br: 0, v: 200 }) as any;
+  assert.equal(coastMetres([s(0, 1), s(5, 0), s(10, 0), s(15, 1)]), 10);
 });

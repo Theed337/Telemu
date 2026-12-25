@@ -12,15 +12,15 @@ import { Modules } from './pages/status';
 import { Team } from './pages/team';
 import { ProfilePage } from './pages/profile';
 
-export const modules: { id: string; page: ComponentType<PageProps> }[] = [
-  { id: 'dashboard', page: Dashboard },
-  { id: 'strategy', page: Strategy },
-  { id: 'team', page: Team },
-  { id: 'analysis', page: Analysis },
-  { id: 'archive', page: Archive },
-  { id: 'profile', page: ProfilePage },
-  { id: 'recordings', page: Recordings },
-  { id: 'overlays', page: Overlays },
-  { id: 'settings', page: Settings },
-  { id: 'modules', page: Modules },
+export const modules: { id: string; group: string; page: ComponentType<PageProps> }[] = [
+  { id: 'dashboard', group: 'g_drive', page: Dashboard },
+  { id: 'overlays', group: 'g_drive', page: Overlays },
+  { id: 'strategy', group: 'g_plan', page: Strategy },
+  { id: 'team', group: 'g_plan', page: Team },
+  { id: 'analysis', group: 'g_review', page: Analysis },
+  { id: 'archive', group: 'g_review', page: Archive },
+  { id: 'profile', group: 'g_review', page: ProfilePage },
+  { id: 'recordings', group: 'g_review', page: Recordings },
+  { id: 'settings', group: 'g_system', page: Settings },
+  { id: 'modules', group: 'g_system', page: Modules },
 ];

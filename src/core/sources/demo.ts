@@ -42,11 +42,12 @@ export class DemoSource implements TelemetrySource {
     }
     const gear = Math.min(7, Math.max(2, Math.floor(v / 45) + 1));
     const cars: Car[] = ['Du (Demo)', 'Demo A', 'Demo B', 'Demo C', 'Demo D'].map((name, i) => {
-      const dist = i === 0 ? this.d : ((this.d + (i - 2.5) * 140 + Math.sin(this.t / 9 + i) * 60) % LEN + LEN) % LEN;
+      const raw = i === 0 ? this.d : this.d + (i - 2.5) * 140 + Math.sin(this.t / 9 + i) * 60;
+      const dist = (raw % LEN + LEN) % LEN;
       const p = point(dist);
       return {
         id: i, driver: name, vehicle: 'Demo-Fahrzeug', className: 'DEMO', place: [3, 1, 2, 4, 5][i], classPlace: [3, 1, 2, 4, 5][i],
-        lapDist: dist, laps: this.lap - 1, lastLap: this.last, bestLap: this.best, inPits: false,
+        lapDist: dist, laps: this.lap - 1 + Math.floor(raw / LEN), lastLap: this.last, bestLap: this.best, inPits: false,
         timeIntoLap: (dist / LEN) * 90, estLap: 90, x: p.x, z: p.z, isPlayer: i === 0,
       };
     });

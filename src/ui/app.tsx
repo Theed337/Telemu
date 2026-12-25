@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { call, onSnapshot, type AppState } from './bridge';
 import { t } from './i18n';
 import { modules } from './modules';
@@ -30,6 +30,7 @@ function App() {
     setSpoken(speak);
   }, [speak, state?.settings.speech]);
 
+  useEffect(() => { try { document.documentElement.dataset.accent = localStorage.getItem('accent') ?? ''; } catch { /* Standardfarbe */ } }, []);
   if (!state) return null;
   const lang = state.settings.lang;
   const Page = (modules.find((m) => m.id === page) ?? modules[0]).page;
@@ -38,7 +39,12 @@ function App() {
     <div className="app">
       <nav>
         <h1>TELE<span>MU</span></h1>
-        {modules.map((m) => <button key={m.id} className={m.id === page ? 'active' : ''} onClick={() => setPage(m.id)}>{t(lang, m.id)}</button>)}
+        {modules.map((m, i) => (
+          <Fragment key={m.id}>
+            {m.group !== modules[i - 1]?.group && <h3>{t(lang, m.group)}</h3>}
+            <button className={m.id === page ? 'active' : ''} onClick={() => setPage(m.id)}>{t(lang, m.id)}</button>
+          </Fragment>
+        ))}
         <div className={'status ' + (connected ? 'on' : '')}>{t(lang, connected ? 'connected' : 'disconnected')}</div>
         <small>v{state.version}</small>
         {['downloading', 'ready'].includes(state.update.status) && <small>{t(lang, 'up_' + state.update.status, [state.update.version, state.update.percent])}</small>}

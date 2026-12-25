@@ -10,6 +10,10 @@ export function Settings({ state, lang, refresh }: PageProps) {
     <div className="cards">
       <Card title={t(lang, 'settings')}>
         <label>{t(lang, 'language')}<select value={s.lang} onChange={(e) => set({ lang: e.target.value })}><option value="de">Deutsch</option><option value="en">English</option></select></label>
+        <label>{t(lang, 'accent')}<select defaultValue={document.documentElement.dataset.accent ?? ''} onChange={(e) => {
+          document.documentElement.dataset.accent = e.target.value;
+          try { localStorage.setItem('accent', e.target.value); } catch { /* nur für diese Sitzung */ }
+        }}>{[['', 'teal'], ['amber', 'amber'], ['blue', 'blue'], ['red', 'red']].map(([v, k]) => <option key={k} value={v}>{t(lang, 'c_' + k)}</option>)}</select></label>
         {check('demo')}{check('speech')}{check('lan')}
         <label>{t(lang, 'reserve')}<input type="number" min="0" step="0.5" value={s.reserveLaps} onChange={(e) => set({ reserveLaps: Number(e.target.value) })} /></label>
         {(['treadLimit', 'tyreFront', 'tyreRear'] as const).map((k) => <label key={k}>{t(lang, k)}<input type="number" min="0" defaultValue={s[k]} onBlur={(e) => set({ [k]: Number(e.target.value) })} /></label>)}

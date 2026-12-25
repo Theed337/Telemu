@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { t, fmt, fmtTime } from '../i18n';
 import { call, type PageProps } from '../bridge';
 import type { LapRow, SessionRow } from '../../core/storage';
+import { coastMetres } from '../../core/engine/insights';
 import type { Corner } from '../../core/engine/analysis';
 import type { Sample } from '../../core/types';
 import { Card, Table } from './common';
@@ -57,6 +58,7 @@ export function Analysis({ lang }: PageProps) {
         </Card>
         <Card title={`${t(lang, 'refLap')} (■) / ${t(lang, 'cmpLap')} (■)`}>
           <p><span style={{ color: REF }}>■ {t(lang, 'refLap')}</span> · <span style={{ color: CMP }}>■ {t(lang, 'cmpLap')}</span></p>
+          <p>{t(lang, 'coast', [fmt(coastMetres(data.ref), 0), fmt(coastMetres(data.cmp), 0)])}</p>
           <Chart title={t(lang, 'deltaS')} series={[{ color: '#fff', points: data.delta.map((p) => [p.d, p.dt]) }]} cursor={cursor} onCursor={setCursor} maxD={maxD} />
           {chart(t(lang, 'speed'), 'v')}{chart(t(lang, 'throttle'), 'th')}{chart(t(lang, 'brake'), 'br')}{chart(t(lang, 'steering'), 'st')}{chart(t(lang, 'gear'), 'g')}{chart('RPM', 'rpm')}
         </Card>

@@ -6,12 +6,14 @@ import { advise, type Advice } from './engine/engineer';
 import { at } from './engine/analysis';
 import { TyreMonitor, type TyreReport, type TyreTargets } from './engine/tyres';
 import { boxCall, type BoxCall } from './engine/boxCall';
+import { saving, trendPoint, type Saving, type TrendPoint } from './engine/insights';
 import type { LmuData } from './sources/lmuRest';
 import type { Storage } from './storage';
 
 export interface Snapshot {
   frame: Frame; plan: FuelPlan | null; advice: Advice[]; laps: Omit<LapRecord, 'samples'>[];
   delta: number | null; personalBest: number | null; stint: number;
+  saving: Saving[]; trend: TrendPoint[];
   tyres: TyreReport; box: BoxCall | null; lmu?: LmuData | null;
 }
 
@@ -24,10 +26,11 @@ export class Core {
   treadLimit = 0.3;
   tyreTargets: TyreTargets = { front: 0, rear: 0 };
   private tyres = new TyreMonitor();
+  private trend: TrendPoint[] = [];
   private storage: Storage;
   constructor(storage: Storage) { this.storage = storage; }
 
-  reset() { this.key = ''; this.sessionId = null; this.laps = []; this.best = null; this.pb = null; this.recorder.reset(); this.tyres.reset(); }
+  reset() { this.key = ''; this.sessionId = null; this.laps = []; this.best = null; this.pb = null; this.recorder.reset(); this.tyres.reset(); this.trend = []; }
 
   tick(source: TelemetrySource | null): Snapshot {
     const frame: Frame = source?.read() ?? { source: 'none', session: null, player: null, cars: [] };
@@ -46,6 +49,8 @@ export class Core {
         this.sessionId ??= this.storage.createSession({ track: s.track, type: s.type, vehicle: p.vehicle, className: p.className, source: frame.source, trackLength: s.trackLength });
         this.storage.addLap(this.sessionId, lap);
         this.laps.push(lap);
+        const point = trendPoint(frame, lap.lap);
+        if (point) this.trend = [...this.trend.slice(-29), point];
         if (lap.valid && !lap.pit && lap.time && (!this.best || lap.time < this.best.time!)) this.best = lap;
         if (frame.source !== 'demo') this.pb = this.storage.personalBest(s.track, p.className);
       }
@@ -57,7 +62,7 @@ export class Core {
     const advice = plan ? advise(frame, plan, this.laps) : [];
     if (box?.reason === 'tyres' && box.lapsLeft <= 2) advice.unshift({ id: 'boxTyres', level: box.lapsLeft ? 'warn' : 'alert', values: [box.lap] });
     return {
-      frame, plan, advice, box, tyres: this.tyres.report(this.tyreTargets),
+      frame, plan, advice, box, trend: this.trend, saving: plan ? saving(frame, plan, this.reserveLaps) : [], tyres: this.tyres.report(this.tyreTargets),
       laps: this.laps.slice(-30).map(({ samples, ...l }) => l), delta, personalBest: this.pb, stint: this.recorder.stint,
     };
   }
