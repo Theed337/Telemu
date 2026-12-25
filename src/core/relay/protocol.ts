@@ -2,6 +2,8 @@
 export interface Pairing { code: string; host: string }
 
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // ohne leicht verwechselbare Zeichen
+/** Gemeinsamer Vermittler für alle Telemu-Nutzer; ein eigener lässt sich stattdessen eintragen. */
+export const DEFAULT_RELAY = 'telemu-relay.telemu.workers.dev';
 export function makeCode(random: (bytes: Uint8Array<ArrayBuffer>) => void) {
   const bytes = new Uint8Array(10);
   random(bytes);

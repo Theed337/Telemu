@@ -1,4 +1,5 @@
 import { coach, paceNotes, parseReference, type CoachInfo, type ReferenceLap } from '../core/engine/coach';
+import { DEFAULT_RELAY } from '../core/relay/protocol';
 import { app, BrowserWindow, ipcMain, dialog, globalShortcut, screen, shell, desktopCapturer } from 'electron';
 import { Community } from './community';
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
@@ -486,6 +487,7 @@ const api: Record<string, (...a: any[]) => unknown> = {
 
 async function start() {
   settings = load();
+  if (!settings.relay) settings.relay = DEFAULT_RELAY;
   storage = new Storage(join(dataDir(), 'telemu.sqlite'));
   try { backup(); } catch (e) { log(e); }
   core = new Core(storage);

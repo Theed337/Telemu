@@ -18,7 +18,7 @@ export function CommunityPage({ state, lang, refresh }: PageProps) {
   const [view, setView] = useState<View | null>(null);
   const [tab, setTab] = useState<Tab>('friends');
   const [name, setName] = useState('');
-  const [invite, setInvite] = useState(state.settings.relay ?? '');
+  const [invite, setInvite] = useState(state.settings.relay);
   const [busy, setBusy] = useState(false);
   const [sure, setSure] = useState('');
   useEffect(() => {

@@ -4,6 +4,8 @@ Kostenlose, lokale Companion-App für **Le Mans Ultimate** unter Windows 10/11: 
 
 > Inoffizielles Fanprojekt. Nicht verbunden mit, unterstützt oder geprüft von Studio 397, Motorsport Games, dem ACO, der FIA oder Fahrzeugherstellern. Alle Marken gehören ihren Inhabern.
 
+**Neu in 0.22:** Der Community-Server ist fest eingetragen: Name eingeben und loslegen, Freunde kommen per Einladungscode dazu.
+
 **Neu in 0.21:** Gesprochene Kurvenansagen (Richtung, Gang, Hinweis) · LMU-Aufzeichnungen (.duckdb) anderer Fahrer als Vergleich laden.
 
 **Neu in 0.20:** Runden-Coach (zeigt auf der Karte, wo du später bremsen oder früher aufs Gas kannst, auch als Overlay) · schnellere Runden anderer als Datei laden und vergleichen · Anleitung für eine kostenlose iPhone-App fürs Dash · Startzeit und Discord-Text im Stintplan · geschätzte Rundenzahl und Grip im Dashboard.
