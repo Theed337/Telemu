@@ -1,11 +1,44 @@
 # Rechtliche Einschätzung: kostenlose Sim-Racing-Companion-App
 
-> **Geltungsbereich:** Die Einschätzung unten wurde für Le Mans Ultimate erstellt. Für iRacing und Assetto Corsa EVO (seit 0.26) wurden Nutzungsbedingungen und Markenregeln **noch nicht geprüft**. Technisch liest Telemu auch dort nur die Speicherbereiche, die das Spiel für Zusatzprogramme bereitstellt.
+> **Geltungsbereich:** Der Abschnitt „iRacing und Assetto Corsa EVO“ gleich unten ist vom 25.12.2026. Alles danach wurde für Le Mans Ultimate erstellt.
 
 Stand: 23.12.2026. **Das ist eine Information, keine Rechtsberatung.** Vor allem bei Name, Marken und Community-Plattform lohnt sich vor der Veröffentlichung eine anwaltliche Prüfung.
 
 Kennzeichnung: **[belegt]** = steht so in der Quelle. **[Einschätzung]** = meine Schlussfolgerung. **[offen]** = nicht geklärt.
 Die Quellen wurden überwiegend als automatische Zusammenfassung der Seite gelesen. Wortlaute, auf die es ankommt, bitte im Original prüfen.
+
+## iRacing und Assetto Corsa EVO (Stand 25.12.2026)
+
+Keine Rechtsberatung. Die Texte wurden als automatische Auszüge gelesen; Wortlaute bitte im Original prüfen.
+
+### iRacing
+Quellen: [Nutzungsbedingungen/EULA, Oktober 2026](https://ir-core-sites.iracing.com/members/pdfs/20261022-iRacing_Terms_of_Use_and_EULA_dated_Oct_22_2026.pdf) · [Hinweis an Drittentwickler](https://support.iracing.com/support/solutions/articles/31000179757-third-party-development-please-review-the-iracing-terms) · [Markenrichtlinie (2015)](https://ir-core-sites.iracing.com/members/pdfs/iRacing_Guidelines_for_Unofficial_Websites.pdf)
+
+| Punkt | Regel | Umsetzung in Telemu | Ampel |
+|---|---|---|---|
+| Freigabe | iRacing prüft und genehmigt keine Drittprogramme | Keine Freigabe behauptet, Hinweis in App und README | GELB |
+| Auslesen von Daten | 6.1(e) und 20.1(c) verbieten dem Wortlaut nach jede Software, die Informationen aus dem Dienst sammelt. Zugleich stellt iRacing ein SDK bereit und regelt dessen Nutzung über diese Bedingungen | Nur der SDK-Speicherbereich, nur lesend, keine Netzwerk-Mitschnitte | **GELB – Restrisiko, nicht ausräumbar ohne Aussage von iRacing** |
+| Cheats, Bots, KI (6.1(d)) | Nichts, was das Spiel verändert oder Vorteile erschleicht | Kein Schreiben ins Spiel; der Coach arbeitet mit festen Regeln, ohne KI-Modell | GRÜN |
+| Namen und Kundennummern | Drittanbieter dürfen sie nur mit ausdrücklicher, widerrufbarer Zustimmung des Mitglieds zeigen | Werden nicht gelesen; angezeigt wird die Startnummer (seit 0.29) | GRÜN |
+| Kommerz (6.3) | Keine kommerzielle Nutzung ohne Zustimmung | Kostenlos, werbefrei; Hinweis an Nutzer | GRÜN, solange nicht-kommerziell |
+| Marken | Nur nicht-kommerziell, keine Logos, kein Domainname mit „iRacing“, Hinweis mit Link, keine angedeutete Partnerschaft | Keine Logos, Markenhinweis mit ™ und Link | GRÜN |
+
+### Assetto Corsa EVO
+Quelle: [EULA auf Steam](https://store.steampowered.com//eula/3058630_eula_0) (ohne Datumsangabe im Auszug).
+
+| Punkt | Regel | Umsetzung in Telemu | Ampel |
+|---|---|---|---|
+| Drittprogramme | Keine eigene Klausel gefunden | – | – |
+| 6.C | Kein Reverse Engineering, kein „Extrahieren von Informationen“ (weit formuliert) | Nur die für Zusatzprogramme dokumentierten Speicherbereiche, nichts entschlüsselt oder zerlegt | GELB |
+| 5.A / 5.C.4 | Nur persönliche Unterhaltung, kein kommerzieller Einsatz ohne Zustimmung von KUNOS | Kostenlos, werbefrei; Hinweis an Nutzer | GRÜN, solange privat |
+| 5.C.3 | Keine Änderungen oder abgeleiteten Werke | Spiel wird nicht verändert | GRÜN |
+| Marken | Name nur beschreibend, keine Logos oder Spielgrafiken | So umgesetzt | GRÜN |
+
+### Offen
+- Bei iRacing und KUNOS schriftlich nachfragen, wenn Telemu breit verteilt werden soll, oder anwaltlich prüfen lassen.
+- Community-Server: Für eine öffentliche Verteilung braucht es eine Datenschutzerklärung mit Verantwortlichem (DSGVO Art. 13). Sie fehlt noch.
+
+---
 
 ## 1. Ampel im Überblick
 

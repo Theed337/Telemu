@@ -462,6 +462,7 @@ DriverInfo:
  Drivers:
  - CarIdx: 0
    UserName: Ich
+   CarNumber: "7"
    CarScreenName: Testauto
    CarClassShortName: GT3
  - CarIdx: 1
@@ -475,6 +476,9 @@ test('iRacing: Sitzung, eigenes Auto, Flaggen und Seitenwarnung', () => {
   const f = parseIracing(buf)!;
   assert.deepEqual([f.game, f.session!.track, f.session!.type, f.session!.trackLength], ['iracing', 'Spa · iRacing', 'race', 7000]);
   assert.equal(f.cars.length, 1);
+  // keine Namen aus iRacing, nur die Startnummer
+  assert.equal(f.cars[0].driver, '#7');
+  assert.ok(!JSON.stringify(f).includes('Ich'));
   const p = f.player!;
   assert.deepEqual([p.speedKmh, p.gear, p.fuel, p.fuelCapacity, p.clutch, p.lapStartET, p.flag, p.sides], [180, 3, 42, 50, 0, 580, 'blue', { left: false, right: true }]);
   assert.ok(Number.isNaN(p.wheels[0].treadLeft) && Number.isNaN(p.x));

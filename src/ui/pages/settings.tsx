@@ -28,7 +28,10 @@ export function Settings({ state, lang, refresh }: PageProps) {
         {state.update.status === 'ready' && <button className="primary" onClick={() => call('installUpdate')}>{t(lang, 'installNow')}</button>}
         <button onClick={() => call('openDataDir')}>{t(lang, 'dataDir')}</button>
         {state.sourceError && <p className="bad">{state.sourceError}</p>}
+        <h2>{t(lang, 'legalTitle')}</h2>
         <p><small>{t(lang, 'disclaimer')}</small></p>
+        <p><small>{t(lang, 'legalUse')}</small></p>
+        <p><small>{t(lang, 'legalMarks')}</small></p>
       </Card>
       <Card title={t(lang, 'diagTitle')}>
         <p>{t(lang, 'diagHelp')}</p>

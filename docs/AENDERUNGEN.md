@@ -1,5 +1,7 @@
 # Änderungen
 
+**Neu in 0.29:** iRacing zeigt Startnummern statt Fahrernamen · Abschnitt „Rechtliches“ in den Einstellungen · Nutzungsbedingungen für iRacing und AC EVO geprüft ([RECHTLICHES.md](RECHTLICHES.md)).
+
 **Neu in 0.28:** Tour beim ersten Start (Einrichtung im Spiel und wozu die Tabs da sind) und eine Einführung, die jede Kachel erklärt – beides überspringbar · an jeder Kachel ein „?“ mit ausführlicher Erklärung, oben rechts eine Erklärung je Tab.
 
 **Neu in 0.27:** Eine Leiste oben zeigt, welches Spiel gerade aktiv ist, und die App nimmt dessen Farbe an (LMU blau, iRacing rot, AC EVO orange; unter Einstellungen abschaltbar).

@@ -85,7 +85,7 @@ export const TILES: Record<string, Text2[]> = {
   duel: [['Abstand zum Vordermann und Hintermann in deiner Klasse, also zu den Autos, mit denen du um Plätze fährst.', 'Gap to the cars ahead and behind in your class, the ones you are fighting for places.']],
   trend: [['Abstände und Klassenplatz der letzten Runden. So siehst du, ob du aufholst oder verlierst.', 'Gaps and class position over recent laps, so you see whether you are catching or losing.']],
   weather: [['Wettervorhersage für die Session mit Temperatur und Regenwahrscheinlichkeit, dazu die geschätzte Boxenzeit. Nur LMU.', 'Session forecast with temperature and rain chance, plus estimated pit time. LMU only.']],
-  standings: [['Gesamtklassement: Platz, Fahrer, Auto, Klasse, Runden, Zeiten und wer in der Box ist.', 'Overall standings: position, driver, car, class, laps, times and who is in the pits.']],
+  standings: [['Gesamtklassement: Platz, Fahrer, Auto, Klasse, Runden, Zeiten und wer in der Box ist.', 'Overall standings: position, driver, car, class, laps, times and who is in the pits.'], ['Bei iRacing steht statt des Namens die Startnummer.', 'For iRacing the car number is shown instead of the name.']],
   session: [['Strecke, dein Auto, Klasse, Restzeit, Plätze, Runde und Stint.', 'Track, your car, class, time left, positions, lap and stint.']],
   lap: [['Letzte Runde, beste Runde der Session, persönliche Bestzeit auf dieser Strecke und das aktuelle Delta.', 'Last lap, session best, personal best on this track and current delta.']],
   inputs: [['Balken für Gas, Bremse und Kupplung und der Lenkwinkel. Hilft zu sehen, ob du sauber bremst und Gas gibst.', 'Bars for throttle, brake and clutch plus steering. Helps you see how cleanly you brake and accelerate.']],

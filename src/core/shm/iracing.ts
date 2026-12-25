@@ -43,13 +43,13 @@ export function irVars(b: Buffer): (name: string, index?: number) => number {
 interface IrInfo {
   track: string; trackLength: number; sessions: { type: string; laps: string }[];
   me: number; fuelMax: number; maxRpm: number; estLap: number;
-  drivers: Map<number, { name: string; car: string; cls: string; skip: boolean }>;
+  drivers: Map<number, { number: string; car: string; cls: string; skip: boolean }>;
 }
 
 /** Liest nur die benötigten Schlüssel aus dem Sitzungstext; ein vollständiger YAML-Leser ist dafür nicht nötig. */
 export function irInfo(text: string): IrInfo {
   const info: IrInfo = { track: '', trackLength: 0, sessions: [], me: 0, fuelMax: 0, maxRpm: 0, estLap: 0, drivers: new Map() };
-  let section = '', driver: { name: string; car: string; cls: string; skip: boolean } | null = null, maxPct = 1;
+  let section = '', driver: { number: string; car: string; cls: string; skip: boolean } | null = null, maxPct = 1;
   for (const line of text.split('\n')) {
     const m = /^(\s*)(- )?([A-Za-z0-9_]+):\s*(.*?)\s*$/.exec(line);
     if (!m) continue;
@@ -64,8 +64,10 @@ export function irInfo(text: string): IrInfo {
       if (current && key === 'SessionType') current.type = value;
       if (current && key === 'SessionLaps') current.laps = value;
     } else if (section === 'DriverInfo') {
-      if (key === 'CarIdx') { driver = { name: '', car: '', cls: '', skip: false }; info.drivers.set(Number(value), driver); }
-      else if (driver && key === 'UserName') driver.name = value;
+      if (key === 'CarIdx') { driver = { number: '', car: '', cls: '', skip: false }; info.drivers.set(Number(value), driver); }
+      // Namen und Kundennummern werden bewusst nicht gelesen: iRacing erlaubt Drittprogrammen die Anzeige
+      // nur mit Zustimmung jedes Mitglieds. Es erscheint die Startnummer.
+      else if (driver && key === 'CarNumber') driver.number = value;
       else if (driver && key === 'CarScreenName') driver.car = value;
       else if (driver && key === 'CarClassShortName') driver.cls = value;
       else if (driver && (key === 'CarIsPaceCar' || key === 'IsSpectator')) driver.skip ||= value === '1';
@@ -120,7 +122,7 @@ export function parseIracing(b: Buffer): Frame | null {
     const pct = v('CarIdxLapDistPct', i);
     if (d.skip || !(pct >= 0)) continue;
     cars.push({
-      id: i, driver: d.name, vehicle: d.car, className: d.cls || d.car, place: v('CarIdxPosition', i) > 0 ? v('CarIdxPosition', i) : 99, classPlace: 0,
+      id: i, driver: '#' + (d.number || i), vehicle: d.car, className: d.cls || d.car, place: v('CarIdxPosition', i) > 0 ? v('CarIdxPosition', i) : 99, classPlace: 0,
       lapDist: pct * length, laps: Math.max(0, v('CarIdxLap', i) - 1 || 0), lastLap: time(v('CarIdxLastLapTime', i)), bestLap: time(v('CarIdxBestLapTime', i)),
       inPits: v('CarIdxOnPitRoad', i) === 1, timeIntoLap: v('CarIdxEstTime', i) || 0, estLap: info.estLap, x: NONE, z: NONE, isPlayer: i === info.me,
     });

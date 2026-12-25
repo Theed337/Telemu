@@ -45,5 +45,5 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 
 | Spiel | Stand | Fehlt |
 |---|---|---|
-| iRacing (IRSDK Shared Memory) | nur mit nachgebauten Daten getestet | Reifenwerte live, Sektorzeiten, Positionen (Karte, Radar), virtuelle Energie; Lackierungen, Setups, Aufzeichnungen nur LMU |
+| iRacing (IRSDK Shared Memory) | nur mit nachgebauten Daten getestet; Startnummern statt Namen | Reifenwerte live, Sektorzeiten, Positionen (Karte, Radar), virtuelle Energie; Lackierungen, Setups, Aufzeichnungen nur LMU |
 | Assetto Corsa EVO (acevo_pmf_*) | nur mit nachgebauten Daten getestet; Versätze aus der Schnittstellenbeschreibung 04/2026 berechnet | andere Fahrer, Spotter, Sektorzeiten, Karte, Reifenabrieb, Restzeit; Lackierungen, Setups, Aufzeichnungen nur LMU |
