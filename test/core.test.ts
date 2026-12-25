@@ -1,4 +1,5 @@
 import { FrameHold } from '../src/core/sources/hold';
+import { findParts, grow } from '../src/core/livery/parts.ts';
 import { decode } from '../src/core/shm/parser';
 import { gapSeconds } from '../src/core/engine/insights';
 import { parseTrackLine } from '../src/core/sources/lmuRest';
@@ -275,4 +276,13 @@ test('Kurze Aussetzer werden überbrückt, längere nicht', () => {
   assert.equal(h.pass(empty, 2500), good);
   assert.equal(h.pass(null, 2900), good);
   assert.equal(h.pass(empty, 3100), empty);
+});
+
+test('Lackierung: Teile werden als zusammenhängende Flächen erkannt und wachsen am Rand', () => {
+  const inside = Uint8Array.from([1, 1, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0]);
+  const map = findParts(inside, 5, 4, 2);
+  assert.equal(map.parts.length, 2);
+  assert.deepEqual([map.parts[0].w, map.parts[0].h, map.parts[0].size], [2, 2, 4]);
+  assert.equal(grow(map, 1)[2], 1);
+  assert.equal(findParts(inside, 5, 4, 4).parts.length, 1);
 });

@@ -1,19 +1,29 @@
 /** Lackierungs-Entwurf: eigene Elemente und Vorlagen-Ebenen, gezeichnet auf ein Canvas. */
 import { readPsd, type Layer } from 'ag-psd';
 import { decodeTga } from '../../core/livery/tga';
+import { findParts, grow, type PartMap } from '../../core/livery/parts';
 
 export type Target = 'paint' | 'region';
+export const PATTERNS = ['stripes', 'checker', 'hex', 'dots', 'gradient', 'camo'] as const;
+export type Pattern = (typeof PATTERNS)[number];
 export interface Element {
-  id: number; target: Target; kind: 'rect' | 'ellipse' | 'text' | 'image' | 'brush';
+  id: number; target: Target; kind: 'rect' | 'ellipse' | 'text' | 'image' | 'brush' | 'pattern';
   x: number; y: number; w: number; h: number; rot: number; color: string; opacity: number;
   text?: string; src?: string; points?: [number, number][];
+  pattern?: Pattern; color2?: string; scale?: number; font?: string;
+  /** nur innerhalb dieses Fahrzeugteils zeichnen */
+  clip?: number;
 }
-export interface TemplateLayer { name: string; canvas: HTMLCanvasElement; left: number; top: number; opacity: number; blend: GlobalCompositeOperation; show: boolean; above: boolean; guide: boolean }
-export interface Template { name: string; width: number; height: number; layers: TemplateLayer[]; skipped: string[] }
-export interface Design { size: number; base: string; elements: Element[] }
+export interface TemplateLayer { name: string; canvas: HTMLCanvasElement; show: boolean; guide: boolean }
+export interface Template {
+  name: string; width: number; height: number; layers: TemplateLayer[]; skipped: string[];
+  parts: PartMap | null; grown: Uint16Array | null; outside: HTMLCanvasElement | null; wire: HTMLCanvasElement | null; region: HTMLCanvasElement | null;
+}
+export interface Design { size: number; base: string; elements: Element[]; parts?: Record<number, string>; materials?: Record<number, string>; template?: string }
 
 /** Farben der Material-Karte (customskin_region) laut Community-Anleitung. */
 export const REGION_COLORS = [['#000000', 'matBase'], ['#ff0000', 'matCarbon'], ['#0000ff', 'matBlue'], ['#00ff00', 'matGreen'], ['#ffffff', 'matWhite']] as const;
+export const FONTS = ['Arial Black', 'Impact', 'Bahnschrift', 'Segoe UI', 'Georgia', 'Consolas'];
 
 export const images = new Map<string, HTMLImageElement>();
 export function loadImage(src: string): Promise<HTMLImageElement> {
@@ -35,35 +45,158 @@ export function tgaCanvas(bytes: Uint8Array) {
   return c;
 }
 
-const BLEND: Record<string, GlobalCompositeOperation> = { multiply: 'multiply', screen: 'screen', overlay: 'overlay', darken: 'darken', lighten: 'lighten', 'soft light': 'soft-light', 'hard light': 'hard-light' };
-const plain = (name: string, canvas: HTMLCanvasElement): TemplateLayer => ({ name, canvas, left: 0, top: 0, opacity: 1, blend: 'source-over', show: true, above: false, guide: false });
+const BLEND: Record<string, GlobalCompositeOperation> = { multiply: 'multiply', screen: 'screen', overlay: 'overlay', darken: 'darken', lighten: 'lighten', difference: 'difference', 'soft light': 'soft-light', 'hard light': 'hard-light' };
+const bare = (name: string, width: number, height: number, layers: TemplateLayer[]): Template =>
+  ({ name, width, height, layers, skipped: [], parts: null, grown: null, outside: null, wire: null, region: null });
+const PART_RES = 2048;
+
+/** Ebenenmaske als Deckkraft in voller Größe (ag-psd liefert sie als Graubild mit Lage und Außenwert). */
+function maskAlpha(mask: NonNullable<Layer['mask']>, width: number, height: number) {
+  const c = canvasOf(width, height), g = c.getContext('2d')!;
+  const def = mask.defaultColor ?? 0;
+  g.fillStyle = `rgb(${def},${def},${def})`; g.fillRect(0, 0, width, height);
+  if (mask.canvas) g.drawImage(mask.canvas, mask.left ?? 0, mask.top ?? 0);
+  const img = g.getImageData(0, 0, width, height), d = img.data;
+  for (let i = 0; i < d.length; i += 4) d[i + 3] = d[i];
+  g.putImageData(img, 0, 0);
+  return c;
+}
+
+/** Zeichnet eine PSD-Ebene samt Maske und Untergruppen auf `g`. */
+function paintLayer(g: CanvasRenderingContext2D, l: Layer, skipped: string[]) {
+  if (l.hidden) return;
+  const { width, height } = g.canvas;
+  if (!l.children && !l.canvas) { skipped.push(l.name ?? '?'); return; } // z. B. Einstellungsebenen
+  const masked = l.mask?.canvas && !l.mask.disabled;
+  const opacity = l.opacity ?? 1, blend = BLEND[l.blendMode ?? ''] ?? 'source-over';
+  let target = g;
+  if (masked) target = canvasOf(width, height).getContext('2d')!;
+  if (l.children) l.children.forEach((c) => paintLayer(target, c, skipped));
+  else {
+    target.save();
+    if (!masked) { target.globalAlpha = opacity; target.globalCompositeOperation = blend; }
+    target.drawImage(l.canvas!, l.left ?? 0, l.top ?? 0);
+    target.restore();
+  }
+  if (!masked) return;
+  target.globalCompositeOperation = 'destination-in';
+  target.drawImage(maskAlpha(l.mask!, width, height), 0, 0);
+  g.save(); g.globalAlpha = opacity; g.globalCompositeOperation = blend; g.drawImage(target.canvas, 0, 0); g.restore();
+}
 
 export async function loadTemplate(name: string, bytes: Uint8Array): Promise<Template> {
   const ext = name.split('.').pop()!.toLowerCase();
-  if (ext === 'tga') { const c = tgaCanvas(bytes); return { name, width: c.width, height: c.height, layers: [plain(name, c)], skipped: [] }; }
+  const single = (c: HTMLCanvasElement) => bare(name, c.width, c.height, [{ name, canvas: c, show: true, guide: false }]);
+  if (ext === 'tga') return single(tgaCanvas(bytes));
   if (ext !== 'psd') {
     const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)]));
     const img = await loadImage(url);
     const c = canvasOf(img.width, img.height);
     c.getContext('2d')!.drawImage(img, 0, 0);
     URL.revokeObjectURL(url);
-    return { name, width: c.width, height: c.height, layers: [plain(name, c)], skipped: [] };
+    return single(c);
   }
-  const psd = readPsd(new Uint8Array(bytes).buffer, { skipThumbnail: true, skipCompositeImageData: false });
-  const layers: TemplateLayer[] = [], skipped: string[] = [];
-  const walk = (list: Layer[], hidden: boolean, path: string) => {
-    for (const l of list) {
-      const label = path + (l.name ?? '?');
-      if (l.children) { walk(l.children, hidden || !!l.hidden, label + ' / '); continue; }
-      if (!l.canvas) { skipped.push(label); continue; } // z. B. Einstellungsebenen
-      const guide = /mask|wire|guide|uv/i.test(label);
-      const above = guide || /level|number|plate|carbon|line|shadow|light|decal|sponsor|window/i.test(label);
-      layers.push({ name: label, canvas: l.canvas, left: l.left ?? 0, top: l.top ?? 0, opacity: l.opacity ?? 1, blend: BLEND[l.blendMode ?? ''] ?? 'source-over', show: !(hidden || l.hidden), above, guide });
+  const psd = readPsd(bytes, { skipThumbnail: true, skipCompositeImageData: true });
+  const { width, height } = psd;
+  const t = bare(name, width, height, []);
+  for (const l of psd.children ?? []) {
+    const label = l.name ?? '?';
+    if (/^base$/i.test(label)) continue; // wird durch die Grundfarbe ersetzt
+    if (/^mask/i.test(label) && l.mask) {
+      // schwarze Füllung, deren Maske alles außerhalb der Teile abdeckt
+      const cover = maskAlpha(l.mask, width, height);
+      t.outside = cover;
+      const small = canvasOf(PART_RES, PART_RES).getContext('2d', { willReadFrequently: true })!;
+      small.fillStyle = '#000'; small.fillRect(0, 0, PART_RES, PART_RES);
+      small.drawImage(cover, 0, 0, PART_RES, PART_RES);
+      const d = small.getImageData(0, 0, PART_RES, PART_RES).data;
+      const inside = new Uint8Array(PART_RES * PART_RES);
+      for (let i = 0; i < inside.length; i++) inside[i] = d[i * 4] < 128 ? 1 : 0;
+      t.parts = findParts(inside, PART_RES, PART_RES, 120);
+      t.grown = grow(t.parts, 3);
+      continue;
     }
-  };
-  walk(psd.children ?? [], false, '');
-  if (!layers.length && psd.canvas) layers.push(plain(name, psd.canvas));
-  return { name, width: psd.width, height: psd.height, layers, skipped };
+    if (/^region/i.test(label) && l.children) {
+      // Standard-Materialkarte: je Ebene eine Farbfläche mit Maske
+      const c = canvasOf(width, height), g = c.getContext('2d')!;
+      g.fillStyle = '#000'; g.fillRect(0, 0, width, height);
+      l.children.forEach((r) => paintLayer(g, { ...r, hidden: false }, t.skipped));
+      t.region = c;
+      continue;
+    }
+    if (/wire|uv/i.test(label) && l.canvas) { t.wire = l.canvas; continue; }
+    const c = canvasOf(width, height), found = c.getContext('2d')!;
+    const before = t.skipped.length;
+    paintLayer(found, { ...l, hidden: false }, t.skipped);
+    if (!l.canvas && !l.children) continue;
+    if (l.children || t.skipped.length === before) {
+      const guide = /position|guide|display panel/i.test(label);
+      t.layers.push({ name: label, canvas: c, show: !l.hidden, guide });
+    }
+  }
+  if (!t.layers.length && !t.parts) throw new Error('Keine darstellbaren Ebenen in der Vorlage');
+  return t;
+}
+
+/** Teil an der Stelle (x, y) der Vorlage, 0 = keines. */
+export function partAt(t: Template, x: number, y: number) {
+  if (!t.grown || !t.parts) return 0;
+  const px = Math.floor((x / t.width) * t.parts.width), py = Math.floor((y / t.height) * t.parts.height);
+  return px >= 0 && py >= 0 && px < t.parts.width && py < t.parts.height ? t.grown[py * t.parts.width + px] : 0;
+}
+
+const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+function paintParts(g: CanvasRenderingContext2D, t: Template, colors: Record<number, string>) {
+  if (!t.grown || !t.parts || !Object.keys(colors).length) return;
+  const { width, height } = t.parts;
+  const small = canvasOf(width, height), sg = small.getContext('2d')!;
+  const img = sg.createImageData(width, height);
+  const lut: (number[] | undefined)[] = [];
+  for (const [id, c] of Object.entries(colors)) lut[Number(id)] = rgb(c);
+  for (let i = 0; i < t.grown.length; i++) {
+    const c = lut[t.grown[i]];
+    if (c) { img.data[i * 4] = c[0]; img.data[i * 4 + 1] = c[1]; img.data[i * 4 + 2] = c[2]; img.data[i * 4 + 3] = 255; }
+  }
+  sg.putImageData(img, 0, 0);
+  g.save(); g.imageSmoothingEnabled = false; g.drawImage(small, 0, 0, g.canvas.width, g.canvas.height); g.restore();
+}
+
+/** Muster im Rechteck (-w/2, -h/2, w, h); `cell` ist die Größe einer Kachel. */
+function drawPattern(g: CanvasRenderingContext2D, e: Element) {
+  const { w, h } = e, cell = Math.max(8, e.scale ?? 120), x0 = -w / 2, y0 = -h / 2;
+  g.beginPath(); g.rect(x0, y0, w, h); g.clip();
+  if (e.pattern === 'gradient') {
+    const grad = g.createLinearGradient(x0, 0, -x0, 0);
+    grad.addColorStop(0, e.color); grad.addColorStop(1, e.color2 ?? e.color + '00');
+    g.fillStyle = grad; g.fillRect(x0, y0, w, h);
+    return;
+  }
+  if (e.pattern === 'stripes') {
+    for (let x = x0; x < -x0; x += cell) g.fillRect(x, y0, cell / 2, h);
+  } else if (e.pattern === 'checker') {
+    for (let row = 0; y0 + row * cell < -y0; row++) for (let col = row % 2; x0 + col * cell < -x0; col += 2) g.fillRect(x0 + col * cell, y0 + row * cell, cell, cell);
+  } else if (e.pattern === 'dots' || e.pattern === 'hex') {
+    const hex = e.pattern === 'hex', step = hex ? cell * 0.866 : cell;
+    for (let row = 0; y0 + row * step < -y0 + cell; row++) for (let x = x0 + (row % 2) * (cell / 2); x < -x0 + cell; x += cell) {
+      const y = y0 + row * step;
+      g.beginPath();
+      if (hex) for (let k = 0; k < 6; k++) { const a = (Math.PI / 3) * k + Math.PI / 6; g.lineTo(x + Math.cos(a) * cell * 0.5, y + Math.sin(a) * cell * 0.5); }
+      else g.arc(x, y, cell * 0.3, 0, Math.PI * 2);
+      if (hex) { g.closePath(); g.lineWidth = cell * 0.08; g.stroke(); } else g.fill();
+    }
+  } else {
+    // Tarnmuster: fester Zufall, damit Vorschau und Export gleich sind
+    let seed = e.id * 9301 + 49297;
+    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const count = Math.min(600, Math.ceil((w * h) / (cell * cell) * 1.4));
+    for (let i = 0; i < count; i++) {
+      const cx = x0 + rand() * w, cy = y0 + rand() * h;
+      g.fillStyle = rand() < 0.5 ? e.color : e.color2 ?? '#222222';
+      g.beginPath();
+      for (let k = 0; k < 9; k++) { const a = (k / 9) * Math.PI * 2, r = cell * (0.35 + rand() * 0.5); g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
+      g.fill();
+    }
+  }
 }
 
 export function drawElement(g: CanvasRenderingContext2D, e: Element) {
@@ -81,26 +214,47 @@ export function drawElement(g: CanvasRenderingContext2D, e: Element) {
     g.rotate((e.rot * Math.PI) / 180);
     if (e.kind === 'rect') g.fillRect(-e.w / 2, -e.h / 2, e.w, e.h);
     else if (e.kind === 'ellipse') { g.beginPath(); g.ellipse(0, 0, e.w / 2, e.h / 2, 0, 0, Math.PI * 2); g.fill(); }
-    else if (e.kind === 'text') { g.font = `900 ${e.h}px "Arial Black", "Segoe UI", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e.text ?? '', 0, 0, e.w); }
+    else if (e.kind === 'pattern') drawPattern(g, e);
+    else if (e.kind === 'text') { g.font = `900 ${e.h}px "${e.font ?? 'Arial Black'}", "Segoe UI", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e.text ?? '', 0, 0, e.w); }
     else { const img = images.get(e.src!); if (img) g.drawImage(img, -e.w / 2, -e.h / 2, e.w, e.h); }
   }
   g.restore();
 }
 
-/** Malt Lack oder Material-Karte. `guides` nur in der Vorschau, nie in der Ausgabe. */
-export function render(c: HTMLCanvasElement, design: Design, template: Template | null, regionBase: HTMLCanvasElement | null, target: Target, guides: boolean) {
+/** Zeichnet ein Element nur innerhalb seines Fahrzeugteils. */
+function drawClipped(g: CanvasRenderingContext2D, e: Element, t: Template) {
+  const part = t.parts?.parts[e.clip! - 1];
+  if (!part || !t.parts || !t.grown) return drawElement(g, e);
+  const pad = 3, pw = t.parts.width, k = g.canvas.width / pw;
+  const bx = Math.max(0, part.x - pad), by = Math.max(0, part.y - pad);
+  const bw = Math.min(pw - bx, part.w + pad * 2), bh = Math.min(t.parts.height - by, part.h + pad * 2);
+  const mask = canvasOf(bw, bh), mg = mask.getContext('2d')!, img = mg.createImageData(bw, bh);
+  for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) if (t.grown[(by + y) * pw + bx + x] === part.id) img.data[(y * bw + x) * 4 + 3] = 255;
+  mg.putImageData(img, 0, 0);
+  const tmp = canvasOf(Math.ceil(bw * k), Math.ceil(bh * k)), tg = tmp.getContext('2d')!;
+  tg.translate(-bx * k, -by * k);
+  drawElement(tg, e);
+  tg.setTransform(1, 0, 0, 1, 0, 0);
+  tg.globalCompositeOperation = 'destination-in'; tg.imageSmoothingEnabled = false;
+  tg.drawImage(mask, 0, 0, tmp.width, tmp.height);
+  g.drawImage(tmp, bx * k, by * k);
+}
+
+/** Malt Lack oder Material-Karte. `preview` zeigt zusätzlich Hilfslinien und dunkelt Ungenutztes ab. */
+export function render(c: HTMLCanvasElement, design: Design, template: Template | null, regionBase: HTMLCanvasElement | null, target: Target, preview: { wire: boolean; selected?: number } | null) {
   const g = c.getContext('2d', { willReadFrequently: false })!;
   g.clearRect(0, 0, c.width, c.height);
-  const layer = (l: TemplateLayer) => {
-    g.save(); g.globalAlpha = l.opacity; g.globalCompositeOperation = l.blend; g.drawImage(l.canvas, l.left, l.top); g.restore();
-  };
-  if (target === 'region') {
-    g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
-    if (regionBase) g.drawImage(regionBase, 0, 0, c.width, c.height);
-  } else {
-    g.fillStyle = design.base; g.fillRect(0, 0, c.width, c.height);
-    template?.layers.filter((l) => l.show && !l.above).forEach(layer);
+  const base = regionBase ?? template?.region ?? null;
+  g.fillStyle = target === 'region' ? '#000' : design.base; g.fillRect(0, 0, c.width, c.height);
+  if (target === 'region' && base) g.drawImage(base, 0, 0, c.width, c.height);
+  if (template) paintParts(g, template, (target === 'region' ? design.materials : design.parts) ?? {});
+  for (const e of design.elements) if (e.target === target) { if (e.clip && template) drawClipped(g, e, template); else drawElement(g, e); }
+  if (target === 'paint') template?.layers.filter((l) => l.show && (preview || !l.guide)).forEach((l) => g.drawImage(l.canvas, 0, 0));
+  if (!preview || !template) return;
+  if (template.outside) { g.save(); g.globalAlpha = 0.65; g.filter = 'brightness(0)'; g.drawImage(template.outside, 0, 0); g.restore(); }
+  if (preview.wire && template.wire) { g.save(); g.globalAlpha = 0.35; g.globalCompositeOperation = 'screen'; g.drawImage(template.wire, 0, 0); g.restore(); }
+  if (preview.selected && template.parts) {
+    const p = template.parts.parts[preview.selected - 1], k = c.width / template.parts.width;
+    if (p) { g.strokeStyle = '#35e0c2'; g.lineWidth = 6; g.setLineDash([18, 12]); g.strokeRect(p.x * k, p.y * k, p.w * k, p.h * k); g.setLineDash([]); }
   }
-  design.elements.filter((e) => e.target === target).forEach((e) => drawElement(g, e));
-  if (target === 'paint') template?.layers.filter((l) => l.show && l.above && (guides || !l.guide)).forEach(layer);
 }
