@@ -1,5 +1,5 @@
-/** Lokale Schnittstelle von LMU (127.0.0.1, nur lesend). Inoffiziell: jedes Feld wird geprüft. */
-import { get } from 'node:http';
+/** Lokale Schnittstelle von LMU (127.0.0.1). Inoffiziell: jedes Feld wird geprüft. */
+import { get, request } from 'node:http';
 import type { Session } from '../types';
 
 export interface Forecast { at: number; sky: number; tempC: number; rain: number } // at, rain: 0..1
@@ -68,4 +68,26 @@ export async function readTrackLine(track: string, lapLength: number, port = 639
     if (line) return line;
   }
   return null;
+}
+
+/** Kamera auf ein Fahrzeug schwenken. Der einzige Befehl, den Telemu an LMU sendet – nur mit Zustimmung.
+ *  Inoffizielle Schnittstelle: das Ergebnis wird zurückgemeldet statt angenommen. */
+export async function focusCar(slot: number, port = 6397): Promise<string> {
+  const send = (host: string, method: string) => new Promise<number>((resolve) => {
+    const req = request({ host, port, path: `/rest/watch/focus/${Math.trunc(slot)}`, method, timeout: 1500, headers: { 'Content-Length': 0 } }, (res) => { res.resume(); resolve(res.statusCode ?? 0); });
+    req.on('timeout', () => req.destroy());
+    req.on('error', () => resolve(0));
+    req.on('close', () => resolve(0));
+    req.end();
+  });
+  let status = 0;
+  for (const host of ['127.0.0.1', '::1']) {
+    for (const method of ['PUT', 'POST']) {
+      status = await send(host, method);
+      if (status >= 200 && status < 300) return 'ok';
+      if (status !== 404 && status !== 405) break;
+    }
+    if (status) return `HTTP ${status}`;
+  }
+  return 'LMU nicht erreichbar';
 }

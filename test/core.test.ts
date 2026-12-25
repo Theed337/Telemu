@@ -313,3 +313,15 @@ test('Editor: Treffer und Griffe berücksichtigen die Drehung', () => {
   assert.equal(angleTo(b, 200, 100, false), 90);
   assert.equal(angleTo(b, 100, 0, true), 0);
 });
+
+import { cleanHost, makeCode, parsePairing, roomUrl } from '../src/core/relay/protocol.ts';
+test('Zweitkamera: Kopplungscode', () => {
+  const code = makeCode((b) => b.fill(1));
+  assert.equal(code.length, 10);
+  assert.equal(cleanHost('https://Telemu-Relay.Max.workers.dev/'), 'telemu-relay.max.workers.dev');
+  const p = parsePairing(`${code.toLowerCase()}@telemu-relay.max.workers.dev`)!;
+  assert.equal(roomUrl(p, 'cam'), `wss://telemu-relay.max.workers.dev/room/${code}?role=cam`);
+  assert.equal(parsePairing('ABC@x.de'), null);
+  assert.equal(parsePairing(`${code}@evil host`), null);
+  assert.ok(roomUrl(parsePairing(`${code}@127.0.0.1:8799`)!, 'view').startsWith('ws://'));
+});

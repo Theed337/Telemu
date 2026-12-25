@@ -5,20 +5,23 @@ import { t } from './i18n';
 import { modules } from './modules';
 import type { Snapshot } from '../core/core';
 
-/** Startanimation: einmal je Start, Klick oder Taste überspringt. Ohne Videodatei erscheint nichts. */
-function Intro() {
-  const [done, setDone] = useState(false);
-  const [playing, setPlaying] = useState(false);
-  const end = () => setDone(true);
-  useEffect(() => {
-    const limit = setTimeout(end, 8000);
-    window.addEventListener('keydown', end, { once: true });
-    return () => { clearTimeout(limit); window.removeEventListener('keydown', end); };
-  }, []);
-  if (done) return null;
+/** Meldet sich selbst, sobald eine neue Version da ist. Ein Klick genügt. */
+function UpdateDialog({ state, live }: { state: AppState; live: boolean }) {
+  const [later, setLater] = useState('');
+  const { status, version, percent } = state.update;
+  const lang = state.settings.lang;
+  // Mitten in einer Session nicht vor das Bild springen; dann bleibt der Hinweis oben
+  if (!['available', 'downloading', 'ready'].includes(status) || later === version || (live && status === 'available')) return null;
   return (
-    <div className="intro" style={playing ? undefined : { visibility: 'hidden' }} onClick={end}>
-      <video src="intro.webm" autoPlay muted onPlaying={() => setPlaying(true)} onEnded={end} onError={end} />
+    <div className="modal">
+      <div>
+        <h2>{t(lang, 'upTitle')}</h2>
+        <p>{t(lang, status === 'available' ? 'upPlease' : 'upWorking', [version])}</p>
+        {status === 'available'
+          ? <><button className="primary big" autoFocus onClick={() => void call('downloadUpdate')}>{t(lang, 'upNow')}</button>
+              <button className="quiet" onClick={() => setLater(version)}>{t(lang, 'upLater')}</button></>
+          : <progress max="100" value={percent} />}
+      </div>
     </div>
   );
 }
@@ -70,7 +73,7 @@ function App() {
   const connected = !!snap?.frame.session || link?.state === 'noSession';
   return (
     <div className="app">
-      <Intro />
+      <UpdateDialog state={state} live={!state.settings.demo && !!snap?.frame.session} />
       <nav>
         <h1>TELE<span>MU</span></h1>
         {modules.map((m, i) => (
@@ -87,7 +90,7 @@ function App() {
         {['available', 'downloading', 'ready'].includes(state.update.status) && (
           <div className="banner update">
             <b>{t(lang, 'up_' + state.update.status, [state.update.version, state.update.percent])}</b>
-            {state.update.status === 'available' && <button className="primary" onClick={() => call('downloadUpdate').then(refresh)}>{t(lang, 'downloadNow')}</button>}
+            {state.update.status === 'available' && <button className="primary" onClick={() => call('downloadUpdate').then(refresh)}>{t(lang, 'upNow')}</button>}
             {state.update.status === 'ready' && <button className="primary" onClick={() => call('installUpdate')}>{t(lang, 'installNow')}</button>}
           </div>
         )}

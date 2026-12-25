@@ -3,3 +3,5 @@ dist/
 release/
 out/
 *.log
+relay/.wrangler/
+relay/package-lock.json

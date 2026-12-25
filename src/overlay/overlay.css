@@ -45,6 +45,6 @@ body.w-wheel{display:flex;flex-direction:column}body.w-wheel #root{flex:1;min-he
 
 body.w-pip,body.w-pip #root{margin:0;padding:0;background:none}
 .pip{width:420px;border:2px solid #35e0c2;border-radius:6px;overflow:hidden}
-.pip .video{height:236px}.pip .video iframe{width:100%;height:100%;border:0}.pip.nosource .video{display:none}
+.pip .video{height:236px}.pip .video iframe,.pip .video video{width:100%;height:100%;border:0;background:#000;object-fit:cover}.pip.nosource .video{display:none}
 .pip .who{display:flex;gap:10px;align-items:center;background:#0f1114;padding:6px 10px;font-size:18px}
 .pip .who b{background:#35e0c2;color:#0f1114;border-radius:3px;padding:0 6px}.pip .who em{font-style:normal;color:#9aa3ad}.pip .who em:not(:empty)::before{content:'#'}

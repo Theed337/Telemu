@@ -1,4 +1,6 @@
 /** Overlay-Widgets. Neues Widget = ein Eintrag in `widgets` (+ Name in main.ts und i18n). */
+import { ICE, parsePairing } from '../core/relay/protocol';
+import { relaySocket } from '../core/relay/socket';
 import type { Snapshot } from '../core/core';
 import { t, type Lang } from '../ui/i18n';
 import { widgets, esc } from '../ui/widgets';
@@ -30,18 +32,49 @@ if (q.get('edit')) {
 }
 
 const es = new EventSource('/events' + (q.get('token') ? `?token=${encodeURIComponent(q.get('token')!)}` : ''));
+// Zweitkamera: eine Verbindung je Kopplungscode, unabhängig davon, welcher Fahrer gezeigt wird
+let camKey = '', camStop = () => {};
+function camera(code: string, video: HTMLElement) {
+  if (code === camKey) return;
+  camStop(); camKey = code; video.replaceChildren();
+  const pairing = parsePairing(code);
+  if (!pairing) return;
+  const el = document.createElement('video');
+  el.autoplay = true; el.muted = true; el.playsInline = true;
+  video.append(el);
+  let pc: RTCPeerConnection | null = null;
+  const reset = () => { pc?.close(); pc = null; el.srcObject = null; };
+  const socket = relaySocket(pairing, 'view', async (m) => {
+    try {
+      if (m.type === 'offer') {
+        reset();
+        pc = new RTCPeerConnection({ iceServers: ICE });
+        pc.ontrack = (e) => { el.srcObject = e.streams[0]; };
+        pc.onicecandidate = (e) => { if (e.candidate) socket.send({ type: 'ice', candidate: e.candidate }); };
+        await pc.setRemoteDescription({ type: 'offer', sdp: m.sdp });
+        await pc.setLocalDescription(await pc.createAnswer());
+        socket.send({ type: 'answer', sdp: pc.localDescription!.sdp });
+      } else if (m.type === 'ice') await pc?.addIceCandidate(m.candidate);
+      else if (m.type === 'cam' && !m.on) reset();
+    } catch (e) { console.error(e); }
+  }, () => {});
+  camStop = () => { socket.close(); reset(); camStop = () => {}; };
+}
+
 // Bild-im-Bild wird nur gezielt geändert: ein neu gebautes <iframe> würde den Stream neu laden
 let shownChannel = '';
-function pip(s: Snapshot & { pip?: { on: boolean; car: number; source: string; channels: Record<string, string> } }) {
+function pip(s: Snapshot & { pip?: { on: boolean; car: number; source: string; code?: string; channels: Record<string, string> } }) {
   if (!root.firstElementChild?.classList.contains('pip')) {
     root.innerHTML = '<div class="pip"><div class="video"></div><div class="who"><b></b><em></em><span></span></div></div>';
-    shownChannel = '';
+    shownChannel = ''; camStop(); camKey = '';
   }
   const box = root.firstElementChild as HTMLElement, cfg = s.pip;
   const car = cfg?.on ? s.frame.cars.find((c) => c.id === cfg.car) : undefined;
   box.style.display = car ? '' : 'none';
   const name = car ? cfg!.channels[car.driver] ?? '' : '';
   const channel = car && cfg!.source === 'twitch' && /^[A-Za-z0-9_]{3,25}$/.test(name) ? name : '';
+  if (cfg?.source === 'cam') { camera(cfg.code ?? '', box.querySelector('.video')!); shownChannel = ''; }
+  else if (camKey) { camStop(); camKey = ''; box.querySelector('.video')!.replaceChildren(); }
   if (channel !== shownChannel) {
     shownChannel = channel;
     const video = box.querySelector('.video')!;

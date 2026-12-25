@@ -33,6 +33,7 @@ const rows: [string, string, S, string, string][] = [
   ['Lenkrad-Dash zum Selbstgestalten', 'Custom wheel dash', 'untested', 'Nur Bildschirme, die Windows als Monitor erkennt', 'Only screens Windows sees as monitors'],
   ['KI-Fragen an den Ingenieur (optional)', 'AI engineer questions (optional)', 'planned', 'Braucht einen KI-Dienst', 'Needs an AI service'],
   ['Freunde, Team, Liga, Events (optional)', 'Friends, team, league, events (optional)', 'planned', 'Nachrüstbar; braucht Server und Datenschutz', 'Add later; needs server and privacy setup'],
+  ['Zweitkamera über eigenen Cloudflare-Vermittler', 'Second camera via own Cloudflare relay', 'untested', 'Lokal mit zwei Testfenstern geprüft; echtes Internet und Kameraschwenk in LMU noch nicht', 'Tested locally only; internet and LMU camera switch not verified'],
   ['3D-Vorschau mit Spielmodellen', '3D preview with game models', 'blocked', 'Modelle verschlüsselt, EULA verbietet Auslesen', 'Encrypted, EULA forbids extraction'],
   ['Offizielle Ratings/Rankings abfragen', 'Official ratings/rankings', 'blocked', 'Studio 397 geht dagegen vor', 'Studio 397 acts against this'],
 ];

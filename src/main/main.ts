@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, dialog, globalShortcut, screen, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, dialog, globalShortcut, screen, shell, desktopCapturer } from 'electron';
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
 import { join, basename } from 'node:path';
@@ -11,7 +11,7 @@ import { training } from '../core/engine/training';
 import { planTeam } from '../core/engine/teamPlan';
 import { buildProfile } from '../core/engine/profile';
 import { execFile } from 'node:child_process';
-import { readLmu, readTrackLine, type LmuData, type TrackLine } from '../core/sources/lmuRest';
+import { readLmu, readTrackLine, type LmuData, type TrackLine, focusCar } from '../core/sources/lmuRest';
 import type { TelemetrySource } from '../core/types';
 import { SharedMemorySource } from './shmSource';
 import { OverlayServer } from './overlayServer';
@@ -19,12 +19,23 @@ import { Updater } from './updater';
 
 import { DASH_PRESETS, type DashDesign } from '../core/dash';
 import { createHash } from 'node:crypto';
+function intro(): Promise<void> {
+  if (!existsSync(join(__dirname, 'intro.webm'))) return Promise.resolve();
+  return new Promise((resolve) => {
+    const s = new BrowserWindow({ width: 960, height: 540, frame: false, resizable: false, maximizable: false, center: true, show: false, backgroundColor: '#0f1114', title: 'Telemu',
+      webPreferences: { sandbox: true, contextIsolation: true } });
+    const limit = setTimeout(() => { if (!s.isDestroyed()) s.close(); }, 8000);
+    s.once('ready-to-show', () => s.show());
+    s.on('closed', () => { clearTimeout(limit); resolve(); });
+    void s.loadFile(join(__dirname, 'intro.html')).catch(() => { if (!s.isDestroyed()) s.close(); });
+  });
+}
 const WIDGETS = ['dash', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'map', 'spotter', 'tower', 'battle', 'ticker', 'custom', 'session', 'lap', 'pressure', 'weather', 'saving', 'trend', 'duel', 'status', 'timing', 'laps', 'controls', 'chart_tyres', 'chart_pressure', 'chart_brakes', 'chart_env', 'chart_fuel', 'wheel', 'pip'] as const;
 interface Settings {
-  lang: 'de' | 'en'; demo: boolean; port: number; lan: boolean; reserveLaps: number; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; wheelDash: DashDesign; lanToken: string; pip: { on: boolean; car: number; source: 'none' | 'obs' | 'twitch'; channels: Record<string, string> };
+  lang: 'de' | 'en'; demo: boolean; port: number; lan: boolean; reserveLaps: number; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; wheelDash: DashDesign; lanToken: string; relay: string; pip: { on: boolean; car: number; code?: string; source: 'none' | 'obs' | 'twitch' | 'cam'; channels: Record<string, string> };
   overlays: Record<string, { on: boolean; bounds?: Electron.Rectangle; scale?: number; opacity?: number; bg?: number; locked?: boolean }>;
 }
-const defaults: Settings = { lang: 'de', demo: false, port: 8642, lan: false, reserveLaps: 1, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, wheelDash: DASH_PRESETS.gt, lanToken: '', pip: { on: false, car: -1, source: 'obs', channels: {} }, overlays: {} };
+const defaults: Settings = { lang: 'de', demo: false, port: 8642, lan: false, reserveLaps: 1, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, wheelDash: DASH_PRESETS.gt, lanToken: '', relay: '', pip: { on: false, car: -1, source: 'obs', channels: {} }, overlays: {} };
 
 let settings: Settings;
 let win: BrowserWindow | null = null;
@@ -39,7 +50,7 @@ let gameRunning = false;
 let trackLines: Record<string, TrackLine> = {};
 const refreshed = new Set<string>();
 // Während einer laufenden Session wird nicht neu gestartet
-const updater = new Updater(() => snapshot?.frame.source === 'live' && !!snapshot.frame.session);
+const updater = new Updater();
 
 const dataDir = () => app.getPath('userData');
 const log = (e: unknown) => { try { appendFileSync(join(dataDir(), 'error.log'), `${new Date().toISOString()} ${e instanceof Error ? e.stack : e}\n`); } catch {} };
@@ -372,6 +383,20 @@ const api: Record<string, (...a: any[]) => unknown> = {
   openDataDir: () => shell.openPath(dataDir()),
   checkUpdate: () => updater.check(),
   installUpdate: () => updater.install(),
+  async camSources() {
+    const list = await desktopCapturer.getSources({ types: ['window', 'screen'], thumbnailSize: { width: 240, height: 135 } });
+    return list.map((x) => ({ id: x.id, name: x.name, thumb: x.thumbnail.toDataURL() }));
+  },
+  /** Zuschauerkamera in LMU auf einen Fahrer schwenken; nur auf Wunsch des Co-Kommentators. */
+  camFocus(name: string, slot: number) {
+    // Slot-Nummern können je PC abweichen, deshalb zuerst über den Namen suchen
+    const id = snapshot?.frame.cars.find((c) => c.driver === name)?.id ?? slot;
+    return Number.isInteger(id) && id >= 0 ? focusCar(id) : Promise.resolve('unbekannt');
+  },
+  /** Nur fest hinterlegte Adressen im Browser öffnen. */
+  openExternal(what: string) {
+    if (what === 'relay') return shell.openExternal('https://deploy.workers.cloudflare.com/?url=https://github.com/Theed337/Telemu/tree/main/relay');
+  },
   downloadUpdate: () => updater.download(),
 };
 
@@ -394,27 +419,21 @@ async function start() {
   });
   ipcMain.on('overlay-ctl', (e, action) => overlayControl(e.sender, action));
   try { trackLines = JSON.parse(readFileSync(join(dataDir(), 'tracklines.json'), 'utf8')); } catch { /* noch keine */ }
+  // Die Startanimation läuft in einem eigenen Fenster ohne Leiste; das Programm erscheint erst danach
+  const introDone = intro();
   win = new BrowserWindow({
+    show: false,
     width: 1280, height: 820, minWidth: 960, minHeight: 640, backgroundColor: '#0d0f12', title: 'Telemu', autoHideMenuBar: true,
     webPreferences: { preload: join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, backgroundThrottling: false },
   });
   win.removeMenu();
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
-  await win.loadFile(join(__dirname, 'index.html'));
   win.on('closed', () => { win = null; app.quit(); });
+  await win.loadFile(join(__dirname, 'index.html'));
+  await introDone;
+  win?.show();
   syncOverlays();
-  let asked = '';
-  updater.onAvailable = (version) => {
-    // Während einer Session nicht mit einem Fenster stören, der Hinweis in der App bleibt stehen
-    if (!win || asked === version || (snapshot?.frame.source === 'live' && snapshot.frame.session)) return;
-    asked = version;
-    const de = settings.lang === 'de';
-    void dialog.showMessageBox(win, { type: 'question', title: 'Telemu', buttons: de ? ['Jetzt laden', 'Später'] : ['Download now', 'Later'], defaultId: 0, cancelId: 1,
-      message: de ? `Telemu ${version} ist verfügbar` : `Telemu ${version} is available`,
-      detail: de ? 'Update laden und installieren? Telemu startet danach neu.' : 'Download and install the update? Telemu restarts afterwards.' })
-      .then((r) => { if (r.response === 0) updater.download(); });
-  };
   updater.start(log);
   globalShortcut.register('Control+Shift+E', () => setEdit(!edit));
   globalShortcut.register('Control+Shift+O', () => {
