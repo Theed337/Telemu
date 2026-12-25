@@ -4,6 +4,8 @@ Kostenlose, lokale Companion-App für **Le Mans Ultimate** unter Windows 10/11: 
 
 > Inoffizielles Fanprojekt. Nicht verbunden mit, unterstützt oder geprüft von Studio 397, Motorsport Games, dem ACO, der FIA oder Fahrzeugherstellern. Alle Marken gehören ihren Inhabern.
 
+**Neu in 0.24:** Sechs neue Dashboard-Kacheln (Boxen-Empfehlung, Sprit/Energie/Batterie, Reifenabbau, Sektoren, Lift & Coast, Klassen-Bestzeiten), jede mit Erklärung unter ⓘ · Lenkrad-Dash mit mehreren Seiten, Farbschemata, Kachelstilen und Einblendung bei TC/ABS-Verstellung · Strategie erklärt je Feld, woher der Wert kommt · „Broadcast & Baukasten“ in Reiter mit Schritt-für-Schritt-Anleitung aufgeteilt.
+
 **Neu in 0.23:** Community-Seite neu aufgebaut mit „Einladung kopieren“ · Freunde und Teammitglieder sehen deine schnellsten Runden und laden sie als Vergleich für den Coach (abschaltbar).
 
 **Neu in 0.22:** Der Community-Server ist fest eingetragen: Name eingeben und loslegen, Freunde kommen per Einladungscode dazu.

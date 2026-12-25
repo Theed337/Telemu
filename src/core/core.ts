@@ -23,8 +23,20 @@ export interface Snapshot {
   saving: Saving[]; trend: TrendPoint[]; history: HistoryPoint[];
   tyres: TyreReport; box: BoxCall | null; link?: LinkInfo | null; lmu?: LmuData | null;
   trackLine?: TrackLine | null;
+  /** Profilgrenze aus den Einstellungen, 0..1 */
+  treadLimit?: number;
   /** Spielprozess läuft, auch wenn noch keine Daten kommen */
   gameRunning?: boolean;
+}
+
+/** Meter ohne Gas und ohne Bremse ("Segeln") in einer Runde. */
+export function coasted(samples: LapRecord['samples']): number {
+  let metres = 0;
+  for (let i = 1; i < samples.length; i++) {
+    const a = samples[i - 1], b = samples[i], step = b.d - a.d;
+    if (step > 0 && step < 100 && b.th < 0.05 && b.br < 0.05) metres += step;
+  }
+  return metres;
 }
 
 export class Core {
@@ -66,7 +78,7 @@ export class Core {
       if (lap) {
         this.sessionId ??= this.storage.createSession({ track: s.track, type: s.type, vehicle: p.vehicle, className: p.className, source: frame.source, trackLength: s.trackLength });
         this.storage.addLap(this.sessionId, lap);
-        this.laps.push(lap);
+        this.laps.push({ ...lap, coastM: coasted(lap.samples) });
         const point = trendPoint(frame, lap.lap);
         if (point) this.trend = [...this.trend.slice(-29), point];
         if (lap.valid && !lap.pit && lap.time && (!this.best || lap.time < this.best.time!)) this.best = lap;
@@ -81,7 +93,7 @@ export class Core {
     if (box?.reason === 'tyres' && box.lapsLeft <= 2) advice.unshift({ id: 'boxTyres', level: box.lapsLeft ? 'warn' : 'alert', values: [box.lap] });
     return {
       link: source?.link ?? null,
-      history: this.history.points,
+      history: this.history.points, treadLimit: this.treadLimit,
       frame, plan, advice, box, spotter: this.spotter.update(frame), trend: this.trend, saving: plan ? saving(frame, plan, this.reserveLaps) : [], tyres: this.tyres.report(this.tyreTargets),
       laps: this.laps.slice(-30).map(({ samples, ...l }) => l), delta, personalBest: this.pb, stint: this.recorder.stint,
     };

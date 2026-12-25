@@ -59,7 +59,7 @@ export class DemoSource implements TelemetrySource {
         vehicle: 'Demo-Fahrzeug', model: 'Demo', className: 'DEMO', speedKmh: v, rpm: 4800 + ((v % 45) / 45) * 3600, maxRpm: 8600, gear,
         throttle: braking ? 0 : Math.min(1, 0.55 + Math.max(0, ahead - v) / 20 + 0.4), brake: braking ? Math.min(1, (v - ahead) / 45) : 0, clutch: 0,
         steering: Math.sin((this.d / LEN) * Math.PI * 12) * 0.35, gLat: Math.sin((this.d / LEN) * Math.PI * 12) * 2.1, gLong: braking ? -2.4 : 0.6,
-        fuel: this.fuel, fuelCapacity: 90, virtualEnergy: this.ve, soc: 62, brakeBiasRear: 0.46,
+        fuel: this.fuel, fuelCapacity: 90, virtualEnergy: this.ve, soc: 0.62, brakeBiasRear: 0.46,
         lap: this.lap, lapStartET: this.lapStart, elapsed: this.t, lapDist: this.d,
         sector: this.d < LEN / 3 ? 1 : this.d < (2 * LEN) / 3 ? 2 : 3, inPits: false, lapInvalid: false,
         place: 3, classPlace: 3, lastLap: this.last, bestLap: this.best, lastS1: null, lastS2: null, curS1: null, curS2: null, aids: { tc: [4, 11], tcSlip: [6, 11], tcCut: [3, 11], abs: [9, 11], motorMap: [1, 3] }, pitstops: 0, penalties: 0, damage: 0,

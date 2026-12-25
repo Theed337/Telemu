@@ -119,7 +119,7 @@ export function parseFrame(buf: Buffer): Frame | null {
       throttle: t.num('mUnfilteredThrottle'), brake: t.num('mUnfilteredBrake'), clutch: t.num('mUnfilteredClutch'),
       steering: t.num('mUnfilteredSteering'), gLat: acc.num('x') / 9.81, gLong: acc.num('z') / 9.81,
       fuel: t.num('mFuel'), fuelCapacity: t.num('mFuelCapacity'),
-      virtualEnergy: ve > 0 && ve <= 1.001 ? ve : null, soc: soc > 0 ? soc : null,
+      virtualEnergy: ve > 0 && ve <= 1.001 ? ve : null, soc: soc > 0 ? (soc > 1.001 ? soc / 100 : soc) : null,
       brakeBiasRear: t.num('mRearBrakeBias'),
       lap: t.num('mLapNumber'), lapStartET: t.num('mLapStartET'), elapsed: t.num('mElapsedTime'),
       lapDist: car.lapDist, sector: maxSector === 0 ? 3 : maxSector === 2 ? 2 : 1,

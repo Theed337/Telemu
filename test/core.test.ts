@@ -301,8 +301,12 @@ test('Dashboard-Layout: Zeilen füllen und Überlappungen nach unten schieben', 
 
 test('Lenkrad-Dash: ungültige Werte werden auf das Raster begrenzt, Vorlagen sind gültig', () => {
   const d = fitDesign({ bg: 'red;x', items: [{ id: 1, field: 'gear', x: 20, y: -1, w: 30, h: 2, color: '"><img>' }] });
-  assert.deepEqual([d.bg, d.items[0].x, d.items[0].y, d.items[0].w, d.items[0].color], ['#000000', 0, 0, 12, '#ffffff']);
+  const first = d.pages[0].items[0];
+  assert.deepEqual([d.bg, first.x, first.y, first.w, first.color], ['', 0, 0, 12, '']);
   for (const p of Object.values(DASH_PRESETS)) assert.deepEqual(fitDesign(p), p);
+  // alte, einseitige Designs bleiben erhalten; kaputte Daten ergeben die Vorlage
+  assert.equal(d.pages.length, 1);
+  assert.deepEqual(fitDesign(null), DASH_PRESETS.classic);
 });
 
 import { angleTo, handleAt, inside } from '../src/core/livery/hit.ts';
@@ -403,4 +407,11 @@ test('Ansagen: Richtung, Gang und Zeitpunkt', () => {
   assert.equal(dueNote([note], 100, 216, 2000), null);
   assert.equal(dueNote([note], 700, 216, 2000), note);
   assert.equal(dueNote([note], 950, 90, 2000), null);
+});
+
+import { coasted } from '../src/core/core.ts';
+
+test('Segeln: nur Meter ohne Gas und Bremse zählen, Sprünge nicht', () => {
+  const at = (d: number, th: number, br: number) => ({ t: 0, d, v: 0, th, br, st: 0, g: 3, rpm: 0, x: 0, z: 0 });
+  assert.equal(coasted([at(0, 1, 0), at(10, 0, 0), at(30, 0, 0), at(40, 0, 1), at(5000, 0, 0)]), 30);
 });

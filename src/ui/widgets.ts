@@ -42,7 +42,48 @@ export const FIELDS: Record<string, { label: string; value: (s: Snapshot) => str
   perLap: { label: 'perLap', value: (s) => fmt(s.plan!.fuel.avg5, 2) + ' l' },
   pitBy: { label: 'pitBy', value: (s) => String(s.box?.lap ?? s.plan!.pitByLap ?? '–') },
   brakeBias: { label: 'brakeBias', value: (s) => fmt((1 - s.frame.player!.brakeBiasRear) * 100) + ' %' },
+  curLap: { label: 'curLap', value: (s) => { const p = s.frame.player!, now = p.elapsed - p.lapStartET; return now >= 0 ? fmtTime(now) : '–'; } },
+  personalBest: { label: 'pb', value: (s) => fmtTime(s.personalBest) },
+  s1: { label: 'sector1', value: (s) => secText(s.frame.player!.curS1 ?? s.frame.player!.lastS1) },
+  s2: { label: 'sector2', value: (s) => { const p = s.frame.player!; return p.curS1 && p.curS2 ? secText(p.curS2 - p.curS1) : p.curS1 ? '–' : secText(p.lastS1 && p.lastS2 ? p.lastS2 - p.lastS1 : null); } },
+  s3: { label: 'sector3', value: (s) => { const p = s.frame.player!; return secText(p.lastLap && p.lastS2 ? p.lastLap - p.lastS2 : null); } },
+  gapAhead: { label: 'gapAhead', value: (s) => gapText(s, -1) },
+  gapBehind: { label: 'gapBehind', value: (s) => gapText(s, 1) },
+  remaining: { label: 'remaining', value: (s) => fmtClock(s.frame.session!.remaining) },
+  session: { label: 'session', value: (s) => s.frame.session!.type.toUpperCase() },
+  rpm: { label: 'rpm', value: (s) => fmt(s.frame.player!.rpm, 0) },
+  tc: { label: 'aidTc', value: (s) => aidText(s.frame.player!.aids.tc) },
+  tcSlip: { label: 'aidTcSlip', value: (s) => aidText(s.frame.player!.aids.tcSlip) },
+  tcCut: { label: 'aidTcCut', value: (s) => aidText(s.frame.player!.aids.tcCut) },
+  abs: { label: 'aidAbs', value: (s) => aidText(s.frame.player!.aids.abs) },
+  motorMap: { label: 'motorMap', value: (s) => aidText(s.frame.player!.aids.motorMap) },
+  soc: { label: 'battery', value: (s) => (s.frame.player!.soc === null ? '–' : fmt(s.frame.player!.soc! * 100, 0) + ' %') },
+  range: { label: 'range', value: (s) => fmt(Math.min(s.plan!.lapsOnFuel ?? Infinity, s.plan!.lapsOnVe ?? Infinity)) },
+  toAdd: { label: 'toAdd', value: (s) => (s.plan!.fuelToAdd === null ? '–' : fmt(s.plan!.fuelToAdd) + ' l') },
+  toFinish: { label: 'toFinish', value: (s) => (s.plan!.fuelToFinish === null ? '–' : fmt(s.plan!.fuelToFinish) + ' l') },
+  stops: { label: 'stops', value: (s) => String(s.plan!.stopsNeeded ?? '–') },
+  airTemp: { label: 'airNow', value: (s) => fmt(s.frame.session!.ambientC, 0) + ' °C' },
+  trackTemp: { label: 'asphalt', value: (s) => fmt(s.frame.session!.trackC, 0) + ' °C' },
+  rain: { label: 'rainNow', value: (s) => fmt(s.frame.session!.rain * 100, 0) + ' %' },
+  wetness: { label: 'wetness', value: (s) => fmt(s.frame.session!.wetness * 100, 0) + ' %' },
+  ...Object.fromEntries(['FL', 'FR', 'RL', 'RR'].flatMap((n, i) => [
+    ['t' + n, { label: 'f_t' + n, value: (s: Snapshot) => fmt(s.frame.player!.wheels[i].coreC ?? s.frame.player!.wheels[i].tempC, 0) + '°' }],
+    ['p' + n, { label: 'f_p' + n, value: (s: Snapshot) => fmt(s.frame.player!.wheels[i].pressureKPa, 0) }],
+    ['b' + n, { label: 'f_b' + n, value: (s: Snapshot) => fmt(s.frame.player!.wheels[i].brakeC, 0) + '°' }],
+  ])),
 };
+
+// kürzere Namen für das Lenkrad-Dash
+const DASH_LABELS: Record<string, string> = { speed: 'ds_speed', brakeBias: 'ds_bias', perLap: 'ds_perLap', pitBy: 'ds_pitBy', range: 'ds_range', ...Object.fromEntries(['FL', 'FR', 'RL', 'RR'].flatMap((n) => [['t' + n, 'ds_t' + n], ['p' + n, 'ds_p' + n]])) };
+const secText = (v: number | null) => (v === null || v <= 0 ? '–' : fmt(v, 3));
+const aidText = ([v, max]: [number, number]) => (max > 0 ? String(v) : '–');
+function gapText(s: Snapshot, offset: -1 | 1): string {
+  const me = s.frame.cars.find((c) => c.isPlayer);
+  const other = me && s.frame.cars.find((c) => c.className === me.className && c.classPlace === me.classPlace + offset);
+  if (!me || !other) return '–';
+  const race = s.frame.session!.type === 'race', gap = gapSeconds(race, me, other);
+  return gap === null ? '–' : Math.abs(gap).toFixed(race ? 1 : 2);
+}
 
 const WHEELS = { de: ['VL', 'VR', 'HL', 'HR'], en: ['FL', 'FR', 'RL', 'RR'] };
 const wheelChart = (s: Snapshot, l: Lang, key: 'core' | 'kPa' | 'brake', unit: string) =>
@@ -60,11 +101,17 @@ function dashContent(field: string, s: Snapshot | null, l: Lang): string {
   const def = FIELDS[field];
   if (!def) return '';
   const value = live ? def.value(s!) : field === 'gear' ? 'N' : '–';
-  return `${field === 'gear' ? '' : `<small>${esc(t(l, def.label))}</small>`}<b>${esc(value)}</b>`;
+  // lange Beschriftungen schrumpfen mit (--n = Zeichenzahl)
+  const label = t(l, DASH_LABELS[field] ?? def.label);
+  return `${field === 'gear' ? '' : `<small style="--n:${label.length}">${esc(label)}</small>`}<b style="--v:${Math.max(3, value.length)}">${esc(value)}</b>`;
 }
-export function dashHtml(design: DashDesign, s: Snapshot | null, l: Lang): string {
+export function dashHtml(design: DashDesign, s: Snapshot | null, l: Lang, page = 0): string {
   const d = fitDesign(design);
-  return `<div class="wdash" style="background:${d.bg}">${d.items.map((i) => `<div class="f f-${esc(i.field)}" style="grid-column:${i.x + 1}/span ${i.w};grid-row:${i.y + 1}/span ${i.h};color:${i.color}">${dashContent(i.field, s, l)}</div>`).join('')}</div>`;
+  const shown = d.pages[((page % d.pages.length) + d.pages.length) % d.pages.length];
+  const p = s?.frame.player;
+  const banner = !d.banner || !p ? '' : p.inPits ? `<div class="wb pit">${esc(t(l, 'inPitLane'))}</div>`
+    : s!.box && s!.box.lapsLeft <= 2 ? `<div class="wb${s!.box.lapsLeft ? '' : ' now'}">${esc(boxText(l, s!.box))}</div>` : '';
+  return `<div class="wdash th-${d.theme} st-${d.style}"${d.bg ? ` style="background:${d.bg}"` : ''}>${shown.items.map((i) => `<div class="f f-${esc(i.field)}" style="grid-column:${i.x + 1}/span ${i.w};grid-row:${i.y + 1}/span ${i.h}${i.color ? `;--c:${i.color}` : ''}">${dashContent(i.field, s, l)}</div>`).join('')}${banner}${d.pages.length > 1 ? `<div class="wp">${d.pages.map((x) => `<i class="${x === shown ? 'on' : ''}"></i>`).join('')}</div>` : ''}</div>`;
 }
 
 export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
@@ -155,7 +202,7 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     const x = s.frame.session!, left = x.remaining;
     return `<div class="ticker"><b>${esc(x.track)}</b><span>${esc(t(l, 'remaining'))} ${left === null ? '–' : fmtClock(left)}</span><span>${fmt(x.ambientC, 0)} °C / ${fmt(x.trackC, 0)} °C</span><span>${esc(t(l, 'rainNow'))} ${fmt(x.rain * 100, 0)} %</span></div>`;
   },
-  wheel: (s, l) => dashHtml((s as Snapshot & { wheel?: DashDesign }).wheel ?? DASH_PRESETS.gt, s, l),
+  wheel: (s, l) => dashHtml((s as Snapshot & { wheel?: DashDesign }).wheel ?? DASH_PRESETS.classic, s, l, (s as Snapshot & { wheelLocal?: number }).wheelLocal),
   custom: (s, l) => {
     const cfg = (s as Snapshot & { custom?: { fields: string[]; columns: number } }).custom;
     if (!cfg) return '';
@@ -211,6 +258,47 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     const p = s.frame.player!;
     const aid = (k: string, [v, max]: [number, number]) => stat(k, max > 0 ? `${v} / ${max}` : '–');
     return `<div class="grid">${aid('TC', p.aids.tc)}${aid('TC Slip', p.aids.tcSlip)}${aid('TC Cut', p.aids.tcCut)}${aid('ABS', p.aids.abs)}${aid(t(l, 'motorMap'), p.aids.motorMap)}${stat(t(l, 'brakeBias'), fmt((1 - p.brakeBiasRear) * 100) + ' %')}</div>`;
+  },
+  recommend: (s, l) => {
+    const p = s.frame.player!, f = s.plan!, x = s.frame.session!;
+    const head = x.type !== 'race' ? t(l, 'recNoRace') : f.stopsNeeded === null ? t(l, 'recCollect') : f.stopsNeeded === 0 ? t(l, 'recNoStop') : t(l, 'recStops', [f.stopsNeeded, f.pitByLap ?? '–']);
+    const stintLaps = f.fuel.avg5 ? Math.floor(Math.min(p.fuelCapacity / f.fuel.avg5, f.ve.avg5 ? 1 / f.ve.avg5 : Infinity)) : null;
+    const add = f.fuelToAdd === null ? '–' : fmt(Math.min(f.fuelToAdd, p.fuelCapacity)) + ' l';
+    return `<div class="rec">${esc(head)}</div><div class="grid">${stat(t(l, 'recNext'), add)}${stat(t(l, 'recStintLaps'), stintLaps === null ? '–' : String(stintLaps))}${stat(t(l, 'recStintTime'), stintLaps && f.avgLap ? fmtClock(stintLaps * f.avgLap) : '–')}${stat(t(l, 'pitEstimate'), s.lmu?.pitSeconds != null ? fmt(s.lmu.pitSeconds) + ' s' : '–')}</div>`;
+  },
+  wear: (s, l) => {
+    const p = s.frame.player!, limit = s.treadLimit ?? 0.3;
+    // Abrieb je Runde aus den Runden dieses Stints
+    const stint = s.laps.filter((x) => x.stint === s.stint && x.treadLeft !== null);
+    const rate = stint.length > 1 ? (stint[0].treadLeft! - stint[stint.length - 1].treadLeft!) / (stint.length - 1) : 0;
+    return `<div class="wear">${p.wheels.map((w, i) => `<div><small>${esc(WHEELS[l][i])}</small><div class="meter"><i style="width:${Math.round(w.treadLeft * 100)}%" class="${w.treadLeft < limit + 0.1 ? 'low' : ''}"></i></div><b>${fmt(w.treadLeft * 100, 0)} %</b></div>`).join('')}</div><div class="grid">${stat(t(l, 'wearRate'), rate > 0 ? fmt(rate * 100, 2) + ' %' : '–')}${stat(t(l, 'wearLeft', [Math.round(limit * 100)]), rate > 0 ? String(Math.max(0, Math.floor((Math.min(...p.wheels.map((w) => w.treadLeft)) - limit) / rate))) : '–')}${stat(t(l, 'lapsInStint'), String(stint.length))}</div>`;
+  },
+  energy: (s, l) => {
+    const p = s.frame.player!, f = s.plan!;
+    const bar = (name: string, share: number | null, text: string) => share === null ? '' : `<div><small>${esc(name)}</small><div class="meter"><i style="width:${Math.round(Math.max(0, Math.min(1, share)) * 100)}%"></i></div><b>${esc(text)}</b></div>`;
+    const per = (v: number | null, ve = false) => (v === null ? '–' : ve ? fmt(v * 100, 2) + ' %' : fmt(v, 2) + ' l');
+    return `<div class="wear">${bar(t(l, 'fuel'), p.fuelCapacity ? p.fuel / p.fuelCapacity : 0, fmt(p.fuel) + ' l')}${bar(t(l, 've'), p.virtualEnergy, fmt((p.virtualEnergy ?? 0) * 100) + ' %')}${bar(t(l, 'battery'), p.soc, fmt((p.soc ?? 0) * 100, 0) + ' %')}</div><table>${row(['', t(l, 'lastLap'), 'Ø 3', 'Ø 5'])}${row([t(l, 'fuel'), per(f.fuel.last), per(f.fuel.avg3), per(f.fuel.avg5)])}${p.virtualEnergy === null ? '' : row([t(l, 've'), per(f.ve.last, true), per(f.ve.avg3, true), per(f.ve.avg5, true)])}</table>`;
+  },
+  coast: (s, l) => {
+    const laps = s.laps.filter((x) => x.coastM !== undefined).slice(-8).reverse();
+    if (!laps.length) return `<div class="msg">${esc(t(l, 'afterFirstLap'))}</div>`;
+    return `<table>${row([t(l, 'lap'), t(l, 'coastM'), t(l, 'fuel'), 'VE', t(l, 'time')])}${laps.map((x) => row([x.lap, `${fmt(x.coastM!, 0)} m`, x.fuelUsed === null ? '–' : fmt(x.fuelUsed, 2) + ' l', x.veUsed === null ? '–' : fmt(x.veUsed * 100, 2) + ' %', x.time ? fmtTime(x.time) : '–'], x.pit || !x.valid ? 'dim' : '')).join('')}</table>`;
+  },
+  sectors: (s, l) => {
+    const clean = s.laps.filter((x) => x.valid && !x.pit);
+    const best = (k: 's1' | 's2' | 's3') => { const v = clean.map((x) => x[k]).filter((n): n is number => n !== null && n > 0); return v.length ? Math.min(...v) : null; };
+    const b = [best('s1'), best('s2'), best('s3')];
+    const ideal = b.every((v) => v !== null) ? b[0]! + b[1]! + b[2]! : null;
+    const own = clean.map((x) => x.time).filter((v): v is number => !!v);
+    return `<div class="grid">${b.map((v, i) => stat(`${t(l, 'bestShort')} S${i + 1}`, v === null ? '–' : fmt(v, 3))).join('')}${stat(t(l, 'idealLap'), fmtTime(ideal))}${stat(t(l, 'bestLap'), fmtTime(own.length ? Math.min(...own) : null))}${stat(t(l, 'possible'), ideal && own.length ? '−' + Math.max(0, Math.min(...own) - ideal).toFixed(3) + ' s' : '–')}</div>`;
+  },
+  classbest: (s) => {
+    const me = s.frame.cars.find((c) => c.isPlayer);
+    const list = s.frame.cars.filter((c) => c.bestLap && (!me || c.className === me.className)).sort((a, b) => a.bestLap! - b.bestLap!);
+    if (!list.length) return '';
+    const shown = list.slice(0, 6), mine = list.find((c) => c.isPlayer);
+    if (mine && !shown.includes(mine)) shown.push(mine);
+    return `<table>${shown.map((c) => row([list.indexOf(c) + 1, c.driver, fmtTime(c.bestLap), c === list[0] ? '' : '+' + (c.bestLap! - list[0].bestLap!).toFixed(3)], c.isPlayer ? 'me' : '')).join('')}</table>`;
   },
   chart_tyres: (s, l) => wheelChart(s, l, 'core', '°C'),
   chart_pressure: (s, l) => wheelChart(s, l, 'kPa', 'kPa'),

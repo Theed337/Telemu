@@ -3,7 +3,7 @@ import { ICE, parsePairing } from '../core/relay/protocol';
 import { relaySocket } from '../core/relay/socket';
 import type { Snapshot } from '../core/core';
 import { t, type Lang } from '../ui/i18n';
-import { widgets, esc } from '../ui/widgets';
+import { widgets, esc, FIELDS } from '../ui/widgets';
 
 const q = new URLSearchParams(location.search);
 const id = q.get('w') ?? 'dash';
@@ -93,10 +93,40 @@ function pip(s: Snapshot & { pip?: { on: boolean; car: number; source: string; c
   box.querySelector('span')!.textContent = car.driver;
 }
 
+// Lenkrad-Dash: Antippen blättert, Verstellen an TC/ABS/Bremsbalance wird groß eingeblendet
+let wheelLocal = Number((() => { try { return localStorage.getItem('wheelPage'); } catch { return 0; } })()) || 0;
+let wheelRemote: number | null = null, aidsBefore: Record<string, string> | null = null, last: MessageEvent | null = null;
+const turn = (by: number) => { wheelLocal += by; try { localStorage.setItem('wheelPage', String(wheelLocal)); } catch { /* nur bis zum Neuladen */ } if (last) es.onmessage?.(last); };
+if (id === 'wheel') root.addEventListener('pointerdown', () => turn(1));
+const popup = document.createElement('div');
+popup.className = 'wpop';
+let popupTimer = 0;
+function aidPopup(s: Snapshot & { wheel?: { popup?: boolean } }, l: Lang) {
+  const p = s.frame.player;
+  if (!p || !s.plan) { aidsBefore = null; return; }
+  const now: Record<string, string> = {};
+  for (const k of ['tc', 'tcSlip', 'tcCut', 'abs', 'motorMap', 'brakeBias']) now[k] = FIELDS[k].value(s);
+  const changed = aidsBefore && Object.keys(now).find((k) => now[k] !== aidsBefore![k]);
+  aidsBefore = now;
+  if (!changed || s.wheel?.popup === false) return;
+  popup.innerHTML = `<small>${esc(t(l, FIELDS[changed].label))}</small><b>${esc(now[changed])}</b>`;
+  document.body.append(popup);
+  clearTimeout(popupTimer);
+  popupTimer = window.setTimeout(() => popup.remove(), 1500);
+}
+
 es.onmessage = (e) => {
+  last = e;
   const s = JSON.parse(e.data) as Snapshot & { lang: Lang };
   const l = s.lang;
   if (id === 'pip') { if (s.frame.session) pip(s); else root.innerHTML = ''; return; }
+  if (id === 'wheel') {
+    const w = s as Snapshot & { wheelPage?: number; wheelLocal?: number };
+    if (wheelRemote !== null && w.wheelPage !== undefined && w.wheelPage !== wheelRemote) wheelLocal += w.wheelPage - wheelRemote;
+    wheelRemote = w.wheelPage ?? null;
+    w.wheelLocal = wheelLocal;
+    aidPopup(s, l);
+  }
   // Broadcast-Widgets brauchen kein eigenes Fahrzeug
   const ready = ['tower', 'ticker', 'weather'].includes(id) ? s.frame.session : s.frame.player && s.plan;
   root.innerHTML = (s.frame.source === 'demo' ? '<div class="demo">DEMO</div>' : '') + (ready ? widgets[id]?.(s, l) ?? '' : '');

@@ -3,10 +3,9 @@ import { useEffect, useReducer, useState } from 'react';
 import { t } from '../i18n';
 import { call, type PageProps } from '../bridge';
 import { Card } from './common';
-import { cleanHost, makeCode, parsePairing, validHost } from '../../core/relay/protocol';
+import { cleanHost, DEFAULT_RELAY, makeCode, parsePairing, validHost } from '../../core/relay/protocol';
 import { camState, connectHost, endCam, hostState, startCam, subscribe } from '../cam';
 
-const DEPLOY = 'https://deploy.workers.cloudflare.com/?url=https://github.com/Theed337/Telemu/tree/main/relay';
 interface Source { id: string; name: string; thumb: string }
 
 export function useCam() {
@@ -28,16 +27,17 @@ export function ReceiveCard({ state, lang, refresh }: PageProps) {
     const code = parsePairing(pairing)?.code;
     void set({ relay: host, pip: { ...s.pip, code: code && validHost(host) ? `${code}@${host}` : '' } });
   };
+  const custom = s.relay !== DEFAULT_RELAY;
   const create = () => set({ pip: { ...s.pip, source: 'cam', code: `${makeCode((b) => crypto.getRandomValues(b))}@${s.relay}` } });
   useEffect(() => { connectHost(s.pip.source === 'cam' ? parsePairing(pairing) : null); }, [s.pip.source, pairing]);
   return (
     <Card title={t(lang, 'camReceive')} wide>
-      <ol>
-        <li>{t(lang, 'camStep1')} <button onClick={() => call('openExternal', 'relay')}>{t(lang, 'camDeploy')}</button> <button onClick={() => navigator.clipboard.writeText(DEPLOY)}>{t(lang, 'copy')}</button></li>
-        <li>{t(lang, 'camStep2')} <input value={relay} placeholder="telemu-relay.name.workers.dev" size={40} onChange={(e) => setRelay(e.target.value)} onBlur={saveRelay} />
-          {relay && !validHost(cleanHost(relay)) && <b className="bad"> {t(lang, 'camBadHost')}</b>}</li>
-        <li>{t(lang, 'camStep3')} <button className="primary" disabled={!validHost(s.relay)} onClick={create}>{t(lang, 'camNewCode')}</button>
-          {ok && <> <code>{pairing}</code> <button onClick={() => navigator.clipboard.writeText(pairing)}>{t(lang, 'copy')}</button></>}</li>
+      <ol className="steps">
+        <li><p>{t(lang, 'camR1')}</p>
+          <button className="primary" disabled={!validHost(s.relay)} onClick={create}>{t(lang, ok ? 'camOtherCode' : 'camNewCode')}</button></li>
+        <li><p>{t(lang, 'camR2')}</p>
+          {ok ? <div className="row"><code className="bigcode small">{pairing}</code><button onClick={() => navigator.clipboard.writeText(pairing)}>{t(lang, 'copy')}</button></div> : <small>{t(lang, 'camNoCode')}</small>}</li>
+        <li><p>{t(lang, 'camR3')}</p></li>
       </ol>
       {ok && s.pip.source !== 'cam' && <button onClick={() => set({ pip: { ...s.pip, source: 'cam' } })}>{t(lang, 'camUse')}</button>}
       {ok && s.pip.source === 'cam' && <p>
@@ -45,6 +45,16 @@ export function ReceiveCard({ state, lang, refresh }: PageProps) {
         {hostState.cam && <> · {t(lang, hostState.control ? 'camFollows' : 'camNoFollow')}</>}
         {hostState.result && !['ok', 'off'].includes(hostState.result) && <b className="bad"> {t(lang, 'camFocusFail', [hostState.result.replace(/err_\w+/, (k) => t(lang, k))])}</b>}
       </p>}
+      <details>
+        <summary>{t(lang, 'camOwnServer')}{custom && <b> ({s.relay})</b>}</summary>
+        <p><small>{t(lang, 'camOwnHelp')}</small></p>
+        <div className="toolbar">
+          <button onClick={() => call('openExternal', 'relay')}>{t(lang, 'camDeploy')}</button>
+          <input value={relay} placeholder="telemu-relay.name.workers.dev" size={36} onChange={(e) => setRelay(e.target.value)} onBlur={saveRelay} />
+          {custom && <button onClick={() => { setRelay(DEFAULT_RELAY); void set({ relay: DEFAULT_RELAY, pip: { ...s.pip, code: '' } }); }}>{t(lang, 'camDefault')}</button>}
+        </div>
+        {relay && !validHost(cleanHost(relay)) && <b className="bad">{t(lang, 'camBadHost')}</b>}
+      </details>
     </Card>
   );
 }

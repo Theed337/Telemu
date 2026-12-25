@@ -1,27 +1,60 @@
-/** Selbstgestaltetes Lenkrad-Dash: Felder auf einem Raster von 12 × 8. */
+/** Selbstgestaltetes Lenkrad-Dash: mehrere Seiten mit Feldern auf einem Raster von 12 × 8. */
 export interface DashItem { id: number; field: string; x: number; y: number; w: number; h: number; color: string }
-export interface DashDesign { bg: string; items: DashItem[] }
-export const DASH_COLS = 12, DASH_ROWS = 8;
+export interface DashPage { name: string; items: DashItem[] }
+export interface DashDesign {
+  /** eigene Hintergrundfarbe; leer = Farbe des Schemas */
+  bg: string; theme: DashTheme; style: DashStyle;
+  /** große Einblendung beim Verstellen von TC, ABS, Bremsbalance … */
+  popup: boolean;
+  /** Box-Warnung und Boxengasse über jeder Seite */
+  banner: boolean;
+  pages: DashPage[];
+}
+export const THEMES = ['night', 'carbon', 'red', 'neon', 'lemans', 'gold', 'ice', 'day'] as const;
+export const STYLES = ['box', 'frame', 'flat', 'color'] as const;
+export type DashTheme = (typeof THEMES)[number];
+export type DashStyle = (typeof STYLES)[number];
+export const DASH_COLS = 12, DASH_ROWS = 8, MAX_PAGES = 8;
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const int = (v: unknown, min: number, max: number) => Math.min(max, Math.max(min, Math.round(Number(v)) || 0));
 
 export function fitItem(i: DashItem): DashItem {
   const w = int(i.w, 1, DASH_COLS), h = int(i.h, 1, DASH_ROWS);
-  return { id: int(i.id, 1, 1e9), field: String(i.field), w, h, x: int(i.x, 0, DASH_COLS - w), y: int(i.y, 0, DASH_ROWS - h), color: HEX.test(i.color) ? i.color : '#ffffff' };
+  return { id: int(i.id, 1, 1e9), field: String(i.field), w, h, x: int(i.x, 0, DASH_COLS - w), y: int(i.y, 0, DASH_ROWS - h), color: HEX.test(i.color) ? i.color : '' };
 }
-/** Macht aus gespeicherten (auch beschädigten) Daten ein gültiges Design. */
+/** Macht aus gespeicherten (auch beschädigten oder alten einseitigen) Daten ein gültiges Design. */
 export function fitDesign(d: unknown): DashDesign {
-  const x = d as Partial<DashDesign> | null;
-  if (!x || !Array.isArray(x.items)) return DASH_PRESETS.gt;
-  return { bg: HEX.test(x.bg ?? '') ? x.bg! : '#000000', items: x.items.slice(0, 40).map(fitItem) };
+  const x = d as (Partial<DashDesign> & { items?: DashItem[] }) | null;
+  const old = x && Array.isArray(x.items) ? [{ name: '1', items: x.items }] : null;
+  const pages = (x && Array.isArray(x.pages) && x.pages.length ? x.pages : old)?.slice(0, MAX_PAGES);
+  if (!x || !pages) return DASH_PRESETS.classic;
+  return {
+    bg: HEX.test(x.bg ?? '') ? x.bg! : '',
+    theme: THEMES.includes(x.theme!) ? x.theme! : 'night',
+    style: STYLES.includes(x.style!) ? x.style! : 'box',
+    popup: x.popup !== false, banner: x.banner !== false,
+    pages: pages.map((p, n) => ({ name: String(p?.name ?? n + 1).slice(0, 16), items: (Array.isArray(p?.items) ? p.items : []).slice(0, 40).map(fitItem) })),
+  };
 }
 
-const make = (bg: string, list: string): DashDesign => ({
-  bg, items: list.split(' ').map((s, n) => { const [field, x, y, w, h, color] = s.split(':'); return { id: n + 1, field, x: +x, y: +y, w: +w, h: +h, color: '#' + (color ?? 'ffffff') }; }),
+/** "feld:x:y:b:h[:farbe]", durch Leerzeichen getrennt */
+const page = (name: string, list: string): DashPage => ({
+  name, items: list.split(' ').map((s, n) => { const [field, x, y, w, h, color] = s.split(':'); return { id: n + 1, field, x: +x, y: +y, w: +w, h: +h, color: color ? '#' + color : '' }; }),
 });
+const design = (pages: DashPage[], theme: DashTheme = 'night', style: DashStyle = 'box'): DashDesign => ({ bg: '', theme, style, popup: true, banner: true, pages });
+
+const RACE = page('Rennen', 'leds:0:0:12:1 gear:0:1:3:5:ffd400 curLap:3:1:4:2 lastLap:3:3:4:2 gapAhead:7:1:2:2 gapBehind:9:1:2:2 remaining:11:1:1:2 ve:7:3:3:2:35e0c2 lap:10:3:2:2 speed:3:5:2:3 tc:0:6:2:2 tcCut:5:5:2:3 abs:7:5:2:3 brakeBias:9:5:3:3 motorMap:2:6:1:2');
+const ENERGY = page('Energie', 'leds:0:0:12:1 fuel:0:1:4:3:35e0c2 ve:4:1:4:3:35e0c2 soc:8:1:4:3:35e0c2 perLap:0:4:4:2 range:4:4:4:2 pitBy:8:4:4:2:ff8a3d toAdd:0:6:4:2:ff8a3d toFinish:4:6:4:2 stops:8:6:4:2');
+const TYRES = page('Reifen', 'leds:0:0:12:1 tFL:0:1:3:3 tFR:3:1:3:3 pFL:6:1:3:3 pFR:9:1:3:3 tRL:0:4:3:3 tRR:3:4:3:3 pRL:6:4:3:3 pRR:9:4:3:3 bFL:0:7:3:1 bFR:3:7:3:1 bRL:6:7:3:1 bRR:9:7:3:1');
+const SECTORS = page('Sektoren', 'leds:0:0:12:1 curLap:0:1:8:3 delta:8:1:4:3 s1:0:4:4:2:a78bfa s2:4:4:4:2:a78bfa s3:8:4:4:2:a78bfa lastLap:0:6:4:2 bestLap:4:6:4:2 personalBest:8:6:4:2');
+const WEATHER = page('Wetter', 'leds:0:0:12:1 airTemp:0:1:4:3 trackTemp:4:1:4:3 rain:8:1:4:3:4ea1ff wetness:0:4:4:4:4ea1ff remaining:4:4:4:4 position:8:4:4:4');
+
 export const DASH_PRESETS: Record<string, DashDesign> = {
-  gt: make('#000000', 'leds:0:0:12:1 gear:4:1:4:5:ffd400 speed:0:1:4:2 delta:8:1:4:2 lastLap:0:3:4:2 bestLap:8:3:4:2:a78bfa position:0:5:4:1 lap:8:5:4:1 fuel:0:6:3:2:35e0c2 ve:3:6:3:2:35e0c2 pitBy:6:6:3:2:ff8a3d brakeBias:9:6:3:2'),
-  endurance: make('#08101a', 'leds:0:0:12:1 gear:0:1:3:4:ffd400 fuel:3:1:3:2:35e0c2 perLap:6:1:3:2 pitBy:9:1:3:2:ff8a3d ve:3:3:3:2:35e0c2 delta:6:3:3:2 position:9:3:3:2 tyres:0:5:6:3 lastLap:6:5:6:2 brakeBias:6:7:6:1'),
-  minimal: make('#000000', 'leds:0:0:12:1 gear:3:1:6:7:ffffff speed:0:3:3:3 delta:9:3:3:3'),
+  classic: design([RACE, ENERGY, TYRES, SECTORS, WEATHER]),
+  focus: design([page('Fokus', 'leds:0:0:12:2 gear:3:2:6:6:ffd400 delta:0:2:3:6 speed:9:2:3:6')], 'carbon', 'flat'),
+  endurance: design([page('Stint', 'leds:0:0:12:1 gear:0:1:3:4:ffd400 fuel:3:1:3:2:35e0c2 perLap:6:1:3:2 pitBy:9:1:3:2:ff8a3d ve:3:3:3:2:35e0c2 delta:6:3:3:2 position:9:3:3:2 tyres:0:5:6:3 lastLap:6:5:6:2 brakeBias:6:7:6:1'), ENERGY, WEATHER], 'lemans'),
+  quali: design([page('Quali', 'leds:0:0:12:1 delta:0:1:8:4 gear:8:1:4:4:ffd400 s1:0:5:4:1:a78bfa s2:4:5:4:1:a78bfa s3:8:5:4:1:a78bfa bestLap:0:6:6:2 curLap:6:6:6:2'), TYRES], 'neon', 'frame'),
+  wall: design([page('Datenwand', 'leds:0:0:12:1 session:0:1:3:1 lap:3:1:2:1 speed:9:1:3:1:ffd400 pFL:0:2:2:2 pFR:2:2:2:2 bFL:4:2:2:2 gear:6:2:3:4 bFR:9:2:2:2 gapAhead:11:2:1:2 pRL:0:4:2:2 pRR:2:4:2:2 bRL:4:4:2:2 bRR:9:4:2:2 gapBehind:11:4:1:2 tc:0:6:2:2 abs:2:6:2:2 tcCut:4:6:2:2 fuel:6:6:3:2 ve:9:6:3:2'), ENERGY, WEATHER], 'carbon', 'color'),
+  minimal: design([page('Minimal', 'leds:0:0:12:1 gear:3:1:6:7 speed:0:3:3:3 delta:9:3:3:3')], 'night', 'flat'),
 };

@@ -47,4 +47,6 @@ export interface LapRecord {
   lap: number; time: number | null; s1: number | null; s2: number | null; s3: number | null;
   valid: boolean; pit: boolean; stint: number; fuelUsed: number | null; veUsed: number | null;
   treadLeft: number | null; samples: Sample[];
+  /** nur für die laufende Sitzung berechnet, nicht gespeichert */
+  coastM?: number;
 }

@@ -4,12 +4,13 @@ import QRCode from 'qrcode';
 import { t } from '../i18n';
 import { call, type PageProps } from '../bridge';
 import { dashHtml, FIELDS } from '../widgets';
-import { DASH_COLS, DASH_PRESETS, DASH_ROWS, fitDesign, fitItem, type DashDesign, type DashItem } from '../../core/dash';
+import { DASH_COLS, DASH_PRESETS, DASH_ROWS, MAX_PAGES, STYLES, THEMES, fitDesign, fitItem, type DashDesign, type DashItem } from '../../core/dash';
 import { Card } from './common';
 
 export function Wheel({ state, snap, lang, refresh }: PageProps) {
   const [design, setDesign] = useState<DashDesign>(() => fitDesign(state.settings.wheelDash));
   const [selected, setSelected] = useState(0);
+  const [pageNo, setPageNo] = useState(0);
   const [screens, setScreens] = useState<string[]>([]);
   const grid = useRef<HTMLDivElement>(null);
   const drag = useRef<{ item: DashItem; px: number; py: number; size: boolean } | null>(null);
@@ -17,7 +18,10 @@ export function Wheel({ state, snap, lang, refresh }: PageProps) {
   useEffect(() => { void call<string[]>('displays').then(setScreens); }, []);
 
   const store = (next: DashDesign) => { latest.current = next; setDesign(next); void call('setSettings', { wheelDash: next }).then(refresh); };
-  const patch = (id: number, p: Partial<DashItem>) => ({ ...design, items: design.items.map((i) => (i.id === id ? fitItem({ ...i, ...p }) : i)) });
+  const no = Math.min(pageNo, design.pages.length - 1), page = design.pages[no];
+  const withItems = (items: DashItem[]): DashDesign => ({ ...design, pages: design.pages.map((p, n) => (n === no ? { ...p, items } : p)) });
+  const patch = (id: number, p: Partial<DashItem>) => withItems(page.items.map((i) => (i.id === id ? fitItem({ ...i, ...p }) : i)));
+  const goto = (n: number) => { setPageNo(n); setSelected(0); };
   const down = (e: PointerEvent<HTMLElement>, item: DashItem, size: boolean) => {
     e.preventDefault(); e.stopPropagation(); e.currentTarget.setPointerCapture(e.pointerId);
     setSelected(item.id); latest.current = design;
@@ -34,11 +38,11 @@ export function Wheel({ state, snap, lang, refresh }: PageProps) {
 
   const name = (field: string) => (field === 'leds' ? t(lang, 'dashLeds') : field === 'tyres' ? t(lang, 'dashTyres') : t(lang, FIELDS[field]?.label ?? field));
   const add = (field: string) => {
-    const id = design.items.reduce((m, i) => Math.max(m, i.id), 0) + 1;
-    store({ ...design, items: [...design.items, fitItem({ id, field, x: 4, y: 3, w: field === 'leds' ? 12 : 4, h: field === 'leds' ? 1 : 2, color: '#ffffff' })] });
+    const id = page.items.reduce((m, i) => Math.max(m, i.id), 0) + 1;
+    store(withItems([...page.items, fitItem({ id, field, x: 4, y: 3, w: field === 'leds' ? 12 : 4, h: field === 'leds' ? 1 : 2, color: '' })]));
     setSelected(id);
   };
-  const item = design.items.find((i) => i.id === selected);
+  const item = page.items.find((i) => i.id === selected);
   const on = !!state.settings.overlays.wheel?.on;
   const urls = state.lanUrls.map((u) => u.replace('w=dash', 'w=wheel'));
   const [pick, setPick] = useState(0);
@@ -47,21 +51,38 @@ export function Wheel({ state, snap, lang, refresh }: PageProps) {
   useEffect(() => { if (lan) void QRCode.toDataURL(lan, { margin: 2, width: 260 }).then(setQr); else setQr(''); }, [lan]);
   return (
     <>
+      <Card title={t(lang, 'dashLook')}>
+        <div className="toolbar"><small>{t(lang, 'dashLayout')}</small>
+          {Object.keys(DASH_PRESETS).map((k) => <button key={k} onClick={() => { goto(0); store({ ...DASH_PRESETS[k], theme: design.theme, style: design.style, popup: design.popup, banner: design.banner }); }}>{t(lang, 'dp_' + k)}</button>)}</div>
+        <div className="toolbar"><small>{t(lang, 'dashColors')}</small>
+          {THEMES.map((k) => <button key={k} className={'swatch wdash th-' + k + (design.theme === k ? ' on' : '')} onClick={() => store({ ...design, theme: k, bg: '' })}><i />{t(lang, 'th_' + k)}</button>)}</div>
+        <div className="toolbar"><small>{t(lang, 'dashStyleLabel')}</small>
+          {STYLES.map((k) => <button key={k} className={design.style === k ? 'primary' : ''} onClick={() => store({ ...design, style: k })}>{t(lang, 'st_' + k)}</button>)}
+          <label className="row">{t(lang, 'dashBg')}<input type="color" value={design.bg || '#000000'} onChange={(e) => store({ ...design, bg: e.target.value })} /></label></div>
+        <label className="row"><input type="checkbox" checked={design.popup} onChange={(e) => store({ ...design, popup: e.target.checked })} />{t(lang, 'dashPopup')}</label>
+        <label className="row"><input type="checkbox" checked={design.banner} onChange={(e) => store({ ...design, banner: e.target.checked })} />{t(lang, 'dashBanner')}</label>
+      </Card>
       <div className="toolbar">
-        {Object.keys(DASH_PRESETS).map((k) => <button key={k} onClick={() => { setSelected(0); store(DASH_PRESETS[k]); }}>{t(lang, 'preset_' + k)}</button>)}
+        <small>{t(lang, 'dashPages')}</small>
+        {design.pages.map((p, n) => <button key={n} className={n === no ? 'primary' : ''} onClick={() => goto(n)}>{n + 1} · {p.name}</button>)}
+        {design.pages.length < MAX_PAGES && <button onClick={() => { store({ ...design, pages: [...design.pages, { name: t(lang, 'dashNewPage'), items: [] }] }); goto(design.pages.length); }}>+ {t(lang, 'dashNewPage')}</button>}
+      </div>
+      <div className="toolbar">
+        <input value={page.name} maxLength={16} aria-label={t(lang, 'dashPageName')} onChange={(e) => store({ ...design, pages: design.pages.map((p, n) => (n === no ? { ...p, name: e.target.value } : p)) })} />
+        <button disabled={design.pages.length >= MAX_PAGES} onClick={() => { store({ ...design, pages: [...design.pages, { name: page.name, items: page.items }] }); goto(design.pages.length); }}>{t(lang, 'duplicate')}</button>
+        <button className="danger" disabled={design.pages.length < 2} onClick={() => { store({ ...design, pages: design.pages.filter((_, n) => n !== no) }); goto(Math.max(0, no - 1)); }}>{t(lang, 'dashDelPage')}</button>
         <select value="" onChange={(e) => e.target.value && add(e.target.value)}>
           <option value="">{t(lang, 'addField')}</option>{['leds', ...Object.keys(FIELDS), 'tyres'].map((f) => <option key={f} value={f}>{name(f)}</option>)}</select>
-        <label className="row">{t(lang, 'dashBg')}<input type="color" value={design.bg} onChange={(e) => store({ ...design, bg: e.target.value })} /></label>
         <span />
         <button className={on ? 'primary' : ''} onClick={() => call('popout', 'wheel').then(refresh)}>{t(lang, 'dashWindow')}</button>
         {screens.length > 1 && <select value="" onChange={(e) => e.target.value && call('wheelTo', Number(e.target.value)).then(refresh)}>
           <option value="">{t(lang, 'dashScreen')}</option>{screens.map((s, i) => <option key={i} value={i}>{s}</option>)}</select>}
       </div>
-      <p><small>{t(lang, 'dashHint')}</small></p>
+      <p><small>{t(lang, 'dashHint')} {t(lang, 'dashTurn')}</small></p>
       <div className="dashbox">
-        <div style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: dashHtml(design, snap, lang) }} />
+        <div style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: dashHtml(design, snap, lang, no) }} />
         <div className="dashgrid" ref={grid}>
-          {design.items.map((i) => (
+          {page.items.map((i) => (
             <div key={i.id} className={i.id === selected ? 'sel' : ''} title={name(i.field)} style={{ gridColumn: `${i.x + 1} / span ${i.w}`, gridRow: `${i.y + 1} / span ${i.h}` }}
               onPointerDown={(e) => down(e, i, false)} onPointerMove={move} onPointerUp={up}>
               <i onPointerDown={(e) => down(e, i, true)} onPointerMove={move} onPointerUp={up} />
@@ -70,8 +91,9 @@ export function Wheel({ state, snap, lang, refresh }: PageProps) {
         </div>
       </div>
       {item && <Card title={name(item.field)}>
-        {item.field !== 'leds' && <label>{t(lang, 'color')}<input type="color" value={item.color} onChange={(e) => store(patch(item.id, { color: e.target.value }))} /></label>}
-        <button className="danger" onClick={() => { setSelected(0); store({ ...design, items: design.items.filter((i) => i.id !== item.id) }); }}>{t(lang, 'delete')}</button>
+        {item.field !== 'leds' && <><label>{t(lang, 'color')}<input type="color" value={item.color || '#ffffff'} onChange={(e) => store(patch(item.id, { color: e.target.value }))} /></label>
+          <button disabled={!item.color} onClick={() => store(patch(item.id, { color: '' }))}>{t(lang, 'dashAutoColor')}</button></>}
+        <button className="danger" onClick={() => { setSelected(0); store(withItems(page.items.filter((i) => i.id !== item.id))); }}>{t(lang, 'delete')}</button>
       </Card>}
       <Card title={t(lang, 'phoneApp')}>
         <p>{t(lang, 'phoneWhy')}</p>
