@@ -4,7 +4,7 @@ import { noteText } from './widgets';
 import { Fragment, useEffect, useState, useRef } from 'react';
 import { call, onSnapshot, type AppState } from './bridge';
 import { t } from './i18n';
-import { HelpDialog, Intro, Welcome } from './help';
+import { HelpDialog, Intro, IracingRisk, Welcome } from './help';
 import { PAGES } from './helptext';
 import { modules } from './modules';
 import type { Snapshot } from '../core/core';
@@ -93,6 +93,8 @@ function App() {
   // Tour beim ersten Start; „intro“ führt durch die Kacheln
   const [tour, setTour] = useState<'' | 'welcome' | 'intro'>(() => { try { return localStorage.getItem('tourDone') ? '' : 'welcome'; } catch { return ''; } });
   const endTour = () => { setTour(''); try { localStorage.setItem('tourDone', '1'); } catch { /* kommt beim nächsten Start wieder */ } };
+  // Nach „Nicht nutzen“ bis zum nächsten Start nicht erneut fragen
+  const [noIracing, setNoIracing] = useState(false);
   if (!state) return null;
   const lang = state.settings.lang;
   const Page = (modules.find((m) => m.id === page) ?? modules[0]).page;
@@ -104,6 +106,9 @@ function App() {
       {help && <HelpDialog lang={lang} title={t(lang, page)} body={PAGES[page] ?? []} close={() => setHelp(false)} />}
       {tour === 'welcome' && <Welcome lang={lang} skip={endTour} intro={() => { setPage('dashboard'); setTour('intro'); }} />}
       {tour === 'intro' && page === 'dashboard' && <Intro lang={lang} close={endTour} />}
+      {!tour && !noIracing && !state.settings.iracingOk && !state.settings.demo && (snap?.iracingAsk || state.settings.game === 'iracing') && (
+        <IracingRisk lang={state.settings.lang} accept={() => call('setSettings', { iracingOk: true }).then(refresh)} decline={() => setNoIracing(true)} />
+      )}
       <nav>
         <h1>TELE<span>MU</span></h1>
         {modules.map((m, i) => (

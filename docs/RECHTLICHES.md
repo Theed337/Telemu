@@ -23,6 +23,8 @@ Quellen: [Nutzungsbedingungen/EULA, Oktober 2026](https://ir-core-sites.iracing.
 | Kommerz (6.3) | Keine kommerzielle Nutzung ohne Zustimmung | Kostenlos, werbefrei; Hinweis an Nutzer | GRÜN, solange nicht-kommerziell |
 | Marken | Nur nicht-kommerziell, keine Logos, kein Domainname mit „iRacing“, Hinweis mit Link, keine angedeutete Partnerschaft | Keine Logos, Markenhinweis mit ™ und Link | GRÜN |
 
+Seit 0.30 liest Telemu iRacing erst, nachdem der Nutzer das Restrisiko in der App akzeptiert hat (unter Einstellungen widerrufbar). Das informiert den Nutzer, ändert aber nichts an den Bedingungen von iRacing.
+
 ### Assetto Corsa EVO
 Quelle: [EULA auf Steam](https://store.steampowered.com//eula/3058630_eula_0) (ohne Datumsangabe im Auszug).
 

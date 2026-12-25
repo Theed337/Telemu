@@ -77,3 +77,23 @@ export function Intro({ lang, close }: { lang: string; close: () => void }) {
     </div>
   );
 }
+
+/** Zustimmung zum Restrisiko, bevor Telemu Daten aus iRacing liest. */
+export function IracingRisk({ lang, accept, decline }: { lang: string; accept: () => void; decline: () => void }) {
+  const [checked, setChecked] = useState(false);
+  return (
+    <div className="modal help">
+      <div>
+        <h2>{L(lang, 'iRacing: Es bleibt ein Restrisiko', 'iRacing: a residual risk remains')}</h2>
+        <p>{L(lang, 'Die Nutzungsbedingungen von iRacing verbieten dem Wortlaut nach Software, die Daten aus dem Dienst sammelt. iRacing stellt zwar eine Schnittstelle für Zusatzprogramme bereit, prüft und genehmigt aber keines davon – auch Telemu nicht.', 'Read literally, iRacing’s terms forbid software that collects data from the service. iRacing does provide an interface for add-on programs, but it neither reviews nor approves any of them, including Telemu.')}</p>
+        <p>{L(lang, 'Im ungünstigsten Fall kann das Folgen für dein iRacing-Konto haben, bis hin zur Sperre. Telemu liest nur, ändert nichts am Spiel und zeigt keine Fahrernamen. Nutze es mit iRacing nur, wenn du dieses Risiko selbst tragen willst.', 'In the worst case this could affect your iRacing account, up to a ban. Telemu only reads, changes nothing in the game and shows no driver names. Use it with iRacing only if you accept that risk yourself.')}</p>
+        <label className="row"><input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />{L(lang, 'Ich habe das verstanden und nutze Telemu mit iRacing auf eigenes Risiko.', 'I understand this and use Telemu with iRacing at my own risk.')}</label>
+        <div className="steps">
+          <button onClick={decline}>{L(lang, 'Nicht mit iRacing nutzen', 'Do not use with iRacing')}</button>
+          <span />
+          <button className="primary" disabled={!checked} onClick={accept}>{L(lang, 'Akzeptieren', 'Accept')}</button>
+        </div>
+      </div>
+    </div>
+  );
+}

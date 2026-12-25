@@ -27,6 +27,8 @@ export interface Snapshot {
   treadLimit?: number;
   /** Spielprozess läuft, auch wenn noch keine Daten kommen */
   gameRunning?: boolean;
+  /** iRacing läuft, das Restrisiko wurde aber noch nicht akzeptiert */
+  iracingAsk?: boolean;
 }
 
 /** Meter ohne Gas und ohne Bremse ("Segeln") in einer Runde. */

@@ -29,6 +29,7 @@ export function Settings({ state, lang, refresh }: PageProps) {
         <button onClick={() => call('openDataDir')}>{t(lang, 'dataDir')}</button>
         {state.sourceError && <p className="bad">{state.sourceError}</p>}
         <h2>{t(lang, 'legalTitle')}</h2>
+        <label className="row"><input type="checkbox" checked={s.iracingOk} onChange={(e) => set({ iracingOk: e.target.checked })} />{t(lang, 'iracingOk')}</label>
         <p><small>{t(lang, 'disclaimer')}</small></p>
         <p><small>{t(lang, 'legalUse')}</small></p>
         <p><small>{t(lang, 'legalMarks')}</small></p>

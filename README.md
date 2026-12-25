@@ -26,6 +26,7 @@ Kostenlose, lokale Companion-App für **Le Mans Ultimate**, **iRacing.com™** u
 - Telemu ist kostenlos, werbefrei und nur für den **privaten, nicht-kommerziellen** Gebrauch gedacht. Wer damit Geld verdient (auch in bezahlten Streams oder Veranstaltungen), braucht unter Umständen die Zustimmung des Spielherstellers.
 - Es gelten die Nutzungsbedingungen deines Spiels. Keiner der Hersteller prüft oder genehmigt Telemu; Nutzung auf eigene Verantwortung.
 - Telemu liest nur, schreibt nichts ins Spiel und lädt keine Spieldaten Dritter hoch. Bei iRacing werden keine Fahrernamen oder Kundennummern gelesen, sondern Startnummern angezeigt.
+- **iRacing:** Es bleibt ein Restrisiko, möglich bis zur Kontosperre. Telemu liest iRacing erst, nachdem du das in der App akzeptiert hast (unter Einstellungen widerrufbar).
 - Einzelheiten und offene Punkte: [docs/RECHTLICHES.md](docs/RECHTLICHES.md).
 
 ## Installieren

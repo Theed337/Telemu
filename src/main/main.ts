@@ -40,10 +40,10 @@ let wheelPage = 0;
 let diag: DiagRecorder;
 const WIDGETS = ['dash', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'map', 'spotter', 'tower', 'battle', 'ticker', 'custom', 'session', 'lap', 'pressure', 'weather', 'saving', 'trend', 'duel', 'status', 'timing', 'laps', 'controls', 'chart_tyres', 'chart_pressure', 'chart_brakes', 'chart_env', 'chart_fuel', 'wheel', 'pip', 'coach', 'recommend', 'wear', 'energy', 'coast', 'sectors', 'classbest'] as const;
 interface Settings {
-  lang: 'de' | 'en'; demo: boolean; diag: boolean; game: GameChoice; port: number; lan: boolean; reserveLaps: number; coachVoice: boolean; coachVoiceLossOnly: boolean; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; wheelDash: DashDesign; lanToken: string; relay: string; communityHost: string; accounts: Record<string, { id: string; secret: string }>; share: boolean; pip: { on: boolean; car: number; code?: string; source: 'none' | 'obs' | 'twitch' | 'cam'; channels: Record<string, string> };
+  lang: 'de' | 'en'; demo: boolean; diag: boolean; game: GameChoice; iracingOk: boolean; port: number; lan: boolean; reserveLaps: number; coachVoice: boolean; coachVoiceLossOnly: boolean; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; wheelDash: DashDesign; lanToken: string; relay: string; communityHost: string; accounts: Record<string, { id: string; secret: string }>; share: boolean; pip: { on: boolean; car: number; code?: string; source: 'none' | 'obs' | 'twitch' | 'cam'; channels: Record<string, string> };
   overlays: Record<string, { on: boolean; bounds?: Electron.Rectangle; scale?: number; opacity?: number; bg?: number; locked?: boolean }>;
 }
-const defaults: Settings = { lang: 'de', demo: false, diag: false, game: 'auto', port: 8642, coachVoice: false, coachVoiceLossOnly: false, lan: false, reserveLaps: 1, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, wheelDash: DASH_PRESETS.classic, lanToken: '', relay: '', communityHost: '', accounts: {}, share: true, pip: { on: false, car: -1, source: 'obs', channels: {} }, overlays: {} };
+const defaults: Settings = { lang: 'de', demo: false, diag: false, game: 'auto', iracingOk: false, port: 8642, coachVoice: false, coachVoiceLossOnly: false, lan: false, reserveLaps: 1, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, wheelDash: DASH_PRESETS.classic, lanToken: '', relay: '', communityHost: '', accounts: {}, share: true, pip: { on: false, car: -1, source: 'obs', channels: {} }, overlays: {} };
 
 let settings: Settings;
 let win: BrowserWindow | null = null;
@@ -55,6 +55,7 @@ let lmu: LmuData | null = null;
 const overlays = new Map<string, BrowserWindow>();
 const shown = new Map<string, { url: string; scale: number; interactive: boolean }>();
 let gameRunning = false;
+let iracingRunning = false;
 let trackLines: Record<string, TrackLine> = {};
 const refreshed = new Set<string>();
 // Während einer laufenden Session wird nicht neu gestartet
@@ -96,15 +97,16 @@ async function pollTrack() {
 /** Läuft das Spiel, obwohl es noch keine Daten liefert? */
 function pollProcess() {
   const waiting = process.platform === 'win32' && source?.link && !['ok', 'noSession'].includes(source.link.state);
-  if (!waiting) { gameRunning = false; setTimeout(pollProcess, 3000); return; }
+  if (!waiting) { gameRunning = false; iracingRunning = false; setTimeout(pollProcess, 3000); return; }
   execFile('tasklist', ['/FO', 'CSV', '/NH'], { windowsHide: true, timeout: 5000, maxBuffer: 4e6 }, (_e, out) => {
+    iracingRunning = /"iRacingSim64DX11\.exe"/i.test(String(out));
     gameRunning = /"(Le Mans Ultimate|iRacingSim64DX11|AssettoCorsaEVO)\.exe"/i.test(String(out));
     setTimeout(pollProcess, 5000);
   });
 }
 function setSource() {
   source?.close();
-  source = settings.demo ? new DemoSource() : new AutoSource(settings.game);
+  source = settings.demo ? new DemoSource() : new AutoSource(settings.game, settings.iracingOk);
   if (source.link?.state === 'loadError') log(new Error('Shared Memory: ' + source.link.error));
   core.reset();
 }
@@ -368,7 +370,7 @@ const api: Record<string, (...a: any[]) => unknown> = {
     settings.port = Math.min(65535, Math.max(1024, Math.round(settings.port) || 8642));
     save();
     configureCore();
-    if (before.demo !== settings.demo || before.game !== settings.game) setSource();
+    if (before.demo !== settings.demo || before.game !== settings.game || before.iracingOk !== settings.iracingOk) setSource();
     if (before.port !== settings.port || before.lan !== settings.lan) await server.start(settings.port, settings.lan);
     syncOverlays();
   },
@@ -563,6 +565,8 @@ async function start() {
       snapshot.coach = coachFor(snapshot);
       snapshot.lmu = lmu;
       snapshot.gameRunning = gameRunning;
+      // Erst fragen, dann lesen: ohne Zustimmung wird iRacing nicht angefasst
+      snapshot.iracingAsk = !settings.demo && !settings.iracingOk && iracingRunning && !snapshot.frame.session;
       const track = snapshot.frame.source === 'live' ? snapshot.frame.session?.track : undefined;
       snapshot.trackLine = track ? trackLines[track] ?? null : null;
       if (++n % 2 === 0) server.broadcast({ ...snapshot, lang: settings.lang, custom: { fields: settings.customFields, columns: settings.customColumns }, wheel: settings.wheelDash, wheelPage, pip: settings.pip });

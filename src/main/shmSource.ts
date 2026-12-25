@@ -167,19 +167,22 @@ export type GameChoice = 'auto' | Game;
 export class AutoSource implements TelemetrySource {
   readonly kind = 'live' as const;
   private readonly all: GameSource[];
-  private current: GameSource;
+  private current: GameSource | undefined;
   private nextScan = 0;
 
-  constructor(choice: GameChoice = 'auto') {
+  /** iracing = false: iRacing wird weder geöffnet noch gelesen (Restrisiko nicht akzeptiert) */
+  constructor(choice: GameChoice = 'auto', iracing = false) {
     const make = { lmu: () => new SharedMemorySource(), iracing: () => new IracingSource(), acevo: () => new EvoSource() };
-    this.all = choice === 'auto' ? [make.lmu(), make.iracing(), make.acevo()] : [make[choice]()];
+    const games: Game[] = choice === 'auto' ? ['lmu', 'iracing', 'acevo'] : [choice];
+    this.all = games.filter((g) => g !== 'iracing' || iracing).map((g) => make[g]());
     this.current = this.all[0];
   }
-  get link() { return this.current.link; }
-  get lastError() { return this.current.lastError; }
-  get game() { return this.current.game; }
+  get link(): LinkInfo { return this.current?.link ?? { state: 'notFound' }; }
+  get lastError() { return this.current?.lastError ?? null; }
+  get game() { return this.current?.game; }
 
   read(): Frame | null {
+    if (!this.current) return null;
     const f = this.current.read();
     if (f?.session) return f;
     if (this.all.length > 1 && Date.now() >= this.nextScan) {
@@ -187,11 +190,11 @@ export class AutoSource implements TelemetrySource {
       for (const other of this.all) {
         if (other === this.current) continue;
         const g = other.read();
-        if (g?.session) { this.current.close(); this.current = other; return g; }
+        if (g?.session) { this.current?.close(); this.current = other; return g; }
       }
     }
     return f;
   }
-  diag() { return this.current.diag(); }
+  diag() { return this.current?.diag() ?? null; }
   close() { for (const s of this.all) s.close(); }
 }
