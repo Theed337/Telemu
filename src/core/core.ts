@@ -72,7 +72,8 @@ export class Core {
         this.pb = this.storage.personalBest(s.track, p.className);
       }
       this.lastET = s.currentET;
-      this.tyres.update(frame);
+      // iRacing gibt Reifenwerte nur in der Box frei: daraus lässt sich nichts empfehlen
+      if (frame.game !== 'iracing') this.tyres.update(frame);
       this.history.update(frame);
       const lap = this.recorder.update(frame);
       if (lap) {

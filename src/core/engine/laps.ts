@@ -47,7 +47,7 @@ export class LapRecorder {
           rec: {
             lap: this.lap, time: null, s1: this.s1, s2: this.s2, s3: null, valid: !this.invalid, pit: this.sawPit, stint: this.stint,
             fuelUsed: used > 0 && !this.sawPit ? used : null, veUsed: ve !== null && ve > 0 && !this.sawPit ? ve : null,
-            treadLeft: tread, samples: this.samples,
+            treadLeft: Number.isFinite(tread) ? tread : null, samples: this.samples,
           },
         };
       }

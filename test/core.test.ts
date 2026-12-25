@@ -427,3 +427,70 @@ test('Testfahrt-Protokoll: Rohwerte enthalten keine Namen', () => {
   assert.ok(raw && 'mSpeedLimiterActive' in raw && 'mFlag' in raw);
   assert.ok(Object.values(raw).every((v) => typeof v === 'number' || (Array.isArray(v) && v.every((n) => typeof n === 'number'))));
 });
+
+import { irDiag, irFlag, irInfo, IR_HEADER, IR_VAR, parseIracing } from '../src/core/shm/iracing.ts';
+import { EVO_SIZE, GR, PH, ST, evoFlag, parseEvo } from '../src/core/shm/acevo.ts';
+
+/** Baut einen iRacing-Speicherbereich mit den angegebenen Variablen nach. */
+function irBuffer(vars: Record<string, number[]>, yaml: string) {
+  const names = Object.keys(vars), list = IR_HEADER, info = list + names.length * IR_VAR, data = info + 4000;
+  const b = Buffer.alloc(data + 4096);
+  [2, 1, 60, 1, 4000, info, names.length, list, 1, 4096].forEach((v, i) => b.writeInt32LE(v, i * 4));
+  b.writeInt32LE(5, 48); b.writeInt32LE(data, 52);
+  b.write(yaml, info);
+  let offset = 0;
+  names.forEach((n, i) => {
+    const o = list + i * IR_VAR, values = vars[n];
+    b.writeInt32LE(4, o); b.writeInt32LE(offset, o + 4); b.writeInt32LE(values.length, o + 8); b.write(n, o + 16);
+    for (const v of values) { b.writeFloatLE(v, data + offset); offset += 4; }
+  });
+  return b;
+}
+const YAML = `---
+WeekendInfo:
+ TrackDisplayName: Spa
+ TrackLength: 7.00 km
+SessionInfo:
+ Sessions:
+ - SessionNum: 0
+   SessionLaps: unlimited
+   SessionType: Race
+DriverInfo:
+ DriverCarIdx: 0
+ DriverCarFuelMaxLtr: 100.0
+ DriverCarMaxFuelPct: 0.5
+ Drivers:
+ - CarIdx: 0
+   UserName: Ich
+   CarScreenName: Testauto
+   CarClassShortName: GT3
+ - CarIdx: 1
+   UserName: Pace
+   CarIsPaceCar: 1
+`;
+
+test('iRacing: Sitzung, eigenes Auto, Flaggen und Seitenwarnung', () => {
+  assert.equal(irInfo(YAML).fuelMax, 50);
+  const buf = irBuffer({ SessionNum: [0], IsOnTrack: [1], Speed: [50], Gear: [3], FuelLevel: [42], Lap: [4], LapDist: [1000], SessionTime: [600], LapCurrentLapTime: [20], CarIdxLapDistPct: [0.25, 0.3], CarIdxPosition: [2, 0], CarLeftRight: [3], SessionFlags: [0x20], Clutch: [1] }, YAML);
+  const f = parseIracing(buf)!;
+  assert.deepEqual([f.game, f.session!.track, f.session!.type, f.session!.trackLength], ['iracing', 'Spa · iRacing', 'race', 7000]);
+  assert.equal(f.cars.length, 1);
+  const p = f.player!;
+  assert.deepEqual([p.speedKmh, p.gear, p.fuel, p.fuelCapacity, p.clutch, p.lapStartET, p.flag, p.sides], [180, 3, 42, 50, 0, 580, 'blue', { left: false, right: true }]);
+  assert.ok(Number.isNaN(p.wheels[0].treadLeft) && Number.isNaN(p.x));
+  assert.equal(irDiag(buf)!.Gear, 3);
+  assert.equal(parseIracing(Buffer.alloc(IR_HEADER)), null);
+  assert.deepEqual([irFlag(0x10), irFlag(0x4000), irFlag(0x8), irFlag(0x4)], ['red', 'fcy', 'yellow', null]);
+});
+
+test('AC EVO: nur im laufenden Spiel, Werte aus den berechneten Versätzen', () => {
+  const ph = Buffer.alloc(EVO_SIZE.physics), gr = Buffer.alloc(EVO_SIZE.graphics), st = Buffer.alloc(EVO_SIZE.static);
+  assert.equal(parseEvo(ph, gr, st, 100), null);
+  gr.writeInt32LE(2, GR.status); st.write('Monza', ST.track); st.writeFloatLE(5000, ST.length); st.writeInt32LE(1, ST.session);
+  ph.writeInt32LE(4, PH.gear); ph.writeFloatLE(200, PH.speedKmh); ph.writeFloatLE(27, PH.pressure); ph.writeFloatLE(0.6, PH.brakeBias);
+  gr.writeFloatLE(0.5, GR.npos); gr.writeInt32LE(30000, GR.currentLapMs); gr.writeInt32LE(5, GR.flag); gr.write('Testwagen', GR.carModel);
+  const f = parseEvo(ph, gr, st, 100)!, p = f.player!;
+  assert.deepEqual([f.session!.track, f.session!.type, p.gear, p.speedKmh, p.lapDist, p.lapStartET, p.flag, p.vehicle], ['Monza · AC EVO', 'race', 3, 200, 2500, 70, 'yellow', 'Testwagen']);
+  assert.ok(Math.abs(p.wheels[0].pressureKPa - 186.16) < 0.1 && Math.abs(p.brakeBiasRear - 0.4) < 1e-6);
+  assert.equal(evoFlag(0, 3), 'red');
+});

@@ -1,11 +1,10 @@
 /** Testfahrt-Protokoll: eine Zeile je Sekunde und bei jeder Änderung an Flaggen oder Fahrhilfen. */
 import { appendFileSync, mkdirSync, readdirSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
-import { rawDiag } from '../core/shm/parser';
 import type { Snapshot } from '../core/core';
 
 const MAX_BYTES = 20e6, KEEP = 10;
-const WATCH = ['mGamePhase', 'mFlag', 'mUnderYellow', 'mSectorFlag', 'mSpeedLimiterActive', 'mTC', 'mTCSlip', 'mTCCut', 'mABS', 'mMotorMap', 'mRearBrakeBias', 'mInPits'];
+const WATCH = ['mGamePhase', 'mFlag', 'mUnderYellow', 'mSectorFlag', 'mSpeedLimiterActive', 'mTC', 'mTCSlip', 'mTCCut', 'mABS', 'mMotorMap', 'mRearBrakeBias', 'mInPits', 'SessionFlags', 'EngineWarnings', 'dcBrakeBias', 'dcTractionControl', 'dcABS', 'g_flag', 'g_globalFlag', 'e_tc', 'e_abs', 'e_pitLimiter'];
 
 export class DiagRecorder {
   private file = ''; private bytes = 0; private last = 0; private watched = '';
@@ -14,10 +13,9 @@ export class DiagRecorder {
 
   stop() { this.file = ''; this.bytes = 0; this.watched = ''; }
 
-  add(buf: Buffer, snap: Snapshot, now = Date.now()) {
+  add(raw: Record<string, number | number[]> | null, snap: Snapshot, now = Date.now()) {
     const p = snap.frame.player, s = snap.frame.session;
     if (snap.frame.source !== 'live' || !p || !s || this.bytes > MAX_BYTES) return;
-    const raw = rawDiag(buf);
     if (!raw) return;
     const watched = JSON.stringify(WATCH.map((k) => raw[k]));
     if (now - this.last < 1000 && watched === this.watched) return;
@@ -26,7 +24,7 @@ export class DiagRecorder {
       mkdirSync(this.dir, { recursive: true });
       for (const f of readdirSync(this.dir).filter((f) => f.endsWith('.jsonl')).sort().slice(0, -(KEEP - 1))) unlinkSync(join(this.dir, f));
       this.file = join(this.dir, `fahrt-${new Date(now).toISOString().slice(0, 19).replace(/:/g, '-')}.jsonl`);
-      this.write({ telemu: this.version, gameVersion: snap.link?.gameVersion, track: s.track, type: s.type, vehicle: p.vehicle, className: p.className });
+      this.write({ telemu: this.version, game: snap.frame.game, gameVersion: snap.link?.gameVersion, track: s.track, type: s.type, vehicle: p.vehicle, className: p.className });
     }
     // neben den Rohwerten das, was Telemu daraus anzeigt, damit man beides vergleichen kann
     this.write({ at: new Date(now).toISOString(), raw, shown: { speed: Math.round(p.speedKmh), gear: p.gear, lap: p.lap, fuel: p.fuel, ve: p.virtualEnergy, soc: p.soc, sector: p.sector, flag: p.flag, limiter: p.limiter, delta: snap.delta, pitByLap: snap.plan?.pitByLap ?? null, perLap: snap.plan?.fuel.avg5 ?? null } });

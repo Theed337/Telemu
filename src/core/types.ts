@@ -22,13 +22,16 @@ export interface Player {
   x: number; z: number; heading: number; wheels: Wheel[];
   /** nicht jede Quelle liefert das */
   limiter?: boolean; flag?: 'red' | 'fcy' | 'yellow' | 'blue' | null;
+  /** Auto neben mir, wenn das Spiel es selbst meldet (statt aus Positionen) */
+  sides?: { left: boolean; right: boolean };
 }
 export interface Session {
   track: string; type: 'test' | 'practice' | 'qualifying' | 'warmup' | 'race'; phase: number;
   currentET: number; remaining: number | null; maxLaps: number | null; trackLength: number;
   ambientC: number; trackC: number; rain: number; wetness: number;
 }
-export interface Frame { source: SourceKind; session: Session | null; player: Player | null; cars: Car[] }
+export type Game = 'lmu' | 'iracing' | 'acevo';
+export interface Frame { source: SourceKind; game?: Game; session: Session | null; player: Player | null; cars: Car[] }
 /** Zustand der Verbindung zum Spiel, damit die Oberfläche den Grund nennen kann. */
 export interface LinkInfo {
   state: 'ok' | 'noSession' | 'notFound' | 'denied' | 'mapFailed' | 'loadError' | 'windowsOnly';
@@ -40,6 +43,8 @@ export interface TelemetrySource {
   /** nur die Live-Quelle */
   readonly link?: LinkInfo;
   readonly kind: SourceKind;
+  /** Rohwerte für das Testfahrt-Protokoll */
+  diag?(): Record<string, number | number[]> | null;
   /** null = keine Daten (Spiel läuft nicht) */
   read(): Frame | null;
   close(): void;

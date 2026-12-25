@@ -18,7 +18,7 @@ import { buildProfile } from '../core/engine/profile';
 import { execFile } from 'node:child_process';
 import { readLmu, readTrackLine, type LmuData, type TrackLine, focusCar } from '../core/sources/lmuRest';
 import type { TelemetrySource } from '../core/types';
-import { SharedMemorySource } from './shmSource';
+import { AutoSource, type GameChoice } from './shmSource';
 import { OverlayServer } from './overlayServer';
 import { Updater } from './updater';
 
@@ -40,10 +40,10 @@ let wheelPage = 0;
 let diag: DiagRecorder;
 const WIDGETS = ['dash', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'map', 'spotter', 'tower', 'battle', 'ticker', 'custom', 'session', 'lap', 'pressure', 'weather', 'saving', 'trend', 'duel', 'status', 'timing', 'laps', 'controls', 'chart_tyres', 'chart_pressure', 'chart_brakes', 'chart_env', 'chart_fuel', 'wheel', 'pip', 'coach', 'recommend', 'wear', 'energy', 'coast', 'sectors', 'classbest'] as const;
 interface Settings {
-  lang: 'de' | 'en'; demo: boolean; diag: boolean; port: number; lan: boolean; reserveLaps: number; coachVoice: boolean; coachVoiceLossOnly: boolean; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; wheelDash: DashDesign; lanToken: string; relay: string; communityHost: string; accounts: Record<string, { id: string; secret: string }>; share: boolean; pip: { on: boolean; car: number; code?: string; source: 'none' | 'obs' | 'twitch' | 'cam'; channels: Record<string, string> };
+  lang: 'de' | 'en'; demo: boolean; diag: boolean; game: GameChoice; port: number; lan: boolean; reserveLaps: number; coachVoice: boolean; coachVoiceLossOnly: boolean; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; wheelDash: DashDesign; lanToken: string; relay: string; communityHost: string; accounts: Record<string, { id: string; secret: string }>; share: boolean; pip: { on: boolean; car: number; code?: string; source: 'none' | 'obs' | 'twitch' | 'cam'; channels: Record<string, string> };
   overlays: Record<string, { on: boolean; bounds?: Electron.Rectangle; scale?: number; opacity?: number; bg?: number; locked?: boolean }>;
 }
-const defaults: Settings = { lang: 'de', demo: false, diag: false, port: 8642, coachVoice: false, coachVoiceLossOnly: false, lan: false, reserveLaps: 1, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, wheelDash: DASH_PRESETS.classic, lanToken: '', relay: '', communityHost: '', accounts: {}, share: true, pip: { on: false, car: -1, source: 'obs', channels: {} }, overlays: {} };
+const defaults: Settings = { lang: 'de', demo: false, diag: false, game: 'auto', port: 8642, coachVoice: false, coachVoiceLossOnly: false, lan: false, reserveLaps: 1, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, wheelDash: DASH_PRESETS.classic, lanToken: '', relay: '', communityHost: '', accounts: {}, share: true, pip: { on: false, car: -1, source: 'obs', channels: {} }, overlays: {} };
 
 let settings: Settings;
 let win: BrowserWindow | null = null;
@@ -75,13 +75,13 @@ function configureCore() {
 }
 /** Wetter und Standzeit nur bei laufendem Spiel abfragen. */
 async function pollLmu() {
-  const s = snapshot?.frame.source === 'live' ? snapshot.frame.session : null;
+  const s = snapshot?.frame.game === 'lmu' ? snapshot.frame.session : null;
   try { lmu = s ? await readLmu(s.type) : null; } catch (e) { log(e); }
   setTimeout(pollLmu, 5000);
 }
 /** Streckenlinie sofort aus dem Speicher, je Programmstart einmal frisch vom Spiel. */
 async function pollTrack() {
-  const s = snapshot?.frame.source === 'live' ? snapshot.frame.session : null;
+  const s = snapshot?.frame.game === 'lmu' ? snapshot.frame.session : null;
   try {
     if (s && !refreshed.has(s.track)) {
       const line = await readTrackLine(s.track, s.trackLength);
@@ -97,14 +97,14 @@ async function pollTrack() {
 function pollProcess() {
   const waiting = process.platform === 'win32' && source?.link && !['ok', 'noSession'].includes(source.link.state);
   if (!waiting) { gameRunning = false; setTimeout(pollProcess, 3000); return; }
-  execFile('tasklist', ['/FI', 'IMAGENAME eq Le Mans Ultimate.exe', '/NH'], { windowsHide: true, timeout: 5000 }, (_e, out) => {
-    gameRunning = String(out).includes('Le Mans Ultimate.exe');
-    setTimeout(pollProcess, 3000);
+  execFile('tasklist', ['/FO', 'CSV', '/NH'], { windowsHide: true, timeout: 5000, maxBuffer: 4e6 }, (_e, out) => {
+    gameRunning = /"(Le Mans Ultimate|iRacingSim64DX11|AssettoCorsaEVO)\.exe"/i.test(String(out));
+    setTimeout(pollProcess, 5000);
   });
 }
 function setSource() {
   source?.close();
-  source = settings.demo ? new DemoSource() : new SharedMemorySource();
+  source = settings.demo ? new DemoSource() : new AutoSource(settings.game);
   if (source.link?.state === 'loadError') log(new Error('Shared Memory: ' + source.link.error));
   core.reset();
 }
@@ -358,7 +358,7 @@ const api: Record<string, (...a: any[]) => unknown> = {
   state: () => ({
     // Die Zugangsschlüssel bleiben im Hauptprozess
     settings: { ...settings, accounts: {} }, snapshot, edit, update: updater.state, widgets: WIDGETS, serverError: server.error, telemetryDir: findTelemetryDir(), version: app.getVersion(),
-    sourceError: source instanceof SharedMemorySource ? source.lastError : null,
+    sourceError: source instanceof AutoSource ? source.lastError : null,
     lanUrls: settings.lan ? Object.values(networkInterfaces()).flat().filter((n) => n && n.family === 'IPv4' && !n.internal).map((n) => `http://${n!.address}:${settings.port}/overlay?w=dash&token=${server.token}`) : [],
   }),
   async setSettings(patch: Partial<Settings>) {
@@ -368,7 +368,7 @@ const api: Record<string, (...a: any[]) => unknown> = {
     settings.port = Math.min(65535, Math.max(1024, Math.round(settings.port) || 8642));
     save();
     configureCore();
-    if (before.demo !== settings.demo) setSource();
+    if (before.demo !== settings.demo || before.game !== settings.game) setSource();
     if (before.port !== settings.port || before.lan !== settings.lan) await server.start(settings.port, settings.lan);
     syncOverlays();
   },
@@ -558,7 +558,7 @@ async function start() {
   setInterval(() => {
     try {
       snapshot = core.tick(source);
-      if (settings.diag && source instanceof SharedMemorySource && source.raw) diag.add(source.raw, snapshot);
+      if (settings.diag && source instanceof AutoSource) diag.add(source.diag(), snapshot);
       else if (!settings.diag) diag.stop();
       snapshot.coach = coachFor(snapshot);
       snapshot.lmu = lmu;

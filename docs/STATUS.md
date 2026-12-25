@@ -38,3 +38,10 @@
 | Offizielle Ratings/Rankings abfragen | nicht zulässig | Studio 397 geht dagegen vor |
 
 **0.21:** Gesprochene Kurvenansagen (Richtung, Gang, Coach-Hinweis): Logik per Test geprüft, Sprachausgabe und Timing im Spiel ungeprüft. Import fremder .duckdb als Vergleichsrunde: ungeprüft mit echter fremder Datei.
+
+## Weitere Spiele (seit 0.26)
+
+| Spiel | Stand | Fehlt |
+|---|---|---|
+| iRacing (IRSDK Shared Memory) | nur mit nachgebauten Daten getestet | Reifenwerte live, Sektorzeiten, Positionen (Karte, Radar), virtuelle Energie; Lackierungen, Setups, Aufzeichnungen nur LMU |
+| Assetto Corsa EVO (acevo_pmf_*) | nur mit nachgebauten Daten getestet; Versätze aus der Schnittstellenbeschreibung 04/2026 berechnet | andere Fahrer, Spotter, Sektorzeiten, Karte, Reifenabrieb, Restzeit; Lackierungen, Setups, Aufzeichnungen nur LMU |

@@ -14,6 +14,7 @@ export function Settings({ state, lang, refresh }: PageProps) {
           document.documentElement.dataset.accent = e.target.value;
           try { localStorage.setItem('accent', e.target.value); } catch { /* nur für diese Sitzung */ }
         }}>{[['', 'teal'], ['amber', 'amber'], ['blue', 'blue'], ['red', 'red']].map(([v, k]) => <option key={k} value={v}>{t(lang, 'c_' + k)}</option>)}</select></label>
+        <label>{t(lang, 'gameChoice')}<select value={s.game} onChange={(e) => set({ game: e.target.value })}>{['auto', 'lmu', 'iracing', 'acevo'].map((v) => <option key={v} value={v}>{t(lang, 'g_' + v)}</option>)}</select></label>
         {check('demo')}{check('speech')}{check('spotter')}{check('spotterSwap')}
         <label>{t(lang, 'reserve')}<input type="number" min="0" step="0.5" value={s.reserveLaps} onChange={(e) => set({ reserveLaps: Number(e.target.value) })} /></label>
         {(['treadLimit', 'tyreFront', 'tyreRear'] as const).map((k) => <label key={k}>{t(lang, k)}<input type="number" min="0" defaultValue={s[k]} onBlur={(e) => set({ [k]: Number(e.target.value) })} /></label>)}

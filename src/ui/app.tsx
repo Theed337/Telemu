@@ -96,7 +96,7 @@ function App() {
             <button className={m.id === page ? 'active' : ''} onClick={() => setPage(m.id)}>{t(lang, m.id)}</button>
           </Fragment>
         ))}
-        <div className={'status ' + (connected ? 'on' : '')}>{t(lang, connected ? 'connected' : snap?.gameRunning ? 'gameStarting' : 'disconnected')}</div>
+        <div className={'status ' + (connected ? 'on' : '')}>{t(lang, connected ? 'connected' : snap?.gameRunning ? 'gameStarting' : 'disconnected')}{connected && snap?.frame.game && <small>{t(lang, 'g_' + snap.frame.game)}</small>}</div>
         <small>v{state.version}</small>
         {['available', 'downloading', 'ready'].includes(state.update.status) && <small>{t(lang, 'up_' + state.update.status, [state.update.version, state.update.percent])}</small>}
       </nav>
@@ -109,6 +109,7 @@ function App() {
           </div>
         )}
         {state.settings.demo && <div className="banner">{t(lang, 'demoBanner')}</div>}
+        {connected && snap?.frame.game && snap.frame.game !== 'lmu' && <div className="banner">{t(lang, 'note_' + snap.frame.game)}</div>}
         {link && link.state !== 'ok' && link.state !== 'noSession' && (
           <div className="banner help">
             <b>{t(lang, 'l_' + link.state)}</b>

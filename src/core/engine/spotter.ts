@@ -40,6 +40,9 @@ export class Spotter {
       if (kmh != null && kmh < SLOW && p.speedKmh > 100 && ahead > 5 && ahead < AHEAD && (hazard === null || ahead < hazard)) hazard = ahead;
     }
 
+    // Meldet das Spiel selbst, ob jemand daneben ist, gilt das (ohne Positionsdaten)
+    if (p.sides) { left = !p.inPits && (this.swap ? p.sides.right : p.sides.left); right = !p.inPits && (this.swap ? p.sides.left : p.sides.right); }
+
     const current: Side | null = left && right ? 'both' : left ? 'left' : right ? 'right' : null;
     if (current) { this.side = current; this.seen = now; }
     else if (this.side && now - this.seen > HOLD) { this.side = null; this.clearedAt = now; }

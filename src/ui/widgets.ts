@@ -329,6 +329,8 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
       pts = [...mapPoints].sort((a, b) => a[0] - b[0]).map((e) => e[1]);
     }
     if (pts.length < 10) return '';
+    // Spiele ohne Streckenpositionen: keine Karte zeichnen
+    if (!pts.every((q) => Number.isFinite(q[0]) && Number.isFinite(q[1]))) return '';
     // z wird gespiegelt, sonst liegt die Karte seitenverkehrt
     const xy = (p: [number, number]) => `${p[0]},${-p[1]}`;
     const xs = pts.map((p) => p[0]), ys = pts.map((p) => -p[1]);
