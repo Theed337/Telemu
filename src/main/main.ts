@@ -1,4 +1,5 @@
 import { coach, paceNotes, parseReference, type CoachInfo, type ReferenceLap } from '../core/engine/coach';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { DEFAULT_RELAY } from '../core/relay/protocol';
 import { app, BrowserWindow, ipcMain, dialog, globalShortcut, screen, shell, desktopCapturer } from 'electron';
 import { Community } from './community';
@@ -194,6 +195,15 @@ function overlayControl(sender: Electron.WebContents, action: unknown) {
   syncOverlays();
 }
 
+/** Fremde Runde als eigene Sitzung der Art "reference" ablegen; dieselbe Runde nur einmal. */
+function addReference(lap: ReferenceLap, label: string) {
+  const vehicle = label.slice(0, 60);
+  if (!storage.sessions().some((s) => s.source === 'reference' && s.track === lap.track && s.vehicle === vehicle && storage.laps(s.id).some((l) => l.time === lap.time))) {
+    const id = storage.createSession({ track: lap.track, type: 'reference', vehicle, className: lap.className, source: 'reference', trackLength: lap.trackLength || undefined });
+    storage.addLap(id, { lap: 1, time: lap.time, s1: null, s2: null, s3: null, valid: true, pit: false, stint: 1, fuelUsed: null, veUsed: null, treadLeft: null, samples: lap.samples });
+  }
+  coachChecked = 0;
+}
 const csv = (rows: Record<string, unknown>[]) => rows.length
   ? [Object.keys(rows[0]).join(';'), ...rows.map((r) => Object.values(r).map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';'))].join('\r\n') : '';
 
@@ -417,9 +427,15 @@ const api: Record<string, (...a: any[]) => unknown> = {
       if (!best) throw new Error('err_lapfile');
       lap = { telemu: 'lap', version: 1, track: rec.track, className: rec.className, vehicle: rec.vehicle, driver: '', time: best.time!, trackLength: rec.trackLength, samples: best.samples };
     } else lap = parseReference(readLimited(file).bytes.toString('utf8'));
-    const id = storage.createSession({ track: lap.track, type: 'reference', vehicle: basename(file).replace(/\.telemu-lap\.json$|\.json$|\.duckdb$/i, '').slice(0, 60), className: lap.className, source: 'reference', trackLength: lap.trackLength || undefined });
-    storage.addLap(id, { lap: 1, time: lap.time, s1: null, s2: null, s3: null, valid: true, pit: false, stint: 1, fuelUsed: null, veUsed: null, treadLeft: null, samples: lap.samples });
-    coachChecked = 0;
+    addReference(lap, basename(file).replace(/\.telemu-lap\.json$|\.json$|\.duckdb$/i, ''));
+    return lap.track;
+  },
+  communityLaps: () => community.remoteLaps(),
+  /** Runde eines Freundes vom Server als Vergleich laden. Der Inhalt ist fremd und wird streng geprüft. */
+  async communityLap(id: string, track: string, cls: string) {
+    const got = await community.remoteLap(id, track, cls);
+    const lap = parseReference(gunzipSync(Buffer.from(String(got.data), 'base64'), { maxOutputLength: 8_000_000 }).toString('utf8'));
+    addReference(lap, String(got.name));
     return lap.track;
   },
   simulate: (i: any) => simulate(i),
@@ -493,7 +509,10 @@ async function start() {
   core = new Core(storage);
   configureCore();
   setSource();
-  community = new Community(() => settings, save, () => snapshot, join(dataDir(), 'bests.json'), log);
+  community = new Community(() => settings, save, () => snapshot, join(dataDir(), 'bests.json'), log, () => storage.shareLaps().map((l) => ({
+    track: l.track, cls: l.className, ms: Math.round(l.time * 1000), car: l.vehicle,
+    data: () => gzipSync(JSON.stringify({ telemu: 'lap', version: 1, track: l.track, className: l.className, vehicle: l.vehicle, driver: '', time: l.time, trackLength: l.trackLength ?? 0, samples: storage.trace(l.id) } satisfies ReferenceLap)).toString('base64'),
+  })));
   community.start();
   server = new OverlayServer(__dirname);
   // Token bleibt gleich, damit ein einmal gescannter QR-Code nach dem Neustart weiter funktioniert

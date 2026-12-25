@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { t, fmtTime } from '../i18n';
 import { call, type PageProps } from '../bridge';
 import { Card, Table } from './common';
+import { CommunityLaps } from './shared';
 
 interface Status { state: string; track?: string; type?: string; car?: string; pos?: number; lap?: number; fuel?: number; ve?: number; box?: number }
 interface Best { track: string; cls: string; ms: number }
@@ -11,14 +12,12 @@ interface Group { id: string; kind: 'team' | 'league'; name: string; code: strin
 interface Event { id: string; title: string; track: string; type: string; start: number; note: string; by: string; group: string | null; mine: boolean; going: string[]; me: boolean }
 interface Data { me: { name: string; code: string; about: string; car: string; track: string; bests: Best[] }; friends: Person[]; requests: { id: string; name: string }[]; groups: Group[]; events: Event[] }
 interface View { host: string; registered: boolean; data: Data | null; error: string }
-type Tab = 'friends' | 'teams' | 'league' | 'events';
+type Tab = 'friends' | 'laps' | 'teams' | 'league' | 'events';
 const TYPES = ['hotlap', 'quali', 'sprint', 'endurance', 'communityRace', 'privateRace', 'teamRace', 'season'];
 
 export function CommunityPage({ state, lang, refresh }: PageProps) {
   const [view, setView] = useState<View | null>(null);
   const [tab, setTab] = useState<Tab>('friends');
-  const [name, setName] = useState('');
-  const [invite, setInvite] = useState(state.settings.relay);
   const [busy, setBusy] = useState(false);
   const [sure, setSure] = useState('');
   useEffect(() => {
@@ -34,47 +33,85 @@ export function CommunityPage({ state, lang, refresh }: PageProps) {
   /** Zwei Klicks, damit nichts aus Versehen gelöscht wird. */
   const confirm = (key: string, label: string, go: () => void) =>
     <button className="danger" onClick={() => (sure === key ? (setSure(''), go()) : setSure(key))}>{sure === key ? t(lang, 'sure') : label}</button>;
-  const copy = (value: string) => <><code>{value}</code> <button onClick={() => navigator.clipboard.writeText(value)}>{t(lang, 'copy')}</button></>;
 
-  if (!view.registered) return (
-    <div className="cards">
-      <Card title={t(lang, 'community')} wide>
-        <p>{t(lang, 'cIntro')}</p>
-        <label>{t(lang, 'cName')}<input value={name} maxLength={30} onChange={(e) => setName(e.target.value)} /></label>
-        <label>{t(lang, 'cInvite')}<input value={invite} size={46} placeholder="F…@telemu-relay.name.workers.dev" onChange={(e) => setInvite(e.target.value)} /></label>
-        <p><button className="primary" disabled={busy || name.trim().length < 2 || !invite.trim()} onClick={() => run(call<View>('communityJoin', name, invite))}>{t(lang, 'cStart')}</button>{' '}
-          <button onClick={() => call('openExternal', 'relay')}>{t(lang, 'camDeploy')}</button></p>
-        <p><small>{t(lang, 'cPrivacy')}</small></p>
-        {problem}
-      </Card>
-    </div>
-  );
+  if (!view.registered) return <Start lang={lang} busy={busy} host={state.settings.relay} problem={problem} join={(n, i) => void run(call<View>('communityJoin', n, i))} />;
   const d = view.data;
   if (!d) return <div className="cards"><Card title={t(lang, 'community')} wide><p>{view.host}</p>{problem}<button onClick={() => run(call<View>('communitySync'))}>{t(lang, 'retry')}</button>{' '}<button className="danger" onClick={() => run(call<View>('communityForget'))}>{t(lang, 'cForget')}</button></Card></div>;
 
   const doing = (p: Person) => !p.online ? t(lang, 'offline') : p.status?.state === 'session' ? `${t(lang, 'inSession')} · ${p.status.track} · ${p.status.type}` : t(lang, p.status?.state === 'game' ? 'inGame' : 'online');
   return (
-    <div className="cards">
-      <div className="toolbar" style={{ gridColumn: '1 / -1' }}>
-        {(['friends', 'teams', 'league', 'events'] as const).map((k) => <button key={k} className={tab === k ? 'primary' : ''} onClick={() => setTab(k)}>{t(lang, 'tab_' + k)}{k === 'friends' && d.requests.length ? ` (${d.requests.length})` : ''}</button>)}
-        <span />
-        <label className="row"><input type="checkbox" checked={state.settings.share} onChange={(e) => call('setSettings', { share: e.target.checked }).then(refresh)} />{t(lang, 'cShare')}</label>
-      </div>
+    <div className="cards community">
       {problem}
-      {tab === 'friends' && <Friends d={d} lang={lang} act={act} doing={doing} share={share} copy={copy} confirm={confirm} />}
-      {(tab === 'teams' || tab === 'league') && <Groups kind={tab === 'teams' ? 'team' : 'league'} d={d} lang={lang} act={act} doing={doing} share={share} copy={copy} confirm={confirm} />}
+      <Card title={t(lang, 'cInviteTitle')}>
+        <p>{t(lang, 'cInviteText')}</p>
+        <div className="bigcode">{d.me.code}</div>
+        <CopyButton lang={lang} primary label="cCopyInvite" value={inviteText(lang, share(d.me.code))} />
+        <CopyButton lang={lang} label="cCopyCode" value={share(d.me.code)} />
+      </Card>
+      <Card title={t(lang, 'cRedeemTitle')}>
+        <p>{t(lang, 'cRedeemText')}</p>
+        <Join lang={lang} act={act} />
+        <label className="row"><input type="checkbox" checked={state.settings.share} onChange={(e) => call('setSettings', { share: e.target.checked }).then(refresh).then(() => call<View>('communitySync')).then(setView)} />{t(lang, 'cShare')}</label>
+      </Card>
+      {d.requests.length > 0 && <Card title={t(lang, 'cRequests')} wide>
+        {d.requests.map((r) => <div key={r.id} className="person"><Avatar name={r.name} /><div>{t(lang, 'cRequest', [r.name])}</div>
+          <button className="primary" onClick={() => act('answer', { id: r.id, accept: true })}>{t(lang, 'accept')}</button><button onClick={() => act('answer', { id: r.id, accept: false })}>{t(lang, 'decline')}</button></div>)}
+      </Card>}
+      <div className="tabs" style={{ gridColumn: '1 / -1' }}>
+        {(['friends', 'laps', 'teams', 'league', 'events'] as const).map((k) => <button key={k} className={tab === k ? 'sel' : ''} onClick={() => setTab(k)}>{t(lang, 'tab_' + k)}{k === 'friends' && d.friends.length ? ` · ${d.friends.length}` : ''}</button>)}
+      </div>
+      {tab === 'friends' && <Friends d={d} lang={lang} act={act} doing={doing} confirm={confirm} />}
+      {tab === 'laps' && <CommunityLaps lang={lang} />}
+      {(tab === 'teams' || tab === 'league') && <Groups kind={tab === 'teams' ? 'team' : 'league'} d={d} lang={lang} act={act} doing={doing} share={share} confirm={confirm} />}
       {tab === 'events' && <Events d={d} lang={lang} act={act} confirm={confirm} />}
-      <Card title={t(lang, 'cAccount')} wide>
-        <p>{view.host}</p>
-        <Profile key={d.me.code} me={d.me} lang={lang} act={act} />
-        {confirm('account', t(lang, 'cDelete'), () => void run(call<View>('communityLeave')))}
+      <details className="account" style={{ gridColumn: '1 / -1' }}>
+        <summary>{t(lang, 'cAccount')} · {d.me.name}</summary>
+        <Card title={t(lang, 'cAccount')} wide>
+          <Profile key={d.me.code} me={d.me} lang={lang} act={act} />
+          <p><small>{t(lang, 'cServer')}: {view.host}. {t(lang, 'cPrivacy')}</small></p>
+          {confirm('account', t(lang, 'cDelete'), () => void run(call<View>('communityLeave')))}
+        </Card>
+      </details>
+    </div>
+  );
+}
+
+const RELEASES = 'https://github.com/Theed337/Telemu/releases/latest';
+const inviteText = (lang: 'de' | 'en', code: string) => t(lang, 'cMessage', [RELEASES, code]);
+
+function CopyButton({ lang, value, label, primary }: { lang: 'de' | 'en'; value: string; label: string; primary?: boolean }) {
+  const [done, setDone] = useState(false);
+  return <button className={primary ? 'primary' : ''} onClick={() => { void navigator.clipboard.writeText(value); setDone(true); setTimeout(() => setDone(false), 1800); }}>{t(lang, done ? 'cCopied' : label)}</button>;
+}
+
+const Avatar = ({ name, online }: { name: string; online?: boolean }) => <span className={online ? 'avatar on' : 'avatar'}>{name.slice(0, 1).toUpperCase()}</span>;
+
+function Start({ lang, busy, host, problem, join }: { lang: 'de' | 'en'; busy: boolean; host: string; problem: React.ReactNode; join: (name: string, invite: string) => void }) {
+  const [name, setName] = useState('');
+  const [code, setCode] = useState('');
+  const [server, setServer] = useState(host);
+  // Ein eingefügter Code bringt seine Server-Adresse selbst mit
+  const invite = !code.trim() ? server : code.includes('@') ? code.trim() : `${code.trim()}@${server}`;
+  return (
+    <div className="cards community start">
+      <Card title={t(lang, 'community')}>
+        <p>{t(lang, 'cIntro')}</p>
+        <label>{t(lang, 'cName')}<input value={name} maxLength={30} onChange={(e) => setName(e.target.value)} /></label>
+        <label>{t(lang, 'cInvite')}<input value={code} placeholder="F…" onChange={(e) => setCode(e.target.value)} /></label>
+        <p><button className="primary" disabled={busy || name.trim().length < 2 || !server.trim()} onClick={() => join(name, invite)}>{t(lang, 'cStart')}</button></p>
+        {problem}
+        <p><small>{t(lang, 'cPrivacy')}</small></p>
+        <details><summary>{t(lang, 'cOwnServer')}</summary>
+          <label>{t(lang, 'cServer')}<input value={server} onChange={(e) => setServer(e.target.value)} /></label>
+          <button onClick={() => call('openExternal', 'relay')}>{t(lang, 'camDeploy')}</button>
+        </details>
       </Card>
     </div>
   );
 }
 
 interface Shared { d: Data; lang: 'de' | 'en'; act: (action: string, data?: Record<string, unknown>) => void; confirm: (key: string, label: string, go: () => void) => React.ReactNode }
-interface Social extends Shared { doing: (p: Person) => string; share: (code: string) => string; copy: (value: string) => React.ReactNode }
+interface Social extends Shared { doing: (p: Person) => string; confirm: Shared['confirm'] }
 
 function Profile({ me, lang, act }: Pick<Shared, 'lang' | 'act'> & { me: Data['me'] }) {
   const [f, setF] = useState({ name: me.name, about: me.about, car: me.car, track: me.track });
@@ -93,16 +130,16 @@ function Join({ lang, act }: Pick<Shared, 'lang' | 'act'>) {
     <button disabled={value.trim().length < 8} onClick={() => { act('join', { code: value.trim().split('@')[0] }); setValue(''); }}>{t(lang, 'cAdd')}</button></p>;
 }
 
-function Friends({ d, lang, act, doing, share, copy, confirm }: Social) {
+function Friends({ d, lang, act, doing, confirm }: Social) {
   const mine = new Map(d.me.bests.map((b) => [`${b.track}|${b.cls}`, b.ms]));
   return (
     <>
       <Card title={t(lang, 'tab_friends')} wide>
-        <p>{t(lang, 'cMyCode')} {copy(share(d.me.code))}</p>
-        <Join lang={lang} act={act} />
-        {d.requests.map((r) => <div key={r.id} className="msg">{t(lang, 'cRequest', [r.name])} <button className="primary" onClick={() => act('answer', { id: r.id, accept: true })}>{t(lang, 'accept')}</button> <button onClick={() => act('answer', { id: r.id, accept: false })}>{t(lang, 'decline')}</button></div>)}
-        {d.friends.length ? <Table head={[t(lang, 'cName'), t(lang, 'cStatus'), '']} rows={d.friends.map((f) => [
-          <span><span className={f.online ? 'dot on' : 'dot'} />{f.name}{(f.about || f.car || f.track) && <small> – {[f.about, f.car, f.track].filter(Boolean).join(' · ')}</small>}</span>, doing(f), confirm(f.id, '✕', () => act('unfriend', { id: f.id }))])} /> : <p>{t(lang, 'cNoFriends')}</p>}
+        {d.friends.length ? d.friends.map((f) => <div key={f.id} className="person">
+          <Avatar name={f.name} online={f.online} />
+          <div><b>{f.name}</b><small>{[doing(f), f.about, f.car, f.track].filter(Boolean).join(' · ')}</small></div>
+          {confirm(f.id, '✕', () => act('unfriend', { id: f.id }))}
+        </div>) : <p>{t(lang, 'cNoFriends')}</p>}
       </Card>
       {d.friends.some((f) => f.bests?.length) && <Card title={t(lang, 'cCompare')} wide>
         <Table head={[t(lang, 'track'), t(lang, 'cClass'), t(lang, 'cName'), t(lang, 'cTime'), t(lang, 'cYou')]} rows={d.friends.flatMap((f) => (f.bests ?? []).map((b) => {
@@ -114,7 +151,7 @@ function Friends({ d, lang, act, doing, share, copy, confirm }: Social) {
   );
 }
 
-function Groups({ kind, d, lang, act, doing, share, copy, confirm }: Social & { kind: 'team' | 'league' }) {
+function Groups({ kind, d, lang, act, doing, share, confirm }: Social & { kind: 'team' | 'league'; share: (code: string) => string }) {
   const [name, setName] = useState('');
   const [round, setRound] = useState<Record<string, string>>({});
   const [places, setPlaces] = useState<Record<string, number>>({});
@@ -132,7 +169,7 @@ function Groups({ kind, d, lang, act, doing, share, copy, confirm }: Social & { 
       </Card>
       {list.map((g) => (
         <Card key={g.id} title={g.name} wide>
-          <p>{t(lang, 'cInviteCode')} {copy(share(g.code))}</p>
+          <p>{t(lang, 'cInviteCode')} <code>{g.code}</code> <CopyButton lang={lang} label="cCopyInvite" value={inviteText(lang, share(g.code))} /></p>
           {kind === 'team' ? <>
             <Table head={[t(lang, 'driver'), t(lang, 'cStatus'), 'P', t(lang, 'lap'), t(lang, 'fuel'), 'VE', t(lang, 'cBox')]} rows={g.members.map((m) => [
               <span><span className={m.online ? 'dot on' : 'dot'} />{m.name}</span>, doing(m), m.status?.pos ?? '–', m.status?.lap ?? '–', m.status?.fuel != null ? `${m.status.fuel} l` : '–', m.status?.ve != null ? `${m.status.ve} %` : '–', m.status?.box ?? '–'])} />

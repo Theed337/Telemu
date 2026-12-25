@@ -68,6 +68,11 @@ export class Storage {
     const ref = pick(demo ? "s.source='demo'" : "s.source!='demo'", 'l.time ASC');
     return ref && last ? { ref, last } : null;
   }
+  /** Schnellste selbst gefahrene Runde je Strecke und Klasse, zum Teilen. */
+  shareLaps(): { id: number; track: string; className: string; vehicle: string; trackLength: number; time: number }[] {
+    return this.db.prepare(`SELECT l.id, s.track, s.className, s.vehicle, s.trackLength, MIN(l.time) AS time FROM laps l JOIN sessions s ON s.id=l.sessionId
+      WHERE s.source NOT IN ('demo','reference','imported') AND l.valid=1 AND l.pit=0 AND l.time IS NOT NULL GROUP BY s.track, s.className`).all() as any[];
+  }
   deleteSession(id: number) { this.db.prepare('DELETE FROM sessions WHERE id=?').run(id); }
   backup(target: string) { this.db.exec(`VACUUM INTO '${target.replace(/'/g, "''")}'`); }
   close() { this.db.close(); }

@@ -9,6 +9,7 @@ import type { Sample } from '../../core/types';
 import { Card, Table } from './common';
 import { Chart } from './chart';
 import { noteText, tipText } from '../widgets';
+import { CommunityLaps } from './shared';
 import type { Tip } from '../../core/engine/coach';
 
 interface Compare { ref: Sample[]; cmp: Sample[]; delta: { d: number; dt: number }[]; corners: Corner[] }
@@ -84,6 +85,7 @@ export function Analysis({ lang, state, refresh }: PageProps) {
         </p>
         <p><small>{t(lang, 'coachNote')}</small></p>
       </Card>
+      <CommunityLaps lang={lang} onLoaded={() => void load()} />
       <Card title={t(lang, 'analysis')} tag={t(lang, 'calculated')} wide>
         {!sessions.length && <p>{t(lang, 'empty')}</p>}
         <div className="form">

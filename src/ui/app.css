@@ -152,3 +152,10 @@ textarea{width:100%;background:#0f1216;color:#e8ecf0;border:1px solid #333a45;bo
 @media (max-width:1150px){.ed{grid-template-columns:170px minmax(0,1fr) 260px}}
 
 .coach-next b{display:block;font-size:22px}.coach-tips{display:flex;flex-direction:column;gap:6px}.coach-tips>div{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:8px 10px;cursor:pointer}.coach-tips>div.sel{border-color:var(--accent)}.coach-tips i{width:22px;height:22px;border-radius:50%;background:#ff5a5f;color:#fff;font-style:normal;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}.coach-tips span{flex:1}.coach-tips b{color:#ff5a5f}
+
+.community .card p{margin:0 0 10px}.community.start{grid-template-columns:minmax(320px,520px);justify-content:center;padding-top:24px}
+.bigcode{font:600 30px/1.2 ui-monospace,Consolas,monospace;letter-spacing:.14em;background:var(--sub);border:1px dashed var(--accent);border-radius:8px;padding:12px;text-align:center;user-select:all;margin-bottom:8px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);flex-wrap:wrap}.tabs button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;margin:0;padding:8px 14px;color:var(--muted)}.tabs button.sel{color:var(--accent);border-bottom-color:var(--accent)}
+.person{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}.person:last-child{border-bottom:0}.person>div{flex:1;min-width:0}.person small{display:block;color:var(--muted)}.person button{margin:0}
+.avatar{width:34px;height:34px;flex:none;border-radius:50%;background:var(--sub);display:flex;align-items:center;justify-content:center;font-weight:700;border:2px solid var(--line)}.avatar.on{border-color:#3ddc84}
+.account summary{cursor:pointer;color:var(--muted);margin-bottom:8px}

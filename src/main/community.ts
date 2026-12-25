@@ -5,18 +5,25 @@ import type { Snapshot } from '../core/core';
 
 interface Config { communityHost: string; share: boolean; accounts: Record<string, { id: string; secret: string }> }
 interface Best { track: string; cls: string; ms: number }
+/** Eigene Bestrunde je Strecke und Klasse; `data` packt den Fahrverlauf erst beim Hochladen. */
+export interface ShareLap extends Best { car: string; data: () => string }
+export interface RemoteLap extends Best { id: string; name: string; car: string }
 
 export class Community {
   private data: unknown = null;
   private error = '';
   private last = 0;
   private bests: Record<string, Best> = {};
+  private readonly sent = new Map<string, number>();
+  private dropped = false;
+  private readonly laps: () => ShareLap[];
   private readonly config: () => Config;
   private readonly save: () => void;
   private readonly snapshot: () => Snapshot | null;
   private readonly file: string;
   private readonly log: (e: unknown) => void;
-  constructor(config: () => Config, save: () => void, snapshot: () => Snapshot | null, file: string, log: (e: unknown) => void) {
+  constructor(config: () => Config, save: () => void, snapshot: () => Snapshot | null, file: string, log: (e: unknown) => void, laps: () => ShareLap[]) {
+    this.laps = laps;
     this.config = config; this.save = save; this.snapshot = snapshot; this.file = file; this.log = log;
     try { if (existsSync(file)) this.bests = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { log(e); }
   }
@@ -73,8 +80,37 @@ export class Community {
     try {
       this.data = await this.request(this.config().communityHost, { action: 'sync', status: this.status(), bests: this.config().share ? Object.values(this.bests) : [] }, account);
       this.error = '';
+      await this.shareLap(account);
     } catch (e) { this.error = (e as Error).message; }
     return this.view();
+  }
+
+  /** Höchstens eine Runde je Abgleich hochladen; ohne Zustimmung werden die Runden auf dem Server gelöscht. */
+  private async shareLap(account: { id: string; secret: string }) {
+    const host = this.config().communityHost;
+    try {
+      if (!this.config().share) {
+        if (!this.dropped) { await this.request(host, { action: 'dropLaps' }, account); this.dropped = true; this.sent.clear(); }
+        return;
+      }
+      this.dropped = false;
+      const key = (l: ShareLap) => `${host}|${account.id}|${l.track}|${l.cls}`;
+      const lap = this.laps().find((l) => (this.sent.get(key(l)) ?? Infinity) > l.ms);
+      if (!lap) return;
+      this.sent.set(key(lap), lap.ms);
+      await this.request(host, { action: 'putLap', track: lap.track, cls: lap.cls, ms: lap.ms, car: lap.car, data: lap.data() }, account);
+    } catch (e) { this.log(e); }
+  }
+
+  async remoteLaps(): Promise<RemoteLap[]> {
+    const account = this.account();
+    return account ? (await this.request(this.config().communityHost, { action: 'laps' }, account)).laps : [];
+  }
+
+  async remoteLap(id: string, track: string, cls: string): Promise<{ data: string; name: string }> {
+    const account = this.account();
+    if (!account) throw new Error('auth');
+    return this.request(this.config().communityHost, { action: 'getLap', id, track, cls }, account);
   }
 
   /** `invite` = "CODE@adresse" (Einladung) oder nur die eigene Vermittler-Adresse. */

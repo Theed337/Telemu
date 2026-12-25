@@ -27,6 +27,7 @@ export class Hub extends DurableObject {
       'events(id TEXT PRIMARY KEY, owner TEXT, grp TEXT, title TEXT, track TEXT, type TEXT, start INTEGER, note TEXT)',
       'rsvp(event TEXT, user TEXT, PRIMARY KEY(event, user))',
       'results(grp TEXT, round TEXT, user TEXT, pos INTEGER, PRIMARY KEY(grp, round, user))',
+      'laps(user TEXT, track TEXT, cls TEXT, ms INTEGER, car TEXT, data TEXT, PRIMARY KEY(user, track, cls))',
       'bests(user TEXT, track TEXT, cls TEXT, ms INTEGER, PRIMARY KEY(user, track, cls))',
     ]) this.sql.exec(`CREATE TABLE IF NOT EXISTS ${table}`);
   }
@@ -39,7 +40,7 @@ export class Hub extends DurableObject {
   async fetch(request) {
     try {
       const raw = await request.text();
-      if (raw.length > 100_000) throw new Fail('tooLarge', 413);
+      if (raw.length > 260_000) throw new Fail('tooLarge', 413);
       const body = parse(raw) ?? {};
       if (body.action === 'register') return Response.json(await this.register(body));
       const [, id, secret] = /^Bearer ([0-9a-f]+)\.([0-9a-f]+)$/.exec(request.headers.get('Authorization') ?? '') ?? [];
@@ -207,7 +208,41 @@ export class Hub extends DurableObject {
     this.run('DELETE FROM events WHERE id = ?', text(b.id));
   }
 
+  /** Wessen Runden man sehen darf: man selbst, Freunde und Mitglieder gemeinsamer Teams und Ligen. */
+  circle(me) {
+    return new Set([me,
+      ...this.all("SELECT CASE WHEN a = ? THEN b ELSE a END id FROM friends WHERE (a = ? OR b = ?) AND state = 'yes'", me, me, me).map((r) => r.id),
+      ...this.all('SELECT DISTINCT m.user id FROM members m JOIN members n ON n.grp = m.grp WHERE n.user = ?', me).map((r) => r.id)]);
+  }
+
+  /** Je Strecke und Klasse nur die schnellste eigene Runde (Fahrverlauf, gepackt). */
+  do_putLap(user, b) {
+    const ms = Math.round(Number(b.ms)), data = String(b.data ?? ''), track = text(b.track), cls = text(b.cls, 30);
+    if (!track || !(ms >= 10_000 && ms <= 3_600_000) || !/^[A-Za-z0-9+/]+=*$/.test(data) || data.length > 250_000) throw new Fail('lap');
+    const old = this.one('SELECT ms FROM laps WHERE user = ? AND track = ? AND cls = ?', user.id, track, cls);
+    if (old && old.ms <= ms) return;
+    if (!old && this.count('SELECT COUNT(*) n FROM laps WHERE user = ?', user.id) >= 60) throw new Fail('full');
+    this.run('INSERT OR REPLACE INTO laps VALUES (?, ?, ?, ?, ?, ?)', user.id, track, cls, ms, text(b.car), data);
+  }
+
+  do_laps(user) {
+    const circle = this.circle(user.id);
+    return { laps: this.all('SELECT l.user id, u.name, l.track, l.cls, l.ms, l.car FROM laps l JOIN users u ON u.id = l.user ORDER BY l.track, l.cls, l.ms')
+      .filter((l) => l.id !== user.id && circle.has(l.id)).slice(0, 500) };
+  }
+
+  do_getLap(user, b) {
+    const id = text(b.id);
+    if (!this.circle(user.id).has(id)) throw new Fail('forbidden', 403);
+    const lap = this.one('SELECT l.data, u.name FROM laps l JOIN users u ON u.id = l.user WHERE l.user = ? AND l.track = ? AND l.cls = ?', id, text(b.track), text(b.cls, 30));
+    if (!lap) throw new Fail('lap', 404);
+    return { data: lap.data, name: lap.name };
+  }
+
+  do_dropLaps(user) { this.run('DELETE FROM laps WHERE user = ?', user.id); }
+
   do_deleteAccount(user) {
+    this.run('DELETE FROM laps WHERE user = ?', user.id);
     const me = user.id;
     for (const g of this.all('SELECT id FROM groups_ WHERE owner = ?', me)) this.dropGroup(g.id);
     for (const e of this.all('SELECT id FROM events WHERE owner = ?', me)) this.run('DELETE FROM rsvp WHERE event = ?', e.id);
