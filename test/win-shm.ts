@@ -9,11 +9,16 @@ const write = k.func('void __stdcall RtlMoveMemory(void *dst, const uint8_t *src
 const data = readFileSync(process.argv[2]);
 const name = 'Telemu_Test';
 const missing = new SharedMemorySource(name).read();
+const h0 = create(-1, null, 4, 0, data.length, name + '_leer');
+const empty = new SharedMemorySource(name + '_leer'); empty.read();
+const gone = new SharedMemorySource(name); gone.read();
+if (!h0 || empty.link.state !== 'noSession' || gone.link.state !== 'notFound') { console.log('SHM-TEST FEHLER', empty.link, gone.link); process.exit(1); }
+empty.close();
 const h = create(-1, null, 4, 0, data.length, name);
 write(map(h, 2, 0, 0, data.length), data, data.length);
 const src = new SharedMemorySource(name);
 const f = src.read();
-const ok = missing === null && f?.session?.track === 'Testkurs' && f.player?.fuel === 42.5 && f.player?.gear === 4;
+const ok = missing === null && f?.session?.track === 'Testkurs' && f.player?.fuel === 42.5 && f.player?.gear === 4 && src.link.state === 'ok' && src.link.gameVersion === 1300 && src.link.vehicles === 2;
 console.log(ok ? 'SHM-TEST OK' : 'SHM-TEST FEHLER ' + JSON.stringify({ missing, f, e: src.lastError }));
 src.close();
 process.exit(ok ? 0 : 1);

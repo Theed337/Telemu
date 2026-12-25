@@ -48,6 +48,12 @@ class View {
   }
 }
 
+/** Spielversion und Fahrzeugzahl für die Diagnose. */
+export function gameInfo(buf: Buffer) {
+  const root = new View(buf, 'LMUObjectOut');
+  return { gameVersion: root.sub('generic').num('gameVersion'), vehicles: root.sub('scoring').sub('scoringInfo').num('mNumVehicles') };
+}
+
 const time = (v: number) => (v > 0 ? v : null);
 
 export function parseFrame(buf: Buffer): Frame | null {

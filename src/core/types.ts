@@ -22,7 +22,16 @@ export interface Session {
   ambientC: number; trackC: number; rain: number; wetness: number;
 }
 export interface Frame { source: SourceKind; session: Session | null; player: Player | null; cars: Car[] }
+/** Zustand der Verbindung zum Spiel, damit die Oberfläche den Grund nennen kann. */
+export interface LinkInfo {
+  state: 'ok' | 'noSession' | 'notFound' | 'denied' | 'mapFailed' | 'loadError' | 'windowsOnly';
+  /** Windows-Fehlercode bzw. Werte aus dem Spiel, für Fehlerberichte */
+  code?: number; gameVersion?: number; vehicles?: number; error?: string;
+}
+
 export interface TelemetrySource {
+  /** nur die Live-Quelle */
+  readonly link?: LinkInfo;
   readonly kind: SourceKind;
   /** null = keine Daten (Spiel läuft nicht) */
   read(): Frame | null;

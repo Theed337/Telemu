@@ -1,5 +1,5 @@
 /** Zentrale Datenpipeline: Quelle -> Rundenerkennung -> Speicher -> Strategie/Ingenieur -> Anzeigen. */
-import type { Frame, LapRecord, TelemetrySource } from './types';
+import type { Frame, LapRecord, TelemetrySource, LinkInfo } from './types';
 import { LapRecorder } from './engine/laps';
 import { fuelPlan, type FuelPlan } from './engine/strategy';
 import { advise, type Advice } from './engine/engineer';
@@ -16,7 +16,7 @@ export interface Snapshot {
   delta: number | null; personalBest: number | null; stint: number;
   spotter: SpotterState;
   saving: Saving[]; trend: TrendPoint[];
-  tyres: TyreReport; box: BoxCall | null; lmu?: LmuData | null;
+  tyres: TyreReport; box: BoxCall | null; link?: LinkInfo | null; lmu?: LmuData | null;
 }
 
 export class Core {
@@ -65,6 +65,7 @@ export class Core {
     const advice = plan ? advise(frame, plan, this.laps) : [];
     if (box?.reason === 'tyres' && box.lapsLeft <= 2) advice.unshift({ id: 'boxTyres', level: box.lapsLeft ? 'warn' : 'alert', values: [box.lap] });
     return {
+      link: source?.link ?? null,
       frame, plan, advice, box, spotter: this.spotter.update(frame), trend: this.trend, saving: plan ? saving(frame, plan, this.reserveLaps) : [], tyres: this.tyres.report(this.tyreTargets),
       laps: this.laps.slice(-30).map(({ samples, ...l }) => l), delta, personalBest: this.pb, stint: this.recorder.stint,
     };

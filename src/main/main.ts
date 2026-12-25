@@ -56,6 +56,7 @@ async function pollLmu() {
 function setSource() {
   source?.close();
   source = settings.demo ? new DemoSource() : new SharedMemorySource();
+  if (source.link?.state === 'loadError') log(new Error('Shared Memory: ' + source.link.error));
   core.reset();
 }
 function backup() {
