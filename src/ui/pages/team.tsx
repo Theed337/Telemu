@@ -22,12 +22,24 @@ function load(lang: PageProps['lang']): TeamInput {
 export function Team({ lang }: PageProps) {
   const [input, setInput] = useState<TeamInput>(() => load(lang));
   const [plan, setPlan] = useState<TeamPlan | null | undefined>(undefined);
-  const change = (next: TeamInput) => { setInput(next); setPlan(undefined); try { localStorage.setItem('team', JSON.stringify(next)); } catch { /* nicht gespeichert */ } };
+  const [start, setStart] = useState(() => localStorage.getItem('teamStart') ?? '19:00');
+  const [copied, setCopied] = useState(false);
+  /** Uhrzeit zu einer Zeit ab Rennstart */
+  const clock = (sec: number) => {
+    const [h, m] = start.split(':').map(Number), total = Math.round((h * 3600 + m * 60 + sec) / 60);
+    return `${String(Math.floor(total / 60) % 24).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+  };
+  const copy = (p: TeamPlan) => {
+    const lines = p.stints.map((s) => `${String(s.n).padStart(2)}  ${clock(s.startAt)}–${clock(s.startAt + s.duration)}  ${p.totals[s.driver].name}  (${s.laps} ${t(lang, 'laps')})`);
+    void navigator.clipboard.writeText('```\n' + lines.join('\n') + '\n```').then(() => setCopied(true));
+  };
+  const change = (next: TeamInput) => { setInput(next); setPlan(undefined); setCopied(false); try { localStorage.setItem('team', JSON.stringify(next)); } catch { /* nicht gespeichert */ } };
   const driver = (i: number, patch: object) => change({ ...input, drivers: input.drivers.map((d, k) => (k === i ? { ...d, ...patch } : d)) });
   return (
     <div className="cards">
       <Card title={t(lang, 'team')} tag={t(lang, 'estimated')} wide>
         <div className="form">
+          <label>{t(lang, 'raceStart')}<input type="time" value={start} onChange={(e) => { setStart(e.target.value || '00:00'); setCopied(false); try { localStorage.setItem('teamStart', e.target.value); } catch { /* nicht gespeichert */ } }} /></label>
           {fields.map(([k, label]) => <label key={k}>{t(lang, label)}<input type="number" min="0" step="any" value={input[k]} onChange={(e) => change({ ...input, [k]: Number(e.target.value) })} /></label>)}
         </div>
         <Table head={[t(lang, 'driver'), t(lang, 'offset'), '']} rows={input.drivers.map((d, i) => [
@@ -42,7 +54,8 @@ export function Team({ lang }: PageProps) {
       {plan && <Card title={t(lang, 'plan')} wide>
         {plan.warnings.map((w, i) => <div key={i} className="msg warn">{w.driver}: {t(lang, w.id)}</div>)}
         <Table head={[t(lang, 'driver'), t(lang, 'driveTime'), t(lang, 'laps'), t(lang, 'stintsN')]} rows={plan.totals.map((d) => [d.name, fmtClock(d.driveSec), d.laps, d.stints])} />
-        <Table head={[t(lang, 'stint'), t(lang, 'start'), t(lang, 'driver'), t(lang, 'laps'), t(lang, 'driveTime')]} rows={plan.stints.map((s) => [s.n, fmtClock(s.startAt), plan.totals[s.driver].name, s.laps, fmtClock(s.duration)])} />
+        <Table head={[t(lang, 'stint'), t(lang, 'start'), t(lang, 'driver'), t(lang, 'laps'), t(lang, 'driveTime')]} rows={plan.stints.map((s) => [s.n, `${clock(s.startAt)} (+${fmtClock(s.startAt)})`, plan.totals[s.driver].name, s.laps, fmtClock(s.duration)])} />
+        <button onClick={() => copy(plan)}>{t(lang, copied ? 'copied' : 'copyDiscord')}</button>
       </Card>}
     </div>
   );

@@ -55,3 +55,5 @@ body.w-pip,body.w-pip #root{margin:0;padding:0;background:none}
   body.w-wheel{background:#000}
   body.w-wheel #root{position:fixed;top:0;left:100vw;width:100dvh;height:100vw;transform:rotate(90deg);transform-origin:top left;box-sizing:border-box;padding:0 env(safe-area-inset-bottom) 0 env(safe-area-inset-top)}
 }
+
+.coach-next b{display:block;font-size:22px;line-height:1.25}.coach-next{margin-bottom:6px}

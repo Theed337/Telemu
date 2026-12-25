@@ -1,3 +1,4 @@
+import type { CoachInfo } from './engine/coach';
 /** Zentrale Datenpipeline: Quelle -> Rundenerkennung -> Speicher -> Strategie/Ingenieur -> Anzeigen. */
 import type { Frame, LapRecord, TelemetrySource, LinkInfo } from './types';
 import { LapRecorder } from './engine/laps';
@@ -14,6 +15,8 @@ import type { LmuData, TrackLine } from './sources/lmuRest';
 import type { Storage } from './storage';
 
 export interface Snapshot {
+  /** Hinweise des Runden-Coachs, vom Hauptprozess ergänzt */
+  coach?: CoachInfo | null;
   frame: Frame; plan: FuelPlan | null; advice: Advice[]; laps: Omit<LapRecord, 'samples'>[];
   delta: number | null; personalBest: number | null; stint: number;
   spotter: SpotterState;

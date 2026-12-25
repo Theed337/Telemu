@@ -5,9 +5,12 @@ import { t, fmt, fmtTime, fmtClock, type Lang } from './i18n';
 import { boxText, changeText } from './tyreText';
 import { lineChart, WHEEL_COLORS } from './chart';
 import { DASH_PRESETS, fitDesign, type DashDesign } from '../core/dash';
+import { nextTip, type Tip } from '../core/engine/coach';
 import { gapSeconds } from '../core/engine/insights';
 import { MIN_SECONDS } from '../core/engine/tyres';
 
+/** Ein Hinweis des Coachs als Satz. */
+export const tipText = (l: Lang, x: Tip) => t(l, 'tip_' + x.code, [x.value]);
 const esc = (s: unknown) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const row = (cells: unknown[], cls = '') => `<tr class="${cls}">${cells.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`;
 const stat = (k: string, v: string, cls = '') => `<div class="stat ${cls}"><small>${esc(k)}</small><b>${esc(v)}</b></div>`;
@@ -106,6 +109,16 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     }).join('');
     return `<svg viewBox="-20 -27 40 54"><rect x="-1" y="-2.4" width="2" height="4.8" class="self"/>${dots}</svg>`;
   },
+  coach: (s, l) => {
+    const c = s.coach;
+    if (!c) return `<div class="msg">${esc(t(l, 'coachWait'))}</div>`;
+    if (!c.tips.length) return `<div class="msg">${esc(t(l, 'coachBest'))}</div>`;
+    const length = s.frame.session?.trackLength || Math.max(...c.tips.map((x) => x.d)) + 500;
+    const next = s.frame.player ? nextTip(c.tips, s.frame.player.lapDist, length) : null;
+    const head = next ? `<div class="coach-next"><small>${esc(t(l, 'coachIn', [next.tip.n, Math.round(next.metres / 10) * 10]))}</small><b>${esc(tipText(l, next.tip))}</b></div>` : '';
+    return head + `<table><tbody>${c.tips.slice(0, 3).map((x) => row([t(l, 'corner') + ' ' + x.n, tipText(l, x), '+' + x.loss.toFixed(2)])).join('')}</tbody></table>`
+      + `<small>${esc(t(l, 'coachVs', [fmtTime(c.lapTime), fmtTime(c.refTime)]))}</small>`;
+  },
   engineer: (s, l) => s.advice.map((a) => `<div class="msg ${a.level}">${esc(t(l, 'a_' + a.id, a.values))}</div>`).join(''),
   spotter: (s, l) => {
     const sp = s.spotter;
@@ -169,7 +182,11 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     : `<div class="msg">${esc(t(l, 'afterFirstLap'))}</div>`),
   status: (s, l) => {
     const x = s.frame.session!, p = s.frame.player!;
-    return `<div class="statusbar">${stat(t(l, 'remaining'), fmtClock(x.remaining))}${stat(t(l, 'lap'), x.maxLaps ? `${p.lap} / ${x.maxLaps}` : String(p.lap))}${stat(t(l, 'position'), `P${p.place} · P${p.classPlace} ${p.className}`)}${stat(t(l, 'airTrack'), `${fmt(x.ambientC, 0)} °C · ${fmt(x.trackC, 0)} °C`)}${stat(t(l, 'rainWet'), `${fmt(x.rain * 100, 0)} % · ${fmt(x.wetness * 100, 0)} %`)}${stat(t(l, 'track'), x.track)}</div>`;
+    // Gesamtrunden schätzen, wenn das Rennen auf Zeit geht
+    const lapTime = s.frame.cars.find((c) => c.isPlayer)?.estLap || p.bestLap || 0;
+    const total = x.maxLaps ? String(x.maxLaps) : x.remaining && lapTime > 0 ? `~${p.lap + Math.ceil(x.remaining / lapTime)}` : '';
+    const grip = t(l, x.wetness < 0.05 ? 'gripDry' : x.wetness < 0.3 ? 'gripDamp' : 'gripWet');
+    return `<div class="statusbar">${stat(t(l, 'remaining'), fmtClock(x.remaining))}${stat(t(l, 'lap'), total ? `${p.lap} / ${total}` : String(p.lap))}${stat(t(l, 'grip'), grip)}${stat(t(l, 'position'), `P${p.place} · P${p.classPlace} ${p.className}`)}${stat(t(l, 'airTrack'), `${fmt(x.ambientC, 0)} °C · ${fmt(x.trackC, 0)} °C`)}${stat(t(l, 'rainWet'), `${fmt(x.rain * 100, 0)} % · ${fmt(x.wetness * 100, 0)} %`)}${stat(t(l, 'track'), x.track)}</div>`;
   },
   timing: (s, l) => {
     const p = s.frame.player!;

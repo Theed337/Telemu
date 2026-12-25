@@ -24,6 +24,7 @@
 | Broadcast-Overlays für OBS | im Spiel zu testen | Ohne Kamerasteuerung |
 | Setups vergleichen und sichern | im Spiel zu testen | Nur lesend |
 | Strecken & Training | im Spiel zu testen | Mit Testdaten geprüft |
+| Runden-Coach (regelbasiert) und Referenzrunden-Datei | im Spiel zu testen | Mit einer echten Spa-Runde und einer künstlichen Vergleichsrunde geprüft; Overlay im Spiel noch nicht |
 | Lackierungs-Editor (2D, neuer Aufbau seit 0.19) | im Spiel zu testen | Mit echten Vorlagen geprüft (BMW M4 LMGT3, Oreca); Ergebnis im Spiel noch prüfen |
 | Verlaufsdiagramme | im Spiel zu testen | Mit Testdaten geprüft |
 | Kacheln frei verschieben | fertig |  |

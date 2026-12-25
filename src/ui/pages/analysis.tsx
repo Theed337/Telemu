@@ -8,9 +8,12 @@ import type { Corner } from '../../core/engine/analysis';
 import type { Sample } from '../../core/types';
 import { Card, Table } from './common';
 import { Chart } from './chart';
+import { tipText } from '../widgets';
+import type { Tip } from '../../core/engine/coach';
 
 interface Compare { ref: Sample[]; cmp: Sample[]; delta: { d: number; dt: number }[]; corners: Corner[] }
 type Opt = { id: number; label: string };
+interface Help { refId: number; lapId: number; lapSession: number; refTime: number; lapTime: number; refName: string; tips: Tip[] }
 const REF = '#35e0c2', CMP = '#ffb020';
 
 export function Analysis({ lang }: PageProps) {
@@ -20,11 +23,30 @@ export function Analysis({ lang }: PageProps) {
   const [data, setData] = useState<Compare | null>(null);
   const [cursor, setCursor] = useState<number | null>(null);
   const [picked, setPicked] = useState<number[]>([]);
-  useEffect(() => { void call<SessionRow[]>('sessions').then((s) => { setSessions(s); if (s[0]) setPicked([s[0].id]); }); }, []);
+  const [help, setHelp] = useState<Help | null>(null);
+  const [sessionId, setSessionId] = useState(0);
+  const [msg, setMsg] = useState('');
+  const load = () => call<SessionRow[]>('sessions').then((s) => {
+    setSessions(s);
+    const own = s.find((x) => x.best && x.source !== 'reference') ?? s.find((x) => x.laps && x.source !== 'reference');
+    if (own) { setSessionId(own.id); setPicked([own.id]); }
+  });
+  useEffect(() => { void load(); }, []);
+  // Coach: beste und letzte Runde gleich vergleichen, ohne dass man etwas wählen muss
+  useEffect(() => {
+    if (!sessionId) return;
+    void call<Help | null>('coachFor', sessionId).then((h) => { setHelp(h); if (h && h.refId !== h.lapId) { setPicked((now) => (now.includes(h.lapSession) ? now : [...now, h.lapSession])); setRef(h.refId); setCmp(h.lapId); } });
+  }, [sessionId, sessions]);
+  const importLap = () => call<string | null>('lapImport').then((track) => { if (track) { setMsg(t(lang, 'lapLoaded', [track])); void load(); } })
+    .catch((e) => setMsg(t(lang, /err_\w+/.exec(String(e?.message ?? e))?.[0] ?? 'err_lapfile')));
   useEffect(() => {
     void Promise.all(picked.map((id) => call<LapRow[]>('laps', id).then((l) => l.filter((x) => x.time).map((x) => ({ id: x.id, label: `#${id} · ${t(lang, 'lap')} ${x.lap} · ${fmtTime(x.time)}` })))))
-      .then((r) => setOptions(r.flat()));
-  }, [picked, lang]);
+      .then(async (r) => {
+        // Referenzrunden anderer stehen immer mit zur Wahl
+        const extra = await Promise.all(sessions.filter((s) => s.source === 'reference' && !picked.includes(s.id)).map((s) => call<LapRow[]>('laps', s.id).then((l) => l.map((x) => ({ id: x.id, label: `${s.vehicle} · ${fmtTime(x.time)}` })))));
+        setOptions([...r.flat(), ...extra.flat()]);
+      });
+  }, [picked, lang, sessions]);
   useEffect(() => { setData(null); if (ref && cmp) void call<Compare>('compare', ref, cmp).then(setData); }, [ref, cmp]);
 
   const maxD = data ? Math.max(data.ref.at(-1)?.d ?? 1, data.cmp.at(-1)?.d ?? 1) : 1;
@@ -38,6 +60,25 @@ export function Analysis({ lang }: PageProps) {
   const x0 = Math.min(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), w = Math.max(...xs) - x0, h = z1 - z0, r = Math.max(w, h) / 80;
   return (
     <div className="cards">
+      <Card title={t(lang, 'coach')} tag={t(lang, 'calculated')} wide>
+        {!help && <p>{t(lang, 'coachWait')}</p>}
+        {help && <>
+          <p>{t(lang, 'coachVs', [fmtTime(help.lapTime), fmtTime(help.refTime)])}{help.refName && ` · ${help.refName}`}</p>
+          {!help.tips.length && <p>{t(lang, 'coachBest')}</p>}
+          <div className="coach-tips">{help.tips.slice(0, 5).map((x) => (
+            <div key={x.n} className={cursor === x.d ? 'sel' : ''} onClick={() => setCursor(x.d)}>
+              <i>{x.n}</i><span>{tipText(lang, x)}</span><b>+{x.loss.toFixed(2)} s</b>
+            </div>
+          ))}</div>
+        </>}
+        <p>
+          <button className="primary" onClick={() => call('popout', 'coach')}>{t(lang, 'coachOverlay')}</button>{' '}
+          <button onClick={importLap}>{t(lang, 'lapImport')}</button>{' '}
+          <button disabled={!cmp} onClick={() => { const s = sessions.find((x) => picked.includes(x.id)); if (s) void call('lapExport', cmp, s.id); }}>{t(lang, 'lapExport')}</button>
+        </p>
+        {msg && <p>{msg}</p>}
+        <p><small>{t(lang, 'coachNote')}</small></p>
+      </Card>
       <Card title={t(lang, 'analysis')} tag={t(lang, 'calculated')} wide>
         {!sessions.length && <p>{t(lang, 'empty')}</p>}
         <div className="form">
@@ -54,6 +95,12 @@ export function Analysis({ lang }: PageProps) {
               const change = (lost?.dt ?? 0) - (prev?.dt ?? 0);
               return <line key={i} x1={a.x} y1={-a.z} x2={s.x} y2={-s.z} strokeWidth={r} strokeLinecap="round" stroke={change > 0.03 ? '#ff5a5f' : change < -0.03 ? '#3ddc84' : '#6b7480'} />;
             })}
+            {help?.tips.slice(0, 5).map((x) => (
+              <g key={x.n} onClick={() => setCursor(x.d)}>
+                <circle cx={x.x} cy={-x.z} r={r * 2.6} fill="#ff5a5f" />
+                <text x={x.x} y={-x.z} fontSize={r * 3} fill="#fff" textAnchor="middle" dominantBaseline="central">{x.n}</text>
+              </g>
+            ))}
             {cursor !== null && <circle cx={near(data.ref).x} cy={-near(data.ref).z} r={r * 2} fill="#fff" />}
           </svg>
         </Card>

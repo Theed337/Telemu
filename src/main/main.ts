@@ -1,3 +1,4 @@
+import { coach, parseReference, type CoachInfo, type ReferenceLap } from '../core/engine/coach';
 import { app, BrowserWindow, ipcMain, dialog, globalShortcut, screen, shell, desktopCapturer } from 'electron';
 import { Community } from './community';
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
@@ -32,7 +33,7 @@ function intro(): Promise<void> {
   });
 }
 let community: Community;
-const WIDGETS = ['dash', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'map', 'spotter', 'tower', 'battle', 'ticker', 'custom', 'session', 'lap', 'pressure', 'weather', 'saving', 'trend', 'duel', 'status', 'timing', 'laps', 'controls', 'chart_tyres', 'chart_pressure', 'chart_brakes', 'chart_env', 'chart_fuel', 'wheel', 'pip'] as const;
+const WIDGETS = ['dash', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'map', 'spotter', 'tower', 'battle', 'ticker', 'custom', 'session', 'lap', 'pressure', 'weather', 'saving', 'trend', 'duel', 'status', 'timing', 'laps', 'controls', 'chart_tyres', 'chart_pressure', 'chart_brakes', 'chart_env', 'chart_fuel', 'wheel', 'pip', 'coach'] as const;
 interface Settings {
   lang: 'de' | 'en'; demo: boolean; port: number; lan: boolean; reserveLaps: number; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; wheelDash: DashDesign; lanToken: string; relay: string; communityHost: string; accounts: Record<string, { id: string; secret: string }>; share: boolean; pip: { on: boolean; car: number; code?: string; source: 'none' | 'obs' | 'twitch' | 'cam'; channels: Record<string, string> };
   overlays: Record<string, { on: boolean; bounds?: Electron.Rectangle; scale?: number; opacity?: number; bg?: number; locked?: boolean }>;
@@ -127,7 +128,7 @@ function findTelemetryDir(): string {
 
 // Der Twitch-Player erlaubt als Einbettungsziel nur "localhost", nicht die IP-Adresse
 function overlayUrl(w: string) { return `http://${w === 'pip' ? 'localhost' : '127.0.0.1'}:${settings.port}/overlay?w=${w}&lang=${settings.lang}`; }
-const BASE: Record<string, [number, number]> = { standings: [480, 320], tower: [380, 520], relative: [380, 260], duel: [520, 150], ticker: [640, 80], battle: [520, 130], spotter: [420, 110], map: [390, 360], status: [900, 110], timing: [360, 330], laps: [520, 340], chart_tyres: [440, 240], chart_pressure: [440, 240], chart_brakes: [440, 240], chart_env: [440, 240], chart_fuel: [400, 260], wheel: [800, 480], pip: [440, 330], tyres: [360, 320] };
+const BASE: Record<string, [number, number]> = { standings: [480, 320], tower: [380, 520], relative: [380, 260], duel: [520, 150], ticker: [640, 80], battle: [520, 130], spotter: [420, 110], map: [390, 360], status: [900, 110], timing: [360, 330], laps: [520, 340], chart_tyres: [440, 240], chart_pressure: [440, 240], chart_brakes: [440, 240], chart_env: [440, 240], chart_fuel: [400, 260], wheel: [800, 480], coach: [420, 250], pip: [440, 330], tyres: [360, 320] };
 const clamp = (v: number | undefined, min: number, max: number, fallback: number) => Math.min(max, Math.max(min, v ?? fallback));
 function syncOverlays() {
   for (const id of WIDGETS) {
@@ -235,6 +236,23 @@ const setupDir = () => (gameDir() ? join(gameDir(), 'UserData', 'player', 'Setti
 function setupPath(name: string) {
   if (!setupFiles.includes(name)) throw new Error('forbidden');
   return join(setupDir(), name);
+}
+
+let coachCache: { key: string; info: CoachInfo | null } = { key: '', info: null };
+let coachChecked = 0;
+/** Runden-Coach: höchstens alle 2 s nachsehen, neu rechnen nur bei neuer Runde oder Referenz. */
+function coachFor(s: Snapshot): CoachInfo | null {
+  const session = s.frame.session, player = s.frame.player;
+  if (!session || !player) return null;
+  const demo = s.frame.source === 'demo', scope = `${session.track}|${player.className}|${demo}`;
+  if (Date.now() - coachChecked < 2000 && coachCache.key.startsWith(scope)) return coachCache.info;
+  coachChecked = Date.now();
+  const laps = storage.coachLaps(session.track, player.className, demo);
+  const key = `${scope}|${laps?.ref.id ?? 0}|${laps?.last.id ?? 0}`;
+  if (key !== coachCache.key) {
+    coachCache = { key, info: laps && { tips: coach(storage.trace(laps.ref.id), storage.trace(laps.last.id)), refTime: laps.ref.time, lapTime: laps.last.time, refName: laps.ref.source === 'reference' ? laps.ref.vehicle : '' } };
+  }
+  return coachCache.info;
 }
 
 const api: Record<string, (...a: any[]) => unknown> = {
@@ -365,6 +383,33 @@ const api: Record<string, (...a: any[]) => unknown> = {
     const ref = storage.trace(refId), cmp = storage.trace(cmpId);
     return { ref, cmp, delta: deltaTrace(ref, cmp), corners: corners(ref, cmp) };
   },
+  /** Bestes und letztes Rundenpaar einer Sitzung samt Hinweisen für die Analyse-Seite. */
+  coachFor(sessionId: number) {
+    const session = storage.sessions().find((x) => x.id === sessionId);
+    if (!session) return null;
+    const laps = storage.coachLaps(session.track, session.className, session.source === 'demo');
+    return laps && { refId: laps.ref.id, lapId: laps.last.id, lapSession: laps.last.sessionId, refTime: laps.ref.time, lapTime: laps.last.time, refName: laps.ref.source === 'reference' ? laps.ref.vehicle : '', tips: coach(storage.trace(laps.ref.id), storage.trace(laps.last.id)) };
+  },
+  /** Eigene Runde als Datei weitergeben (Strecke, Klasse, Fahrverlauf; keine Kontodaten). */
+  async lapExport(lapId: number, sessionId: number) {
+    const session = storage.sessions().find((x) => x.id === sessionId), lap = storage.laps(sessionId).find((l) => l.id === lapId);
+    if (!session || !lap?.time) return false;
+    const r = await dialog.showSaveDialog(win!, { defaultPath: `${session.track} ${session.className} ${lap.time.toFixed(3)}.telemu-lap.json`.replace(/[\\/:*?"<>|]/g, '') });
+    if (r.canceled || !r.filePath) return false;
+    const file: ReferenceLap = { telemu: 'lap', version: 1, track: session.track, className: session.className, vehicle: session.vehicle, driver: '', time: lap.time, trackLength: 0, samples: storage.trace(lapId) };
+    writeFileSync(r.filePath, JSON.stringify(file));
+    return true;
+  },
+  /** Schnelle Runde eines anderen als Vergleich laden. Sie zählt nie zu deinen Bestzeiten. */
+  async lapImport() {
+    const r = await dialog.showOpenDialog(win!, { properties: ['openFile'], filters: [{ name: 'Telemu', extensions: ['json'] }] });
+    if (r.canceled) return null;
+    const lap = parseReference(readLimited(r.filePaths[0]).bytes.toString('utf8'));
+    const id = storage.createSession({ track: lap.track, type: 'reference', vehicle: basename(r.filePaths[0]).replace(/\.telemu-lap\.json$|\.json$/i, '').slice(0, 60), className: lap.className, source: 'reference', trackLength: lap.trackLength || undefined });
+    storage.addLap(id, { lap: 1, time: lap.time, s1: null, s2: null, s3: null, valid: true, pit: false, stint: 1, fuelUsed: null, veUsed: null, treadLeft: null, samples: lap.samples });
+    coachChecked = 0;
+    return lap.track;
+  },
   simulate: (i: any) => simulate(i),
   planTeam: (i: any) => planTeam(i),
   profile: () => buildProfile(storage.profileLaps()),
@@ -474,6 +519,7 @@ async function start() {
   setInterval(() => {
     try {
       snapshot = core.tick(source);
+      snapshot.coach = coachFor(snapshot);
       snapshot.lmu = lmu;
       snapshot.gameRunning = gameRunning;
       const track = snapshot.frame.source === 'live' ? snapshot.frame.session?.track : undefined;

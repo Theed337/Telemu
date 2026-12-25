@@ -4,6 +4,7 @@ import type { LapRecord, Sample } from './types';
 import type { ProfileLap } from './engine/profile';
 
 export interface SessionRow { id: number; started: string; track: string; type: string; vehicle: string; className: string; source: string; laps: number; best: number | null; place: number; classPlace: number }
+export interface CoachLap { id: number; sessionId: number; time: number; source: string; vehicle: string }
 export type LapRow = Omit<LapRecord, 'samples'> & { id: number };
 
 export class Storage {
@@ -43,21 +44,29 @@ export class Storage {
   /** Persönliche Bestzeit; Demo-Daten zählen nie. */
   personalBest(track: string, className: string): number | null {
     const r = this.db.prepare(`SELECT MIN(l.time) AS t FROM laps l JOIN sessions s ON s.id=l.sessionId
-      WHERE s.track=? AND s.className=? AND s.source!='demo' AND l.valid=1 AND l.pit=0`).get(track, className) as { t: number | null };
+      WHERE s.track=? AND s.className=? AND s.source NOT IN ('demo','reference') AND l.valid=1 AND l.pit=0`).get(track, className) as { t: number | null };
     return r.t;
   }
   profileLaps(): ProfileLap[] {
     return (this.db.prepare(`SELECT s.id AS sessionId, s.started, s.track, s.className, s.vehicle, s.trackLength, l.time, l.valid, l.pit
-      FROM laps l JOIN sessions s ON s.id=l.sessionId WHERE s.source!='demo' ORDER BY l.id`).all() as any[]).map((r) => ({ ...r, valid: !!r.valid, pit: !!r.pit }));
+      FROM laps l JOIN sessions s ON s.id=l.sessionId WHERE s.source NOT IN ('demo','reference') ORDER BY l.id`).all() as any[]).map((r) => ({ ...r, valid: !!r.valid, pit: !!r.pit }));
   }
   /** Die letzten gültigen Runden je Strecke und Klasse (ohne Demo) für das Training. */
   recentLaps(track: string, className: string, limit = 15): number[] {
     return (this.db.prepare(`SELECT l.id FROM laps l JOIN sessions s ON s.id=l.sessionId
-      WHERE s.track=? AND s.className=? AND s.source!='demo' AND l.valid=1 AND l.pit=0 AND l.time IS NOT NULL ORDER BY l.id DESC LIMIT ?`).all(track, className, limit) as { id: number }[]).map((r) => r.id);
+      WHERE s.track=? AND s.className=? AND s.source NOT IN ('demo','reference') AND l.valid=1 AND l.pit=0 AND l.time IS NOT NULL ORDER BY l.id DESC LIMIT ?`).all(track, className, limit) as { id: number }[]).map((r) => r.id);
   }
   tracks(): { track: string; className: string; laps: number; best: number | null }[] {
     return this.db.prepare(`SELECT s.track, s.className, COUNT(l.id) AS laps, MIN(CASE WHEN l.valid=1 AND l.pit=0 THEN l.time END) AS best
-      FROM laps l JOIN sessions s ON s.id=l.sessionId WHERE s.source!='demo' GROUP BY s.track, s.className ORDER BY s.track, s.className`).all() as unknown as { track: string; className: string; laps: number; best: number | null }[];
+      FROM laps l JOIN sessions s ON s.id=l.sessionId WHERE s.source NOT IN ('demo','reference') GROUP BY s.track, s.className ORDER BY s.track, s.className`).all() as unknown as { track: string; className: string; laps: number; best: number | null }[];
+  }
+  /** Vergleichsrunden für den Coach: die schnellste (auch fremde Referenz) und die letzte eigene. Demo bleibt unter sich. */
+  coachLaps(track: string, className: string, demo: boolean): { ref: CoachLap; last: CoachLap } | null {
+    const pick = (sources: string, order: string) => this.db.prepare(`SELECT l.id, l.sessionId, l.time, s.source, s.vehicle FROM laps l JOIN sessions s ON s.id=l.sessionId
+      WHERE s.track=? AND s.className=? AND ${sources} AND l.valid=1 AND l.pit=0 AND l.time IS NOT NULL ORDER BY ${order} LIMIT 1`).get(track, className) as CoachLap | undefined;
+    const last = pick(demo ? "s.source='demo'" : "s.source NOT IN ('demo','reference','imported')", 'l.id DESC');
+    const ref = pick(demo ? "s.source='demo'" : "s.source!='demo'", 'l.time ASC');
+    return ref && last ? { ref, last } : null;
   }
   deleteSession(id: number) { this.db.prepare('DELETE FROM sessions WHERE id=?').run(id); }
   backup(target: string) { this.db.exec(`VACUUM INTO '${target.replace(/'/g, "''")}'`); }

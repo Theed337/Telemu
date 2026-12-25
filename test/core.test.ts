@@ -1,3 +1,4 @@
+import { coach, nextTip, parseReference } from '../src/core/engine/coach.ts';
 import { hexToHsv, hsvToHex } from '../src/core/livery/color';
 import { FrameHold } from '../src/core/sources/hold';
 import { DASH_PRESETS, fitDesign } from '../src/core/dash.ts';
@@ -371,4 +372,25 @@ test('Gegenstücke: gespiegelte Teile werden gefunden, Einzelteile nicht', () =>
 test('Farbrad: Hex und HSV passen zueinander', () => {
   for (const hex of ['#ff0000', '#00ff00', '#0057b8', '#ffffff', '#000000', '#d4af37']) assert.equal(hsvToHex(hexToHsv(hex)), hex);
   assert.deepEqual(hexToHsv('#ff0000'), [0, 1, 1]);
+});
+
+test('Coach: zu frühes Bremsen und langsame Kurve werden benannt, nächster Hinweis stimmt', () => {
+  const lap = (brakeAt: number, apex: number) => Array.from({ length: 201 }, (_, i) => {
+    const d = i * 10, braking = d >= brakeAt && d < 1000;
+    const v = braking ? apex : 200;
+    return { d, t: 0, v, th: braking ? 0 : 1, br: braking ? 1 : 0, st: 0, g: 4, rpm: 7000, x: d, z: 0 };
+  }).map((s, i, all) => ({ ...s, t: all.slice(1, i + 1).reduce((sum, x) => sum + 10 / (x.v / 3.6), 0) }));
+  const tips = coach(lap(900, 100), lap(850, 90));
+  assert.equal(tips[0].code, 'brakeEarly');
+  assert.equal(tips[0].value, 50);
+  assert.equal(nextTip(tips, 100, 2000)!.metres, 800);
+  assert.equal(nextTip(tips, 1500, 2000)!.metres, 1400);
+  assert.deepEqual(coach(lap(900, 100), lap(900, 100)), []);
+});
+
+test('Referenzrunde: nur saubere Dateien werden angenommen', () => {
+  const samples = Array.from({ length: 60 }, (_, i) => ({ d: i, t: i, v: 1, th: 0, br: 0, st: 0, g: 1, rpm: 1, x: 0, z: 0 }));
+  const good = { telemu: 'lap', version: 1, track: 'Spa', className: 'GT3', time: 130, samples };
+  assert.equal(parseReference(JSON.stringify(good)).samples.length, 60);
+  for (const bad of ['x', '{}', JSON.stringify({ ...good, time: -1 }), JSON.stringify({ ...good, samples: [{ d: 'a' }] })]) assert.throws(() => parseReference(bad), /err_lapfile/);
 });

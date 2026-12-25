@@ -73,6 +73,11 @@ export function Wheel({ state, snap, lang, refresh }: PageProps) {
         {item.field !== 'leds' && <label>{t(lang, 'color')}<input type="color" value={item.color} onChange={(e) => store(patch(item.id, { color: e.target.value }))} /></label>}
         <button className="danger" onClick={() => { setSelected(0); store({ ...design, items: design.items.filter((i) => i.id !== item.id) }); }}>{t(lang, 'delete')}</button>
       </Card>}
+      <Card title={t(lang, 'phoneApp')}>
+        <p>{t(lang, 'phoneWhy')}</p>
+        <ol><li>{t(lang, 'app1')}</li><li>{t(lang, 'app2')}</li><li>{t(lang, 'app3')}</li></ol>
+        <p><small>{t(lang, 'appAlt')}</small></p>
+      </Card>
       <Card title={t(lang, 'phoneTitle')}>
         <label className="row"><input type="checkbox" checked={state.settings.lan} onChange={(e) => void call('setSettings', { lan: e.target.checked }).then(refresh)} />{t(lang, 'lan')}</label>
         {lan && qr ? <div className="qr">
