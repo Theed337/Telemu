@@ -1,14 +1,13 @@
-/** Lackierungs-Editor (2D und 3D) auf den Vorlagen deiner LMU-Installation. */
+/** Lackierungs-Editor (2D) auf den Vorlagen deiner LMU-Installation. */
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { t } from '../i18n';
 import { call, type PageProps } from '../bridge';
 import { encodeTga } from '../../core/livery/tga';
-import { View3D, type ModelFile } from '../livery/view3d';
 import { angleTo, handleAt, inside, local } from '../../core/livery/hit';
 import { SHAPES, FONTS, PATTERNS, REGION_COLORS, canvasOf, loadImage, loadTemplate, partAt, render, tgaCanvas, type Design, type Element, type Pattern, type Target, type Template } from '../livery/design';
 import { Card } from './common';
 
-type Tool = 'part' | 'move' | 'brush' | 'pick' | 'orbit';
+type Tool = 'part' | 'move' | 'brush' | 'pick';
 type Sym = 'off' | 'h' | 'v';
 interface Drag { mode: 'move' | 'brush' | 'rotate' | 'scale'; ids: number[]; dx: number; dy: number; last: [number, number] }
 /** Selbst erfundene Beispiel-Sponsoren (keine echten Marken). */
@@ -45,30 +44,18 @@ export function Livery({ lang }: PageProps) {
   const view = useRef<HTMLCanvasElement>(null);
   const drag = useRef<Drag | null>(null);
   const [future, setFuture] = useState<Design[]>([]);
-  const [mode, setMode] = useState<'2d' | '3d'>('2d');
   const [zoom, setZoom] = useState(1);
   const [sym, setSym] = useState<Sym>('off');
-  const [model, setModel] = useState<ModelFile | null>(null);
-  const [version, setVersion] = useState(0);
-  const [texture] = useState(() => canvasOf(2048, 2048));
   const width = template?.width ?? design.size, height = template?.height ?? design.size;
 
   useEffect(() => { void call<string[]>('liveryTemplates').then(setFiles); }, []);
   /** Größe eines Bildschirmpixels in Vorlagen-Pixeln (für Griffe in passender Größe) */
   const unit = () => { const w = view.current?.clientWidth; return w ? width / w : 3; };
   useEffect(() => {
-    if (mode !== '2d' || !view.current) return;
+    if (!view.current) return;
     const handles = tool === 'move' ? design.elements.find((e) => e.id === selected && e.target === target && !e.hidden && !e.locked) : undefined;
     render(view.current, design, template, regionBase, target, { wire, selected: part, handles, unit: unit() });
-  }, [mode, design, template, regionBase, target, width, height, wire, part, selected, tool, zoom]);
-  useEffect(() => {
-    if (mode !== '3d') return;
-    if (texture.width !== width || texture.height !== height) { texture.width = width; texture.height = height; }
-    // Das Demo-Auto hat eine eigene Abwicklung: Ebenen und Teile der LMU-Vorlage würden dort sinnlos verteilt
-    render(texture, design, model ? template : null, regionBase, 'paint', null);
-    setVersion((n) => n + 1);
-  }, [mode, design, template, regionBase, width, height, model]);
-
+  }, [design, template, regionBase, target, width, height, wire, part, selected, tool, zoom]);
   const remember = () => { setHistory((h) => [...h.slice(-79), design]); setFuture([]); };
   const change = (next: Design, keep = true) => { if (keep) remember(); setDesign(next); };
   const undo = () => { const last = history.at(-1); if (last) { setFuture([design, ...future]); setDesign(last); setHistory(history.slice(0, -1)); } };
@@ -220,7 +207,7 @@ export function Livery({ lang }: PageProps) {
     }
     if (tool === 'brush') { remember(); startStroke(x, y); return; }
     const sel = design.elements.find((e) => e.id === selected && e.target === target && !e.hidden && !e.locked);
-    const handle = mode === '2d' && sel && sel.kind !== 'brush' ? handleAt(sel, x, y, unit() * 14, unit() * 9) : null;
+    const handle = sel && sel.kind !== 'brush' ? handleAt(sel, x, y, unit() * 14, unit() * 9) : null;
     if (sel && handle) { remember(); drag.current = { mode: handle, ids: [sel.id], dx: 0, dy: 0, last: [x, y] }; return; }
     const hit = [...design.elements].reverse().find((e) => e.target === target && !e.hidden && !e.locked && (e.kind === 'brush'
       ? e.points!.some(([px, py]) => Math.hypot(px + e.x - x, py + e.y - y) < e.w)
@@ -332,17 +319,10 @@ export function Livery({ lang }: PageProps) {
         </div>
         <div>
           <div className="toolbar">
-            {(['2d', '3d'] as const).map((k) => <button key={k} className={mode === k ? 'primary' : ''} onClick={() => { setMode(k); drag.current = null; if (k === '3d' && tool === 'part' && !model) setTool('move'); if (k === '3d') setTarget('paint'); else if (tool === 'orbit') setTool('move'); }}>{t(lang, k === '2d' ? 'view2d' : 'view3d')}</button>)}
-            <span />
-            {mode === '2d' && (['paint', 'region'] as const).map((k) => <button key={k} className={target === k ? 'primary' : ''} onClick={() => { setTarget(k); setSelected(0); if (k === 'region') setColor('#ffffff'); }}>{t(lang, 'lv_' + k)}</button>)}
-            {mode === '3d' && <>
-              <button onClick={() => guard(async () => { const f = await call<ModelFile | null>('liveryOpen', 'model'); if (f) setModel(f); })}>{t(lang, 'loadModel')}</button>
-              {model && <button onClick={() => setModel(null)}>{t(lang, 'demoCar')}</button>}
-            </>}
+            {(['paint', 'region'] as const).map((k) => <button key={k} className={target === k ? 'primary' : ''} onClick={() => { setTarget(k); setSelected(0); if (k === 'region') setColor('#ffffff'); }}>{t(lang, 'lv_' + k)}</button>)}
           </div>
           <div className="toolbar">
-            {mode === '3d' && <button className={tool === 'orbit' ? 'primary' : ''} onClick={() => setTool('orbit')}>{t(lang, 'toolOrbit')}</button>}
-            {template?.parts && (mode === '2d' || model) && <button className={tool === 'part' ? 'primary' : ''} onClick={() => setTool('part')}>{t(lang, 'toolPart')}</button>}
+            {template?.parts && <button className={tool === 'part' ? 'primary' : ''} onClick={() => setTool('part')}>{t(lang, 'toolPart')}</button>}
             <button className={tool === 'move' ? 'primary' : ''} onClick={() => setTool('move')}>{t(lang, 'toolMove')}</button>
             <button className={tool === 'brush' ? 'primary' : ''} onClick={() => setTool('brush')}>{t(lang, 'toolBrush')}</button>
             <button className={tool === 'pick' ? 'primary' : ''} onClick={() => setTool('pick')}>{t(lang, 'toolPick')}</button>
@@ -350,17 +330,14 @@ export function Livery({ lang }: PageProps) {
             <button onClick={undo} disabled={!history.length}>{t(lang, 'undo')}</button>
             <button onClick={redo} disabled={!future.length}>{t(lang, 'redo')}</button>
             <label className="row">{t(lang, 'symmetry')}<select value={sym} onChange={(e) => setSym(e.target.value as Sym)}>{(['off', 'h', 'v'] as const).map((k) => <option key={k} value={k}>{t(lang, 'sym_' + k)}</option>)}</select></label>
-            {mode === '2d' && <label className="row">{t(lang, 'zoom')}<input type="range" min="1" max="6" step="0.25" value={zoom} onChange={(e) => setZoom(Number(e.target.value))} /></label>}
-            {mode === '2d' && template?.wire && <label className="row"><input type="checkbox" checked={wire} onChange={(e) => setWire(e.target.checked)} />{t(lang, 'wire')}</label>}
+            <label className="row">{t(lang, 'zoom')}<input type="range" min="1" max="6" step="0.25" value={zoom} onChange={(e) => setZoom(Number(e.target.value))} /></label>
+            {template?.wire && <label className="row"><input type="checkbox" checked={wire} onChange={(e) => setWire(e.target.checked)} />{t(lang, 'wire')}</label>}
           </div>
-          {mode === '2d'
-            ? <div className="lv-stage" onWheel={(e) => { if (e.ctrlKey) setZoom((z) => Math.min(6, Math.max(1, z - Math.sign(e.deltaY) * 0.25))); }}>
+          <div className="lv-stage" onWheel={(e) => { if (e.ctrlKey) setZoom((z) => Math.min(6, Math.max(1, z - Math.sign(e.deltaY) * 0.25))); }}>
                 <canvas ref={view} width={width} height={height} style={{ width: zoom === 1 ? 'min(100%, calc(100vh - 185px))' : `${zoom * 100}%` }}
                   onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); down(...point(e)); }} onPointerMove={(e) => move(...point(e), e.shiftKey)} onPointerUp={up} />
               </div>
-            : <View3D lang={lang} texture={texture} version={version} model={model} orbitOnly={tool === 'orbit'} onDown={down} onMove={move} onUp={up} onError={setMsg} />}
-          <p><small>{t(lang, mode === '2d' ? 'help2d' : 'help3d')}</small></p>
-          {mode === '3d' && <p className="msg"><small>{t(lang, model ? 'modelNote' : 'demoNote')}</small></p>}
+          <p><small>{t(lang, 'help2d')}</small></p>
         </div>
         <div>
           {tool === 'part' && template?.parts && <Card title={t(lang, 'toolPart')}>

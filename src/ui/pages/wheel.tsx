@@ -82,6 +82,7 @@ export function Wheel({ state, snap, lang, refresh }: PageProps) {
             {urls.length > 1 && <select value={pick} onChange={(e) => setPick(Number(e.target.value))}>{urls.map((u, i) => <option key={u} value={i}>{new URL(u).hostname}</option>)}</select>}
             <p><code>{lan}</code></p>
             <button onClick={() => navigator.clipboard.writeText(lan)}>{t(lang, 'copy')}</button>
+            <p><b>{t(lang, 'phoneFull')}</b></p><ol><li>{t(lang, 'phone1')}</li><li>{t(lang, 'phone2')}</li><li>{t(lang, 'phone3')}</li></ol>
             <p><small>{t(lang, 'qrHint')}</small></p>
           </div>
         </div> : <p><small>{t(lang, 'qrOff')}</small></p>}

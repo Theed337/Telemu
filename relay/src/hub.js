@@ -1,0 +1,213 @@
+/**
+ * Telemu-Community: Freunde, Teams, Ligen, Events in der SQLite-Datenbank eines Durable Objects.
+ * Kein Steam-Login. Jedes Programm hat eine zufällige Kennung und einen geheimen Schlüssel.
+ */
+import { DurableObject } from 'cloudflare:workers';
+
+const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
+const ONLINE_MS = 150_000;
+const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+class Fail extends Error { constructor(code, status = 400) { super(code); this.status = status; } }
+const text = (v, max = 60) => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max);
+const code = (prefix) => prefix + [...crypto.getRandomValues(new Uint8Array(9))].map((b) => ALPHABET[b % ALPHABET.length]).join('');
+const random = () => [...crypto.getRandomValues(new Uint8Array(18))].map((b) => b.toString(16).padStart(2, '0')).join('');
+const hash = async (s) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+const parse = (json) => { try { return JSON.parse(json); } catch { return null; } };
+
+export class Hub extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    for (const table of [
+      'users(id TEXT PRIMARY KEY, hash TEXT, code TEXT UNIQUE, name TEXT, about TEXT, car TEXT, track TEXT, status TEXT, seen INTEGER)',
+      'friends(a TEXT, b TEXT, state TEXT, PRIMARY KEY(a, b))',
+      'groups_(id TEXT PRIMARY KEY, kind TEXT, code TEXT UNIQUE, owner TEXT, name TEXT, plan TEXT)',
+      'members(grp TEXT, user TEXT, PRIMARY KEY(grp, user))',
+      'events(id TEXT PRIMARY KEY, owner TEXT, grp TEXT, title TEXT, track TEXT, type TEXT, start INTEGER, note TEXT)',
+      'rsvp(event TEXT, user TEXT, PRIMARY KEY(event, user))',
+      'results(grp TEXT, round TEXT, user TEXT, pos INTEGER, PRIMARY KEY(grp, round, user))',
+      'bests(user TEXT, track TEXT, cls TEXT, ms INTEGER, PRIMARY KEY(user, track, cls))',
+    ]) this.sql.exec(`CREATE TABLE IF NOT EXISTS ${table}`);
+  }
+
+  all(query, ...args) { return this.sql.exec(query, ...args).toArray(); }
+  one(query, ...args) { return this.all(query, ...args)[0] ?? null; }
+  run(query, ...args) { this.sql.exec(query, ...args); }
+  count(query, ...args) { return this.one(query, ...args).n; }
+
+  async fetch(request) {
+    try {
+      const raw = await request.text();
+      if (raw.length > 100_000) throw new Fail('tooLarge', 413);
+      const body = parse(raw) ?? {};
+      if (body.action === 'register') return Response.json(await this.register(body));
+      const [, id, secret] = /^Bearer ([0-9a-f]+)\.([0-9a-f]+)$/.exec(request.headers.get('Authorization') ?? '') ?? [];
+      const user = id && this.one('SELECT * FROM users WHERE id = ?', id);
+      if (!user || user.hash !== (await hash(secret))) throw new Fail('auth', 401);
+      const handler = this['do_' + text(body.action, 30)];
+      if (!handler) throw new Fail('unknown');
+      return Response.json((await handler.call(this, user, body)) ?? { ok: true });
+    } catch (e) {
+      return Response.json({ error: e instanceof Fail ? e.message : 'server' }, { status: e.status ?? 500 });
+    }
+  }
+
+  async register(body) {
+    const name = text(body.name, 30);
+    if (name.length < 2) throw new Fail('name');
+    // Schutz vor Missbrauch, falls die Adresse bekannt wird
+    if (this.count('SELECT COUNT(*) n FROM users') >= 200) throw new Fail('full');
+    const id = random().slice(0, 16), secret = random();
+    this.run("INSERT INTO users VALUES (?, ?, ?, ?, '', '', '', '', ?)", id, await hash(secret), code('F'), name, Date.now());
+    return { id, secret };
+  }
+
+  person(row, now, detail) {
+    const status = now - row.seen < ONLINE_MS ? parse(row.status) ?? { state: 'app' } : null;
+    if (status && !detail) for (const k of ['pos', 'lap', 'fuel', 've', 'box']) delete status[k];
+    return { id: row.id, name: row.name, about: row.about, car: row.car, track: row.track, online: !!status, status };
+  }
+
+  do_sync(user, body) {
+    const now = Date.now(), me = user.id;
+    const s = body.status;
+    const status = s ? { state: ['app', 'game', 'session'].includes(s.state) ? s.state : 'app', track: text(s.track), type: text(s.type, 20), car: text(s.car),
+      ...Object.fromEntries(['pos', 'lap', 'fuel', 've', 'box'].filter((k) => Number.isFinite(s[k])).map((k) => [k, s[k]])) } : null;
+    this.run('UPDATE users SET seen = ?, status = ? WHERE id = ?', status ? now : 0, status ? JSON.stringify(status) : '', me);
+    for (const b of (Array.isArray(body.bests) ? body.bests : []).slice(0, 100)) {
+      if (!Number.isFinite(b?.ms) || b.ms < 10_000 || b.ms > 3_600_000 || this.count('SELECT COUNT(*) n FROM bests WHERE user = ?', me) >= 500) continue;
+      this.run('INSERT INTO bests VALUES (?, ?, ?, ?) ON CONFLICT(user, track, cls) DO UPDATE SET ms = excluded.ms WHERE excluded.ms < bests.ms', me, text(b.track), text(b.cls, 30), Math.round(b.ms));
+    }
+
+    const bests = (id) => this.all('SELECT track, cls, ms FROM bests WHERE user = ? ORDER BY track LIMIT 100', id);
+    const rows = this.all('SELECT f.state, f.a, u.* FROM friends f JOIN users u ON u.id = CASE WHEN f.a = ? THEN f.b ELSE f.a END WHERE f.a = ? OR f.b = ?', me, me, me);
+    const friends = rows.filter((r) => r.state === 'yes').map((r) => ({ ...this.person(r, now, false), bests: bests(r.id) }));
+    const requests = rows.filter((r) => r.state === 'open' && r.a !== me).map((r) => ({ id: r.id, name: r.name }));
+
+    const groups = this.all('SELECT g.* FROM groups_ g JOIN members m ON m.grp = g.id WHERE m.user = ?', me).map((g) => {
+      const members = this.all('SELECT u.* FROM members m JOIN users u ON u.id = m.user WHERE m.grp = ?', g.id).map((u) => this.person(u, now, g.kind === 'team'));
+      const out = { id: g.id, kind: g.kind, name: g.name, code: g.code, owner: g.owner === me, members, plan: g.kind === 'team' ? parse(g.plan) : null };
+      if (g.kind === 'league') {
+        const results = this.all('SELECT r.round, r.pos, u.id, u.name FROM results r JOIN users u ON u.id = r.user WHERE r.grp = ?', g.id);
+        const table = new Map(members.map((m) => [m.id, { name: m.name, points: 0, rounds: 0, wins: 0 }]));
+        for (const r of results) {
+          const row = table.get(r.id) ?? table.set(r.id, { name: r.name, points: 0, rounds: 0, wins: 0 }).get(r.id);
+          row.points += POINTS[r.pos - 1] ?? 0; row.rounds++; if (r.pos === 1) row.wins++;
+        }
+        out.standings = [...table.values()].sort((a, b) => b.points - a.points || b.wins - a.wins);
+        out.rounds = [...new Set(results.map((r) => r.round))];
+      }
+      return out;
+    });
+
+    const visible = new Set([me, ...friends.map((f) => f.id)]), mine = new Set(groups.map((g) => g.id));
+    const events = this.all('SELECT e.*, u.name by FROM events e JOIN users u ON u.id = e.owner WHERE e.start > ? ORDER BY e.start LIMIT 200', now - 86_400_000)
+      .filter((e) => (e.grp ? mine.has(e.grp) : visible.has(e.owner)))
+      .map((e) => {
+        const going = this.all('SELECT u.id, u.name FROM rsvp r JOIN users u ON u.id = r.user WHERE r.event = ?', e.id);
+        return { id: e.id, title: e.title, track: e.track, type: e.type, start: e.start, note: e.note, by: e.by, group: e.grp, mine: e.owner === me, going: going.map((x) => x.name), me: going.some((x) => x.id === me) };
+      });
+    return { me: { name: user.name, code: user.code, about: user.about, car: user.car, track: user.track, bests: bests(me) }, friends, requests, groups, events };
+  }
+
+  do_profile(user, b) {
+    this.run('UPDATE users SET name = ?, about = ?, car = ?, track = ? WHERE id = ?', text(b.name, 30) || user.name, text(b.about, 200), text(b.car), text(b.track), user.id);
+  }
+
+  do_join(user, b) {
+    const wanted = text(b.code, 16).toUpperCase(), me = user.id;
+    if (wanted.startsWith('F')) {
+      const other = this.one('SELECT id FROM users WHERE code = ?', wanted);
+      if (!other || other.id === me) throw new Fail('code');
+      // Hat der andere schon gefragt, ist es damit angenommen
+      if (this.one('SELECT 1 FROM friends WHERE a = ? AND b = ?', other.id, me)) this.run("UPDATE friends SET state = 'yes' WHERE a = ? AND b = ?", other.id, me);
+      else {
+        if (this.count('SELECT COUNT(*) n FROM friends WHERE a = ?', me) >= 200) throw new Fail('full');
+        this.run("INSERT OR IGNORE INTO friends VALUES (?, ?, 'open')", me, other.id);
+      }
+      return;
+    }
+    const group = this.one('SELECT id FROM groups_ WHERE code = ?', wanted);
+    if (!group) throw new Fail('code');
+    if (this.count('SELECT COUNT(*) n FROM members WHERE grp = ?', group.id) >= 100) throw new Fail('full');
+    this.run('INSERT OR IGNORE INTO members VALUES (?, ?)', group.id, me);
+  }
+
+  do_answer(user, b) {
+    if (b.accept) this.run("UPDATE friends SET state = 'yes' WHERE a = ? AND b = ?", text(b.id), user.id);
+    else this.run('DELETE FROM friends WHERE a = ? AND b = ?', text(b.id), user.id);
+  }
+  do_unfriend(user, b) { const other = text(b.id); this.run('DELETE FROM friends WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)', user.id, other, other, user.id); }
+
+  do_createGroup(user, b) {
+    const kind = b.kind === 'league' ? 'league' : 'team', name = text(b.name, 40);
+    if (!name) throw new Fail('name');
+    if (this.count('SELECT COUNT(*) n FROM groups_ WHERE owner = ?', user.id) >= 20) throw new Fail('full');
+    const id = random().slice(0, 16);
+    this.run("INSERT INTO groups_ VALUES (?, ?, ?, ?, ?, '')", id, kind, code(kind === 'team' ? 'T' : 'L'), user.id, name);
+    this.run('INSERT INTO members VALUES (?, ?)', id, user.id);
+  }
+
+  dropGroup(id) {
+    for (const e of this.all('SELECT id FROM events WHERE grp = ?', id)) this.run('DELETE FROM rsvp WHERE event = ?', e.id);
+    for (const q of ['DELETE FROM events WHERE grp = ?', 'DELETE FROM results WHERE grp = ?', 'DELETE FROM members WHERE grp = ?', 'DELETE FROM groups_ WHERE id = ?']) this.run(q, id);
+  }
+  do_leaveGroup(user, b) {
+    const g = this.one('SELECT * FROM groups_ WHERE id = ?', text(b.id));
+    if (!g) return;
+    // Verlässt der Gründer, wird die Gruppe aufgelöst
+    if (g.owner === user.id) this.dropGroup(g.id);
+    else this.run('DELETE FROM members WHERE grp = ? AND user = ?', g.id, user.id);
+  }
+
+  member(user, grp) { if (!this.one('SELECT 1 FROM members WHERE grp = ? AND user = ?', grp, user.id)) throw new Fail('forbidden', 403); }
+
+  do_plan(user, b) {
+    this.member(user, text(b.id));
+    const plan = JSON.stringify(b.plan ?? null);
+    if (plan.length > 10_000) throw new Fail('tooLarge', 413);
+    this.run("UPDATE groups_ SET plan = ? WHERE id = ? AND kind = 'team'", plan, text(b.id));
+  }
+
+  do_result(user, b) {
+    const g = this.one("SELECT * FROM groups_ WHERE id = ? AND kind = 'league'", text(b.id));
+    const round = text(b.round, 40);
+    if (!g || g.owner !== user.id) throw new Fail('forbidden', 403);
+    if (!round) throw new Fail('name');
+    if (this.count('SELECT COUNT(DISTINCT round) n FROM results WHERE grp = ?', g.id) >= 100) throw new Fail('full');
+    this.run('DELETE FROM results WHERE grp = ? AND round = ?', g.id, round);
+    for (const r of (Array.isArray(b.places) ? b.places : []).slice(0, 100)) {
+      if (Number.isInteger(r?.pos) && r.pos >= 1 && r.pos <= 100 && this.one('SELECT 1 FROM members WHERE grp = ? AND user = ?', g.id, text(r.id)))
+        this.run('INSERT OR IGNORE INTO results VALUES (?, ?, ?, ?)', g.id, round, text(r.id), r.pos);
+    }
+  }
+
+  do_createEvent(user, b) {
+    const title = text(b.title), start = Number(b.start), grp = text(b.group);
+    if (!title || !Number.isFinite(start)) throw new Fail('name');
+    if (grp) this.member(user, grp);
+    this.run('DELETE FROM events WHERE start < ?', Date.now() - 30 * 86_400_000);
+    if (this.count('SELECT COUNT(*) n FROM events WHERE owner = ?', user.id) >= 50) throw new Fail('full');
+    const id = random().slice(0, 16);
+    this.run('INSERT INTO events VALUES (?, ?, ?, ?, ?, ?, ?, ?)', id, user.id, grp || null, title, text(b.track), text(b.type, 30), Math.round(start), text(b.note, 300));
+    this.run('INSERT INTO rsvp VALUES (?, ?)', id, user.id);
+  }
+  do_rsvp(user, b) {
+    if (!b.going) return this.run('DELETE FROM rsvp WHERE event = ? AND user = ?', text(b.id), user.id);
+    if (this.one('SELECT 1 FROM events WHERE id = ?', text(b.id))) this.run('INSERT OR IGNORE INTO rsvp VALUES (?, ?)', text(b.id), user.id);
+  }
+  do_deleteEvent(user, b) {
+    if (!this.one('SELECT 1 FROM events WHERE id = ? AND owner = ?', text(b.id), user.id)) return;
+    this.run('DELETE FROM rsvp WHERE event = ?', text(b.id));
+    this.run('DELETE FROM events WHERE id = ?', text(b.id));
+  }
+
+  do_deleteAccount(user) {
+    const me = user.id;
+    for (const g of this.all('SELECT id FROM groups_ WHERE owner = ?', me)) this.dropGroup(g.id);
+    for (const e of this.all('SELECT id FROM events WHERE owner = ?', me)) this.run('DELETE FROM rsvp WHERE event = ?', e.id);
+    for (const q of ['DELETE FROM events WHERE owner = ?', 'DELETE FROM rsvp WHERE user = ?', 'DELETE FROM members WHERE user = ?', 'DELETE FROM results WHERE user = ?', 'DELETE FROM bests WHERE user = ?', 'DELETE FROM users WHERE id = ?']) this.run(q, me);
+    this.run('DELETE FROM friends WHERE a = ? OR b = ?', me, me);
+  }
+}

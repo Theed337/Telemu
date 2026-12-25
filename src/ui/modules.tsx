@@ -1,4 +1,5 @@
 /** Modulregister der Oberfläche: neue Seite = neue Datei in pages/ + eine Zeile hier. */
+import { CommunityPage } from './pages/community';
 import type { ComponentType } from 'react';
 import type { PageProps } from './bridge';
 import { Dashboard } from './pages/dashboard';
@@ -31,6 +32,7 @@ export const modules: { id: string; group: string; page: ComponentType<PageProps
   { id: 'recordings', group: 'g_review', page: Recordings },
   { id: 'livery', group: 'g_create', page: Livery },
   { id: 'wheel', group: 'g_create', page: Wheel },
+  { id: 'community', group: 'g_community', page: CommunityPage },
   { id: 'settings', group: 'g_system', page: Settings },
   { id: 'modules', group: 'g_system', page: Modules },
 ];

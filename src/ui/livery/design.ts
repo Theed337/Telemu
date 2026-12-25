@@ -286,13 +286,6 @@ export function render(c: HTMLCanvasElement, design: Design, template: Template 
   if (template) paintParts(g, template, (target === 'region' ? design.materials : design.parts) ?? {});
   for (const e of design.elements) if (e.target === target && !e.hidden) { if (e.clip && template) drawClipped(g, e, template); else drawElement(g, e); }
   if (target === 'paint') template?.layers.filter((l) => l.show && (preview || !l.guide)).forEach((l) => g.drawImage(l.canvas, 0, 0));
-  if (preview && !template) {
-    // Orientierung für das Demo-Auto: Dach in der Mitte, Fahrzeugfront rechts
-    g.save(); g.strokeStyle = 'rgba(255,255,255,.25)'; g.fillStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 3; g.setLineDash([14, 14]);
-    for (const v of [0.1, 0.5, 0.9]) { g.beginPath(); g.moveTo(0, c.height * v); g.lineTo(c.width, c.height * v); g.stroke(); }
-    g.font = `${c.width / 60}px sans-serif`; g.fillText('Dach · Front →', 20, c.height * 0.49); g.fillText('Heckflügel', c.width * 0.06, c.height * 0.915);
-    g.restore();
-  }
   const sel = preview?.handles;
   const finish = () => {
     if (!sel || sel.kind === 'brush') return;

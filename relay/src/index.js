@@ -4,12 +4,14 @@
  * Weitergereicht werden nur kurze Verbindungsdaten; kein Bild, keine Speicherung.
  */
 import { DurableObject } from 'cloudflare:workers';
+export { Hub } from './hub.js';
 
 const LIMIT = { cam: 1, host: 3, view: 5 };
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === '/api' && request.method === 'POST') return env.HUB.get(env.HUB.idFromName('hub')).fetch(request);
     const room = /^\/room\/([A-Z0-9]{8,16})$/.exec(url.pathname);
     if (!room) return new Response(url.pathname === '/' ? 'Telemu-Vermittler läuft.' : 'Not found', { status: url.pathname === '/' ? 200 : 404 });
     if (request.headers.get('Upgrade') !== 'websocket') return new Response('WebSocket erwartet', { status: 426 });

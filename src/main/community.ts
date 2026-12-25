@@ -1,0 +1,116 @@
+/** Verbindung zur eigenen Community auf dem Cloudflare-Vermittler. Schlüssel bleiben im Hauptprozess. */
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { cleanHost, validHost } from '../core/relay/protocol';
+import type { Snapshot } from '../core/core';
+
+interface Config { communityHost: string; share: boolean; accounts: Record<string, { id: string; secret: string }> }
+interface Best { track: string; cls: string; ms: number }
+
+export class Community {
+  private data: unknown = null;
+  private error = '';
+  private last = 0;
+  private bests: Record<string, Best> = {};
+  private readonly config: () => Config;
+  private readonly save: () => void;
+  private readonly snapshot: () => Snapshot | null;
+  private readonly file: string;
+  private readonly log: (e: unknown) => void;
+  constructor(config: () => Config, save: () => void, snapshot: () => Snapshot | null, file: string, log: (e: unknown) => void) {
+    this.config = config; this.save = save; this.snapshot = snapshot; this.file = file; this.log = log;
+    try { if (existsSync(file)) this.bests = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { log(e); }
+  }
+
+  private account() { return this.config().accounts?.[this.config().communityHost]; }
+  view() { return { host: this.config().communityHost, registered: !!this.account(), data: this.account() ? this.data : null, error: this.error }; }
+
+  start() {
+    setInterval(() => {
+      this.collect();
+      // Im Rennen öfter, damit Teamkollegen Sprit und Runde sehen; sonst einmal je Minute
+      const racing = this.snapshot()?.frame.source === 'live' && !!this.snapshot()?.frame.session;
+      if (this.account() && Date.now() - this.last >= (racing ? 20_000 : 60_000)) void this.sync();
+    }, 5000);
+    if (this.account()) void this.sync();
+  }
+
+  /** Bestzeiten nur aus echten Daten merken, nie aus dem Demo-Modus. */
+  private collect() {
+    const f = this.snapshot()?.frame;
+    if (f?.source !== 'live' || !f.session || !f.player?.bestLap || f.player.bestLap <= 0) return;
+    const best = { track: f.session.track, cls: f.player.className, ms: Math.round(f.player.bestLap * 1000) };
+    const key = `${best.track}|${best.cls}`;
+    if (this.bests[key] && this.bests[key].ms <= best.ms) return;
+    this.bests[key] = best;
+    try { writeFileSync(this.file, JSON.stringify(this.bests)); } catch (e) { this.log(e); }
+  }
+
+  private status() {
+    if (!this.config().share) return null;
+    const s = this.snapshot(), f = s?.frame;
+    if (f?.source !== 'live' || !f.session) return { state: s?.gameRunning ? 'game' : 'app' };
+    const p = f.player;
+    return { state: 'session', track: f.session.track, type: f.session.type, car: p?.vehicle,
+      ...(p ? { pos: p.place, lap: p.lap, fuel: Math.round(p.fuel * 10) / 10, ve: p.virtualEnergy == null ? undefined : Math.round(p.virtualEnergy * 1000) / 10, box: s!.box?.lapsLeft } : {}) };
+  }
+
+  private async request(host: string, body: Record<string, unknown>, account?: { id: string; secret: string }) {
+    const local = /^(127\.0\.0\.1|localhost)/.test(host);
+    let res: Response;
+    try {
+      res = await fetch(`${local ? 'http' : 'https'}://${host}/api`, { method: 'POST', signal: AbortSignal.timeout(8000),
+        headers: { 'Content-Type': 'application/json', ...(account ? { Authorization: `Bearer ${account.id}.${account.secret}` } : {}) }, body: JSON.stringify(body) });
+    } catch { throw new Error('offline'); }
+    const json = await res.json().catch(() => null) as any;
+    if (!res.ok || !json) throw new Error(json?.error ?? `HTTP ${res.status}`);
+    return json;
+  }
+
+  async sync() {
+    const account = this.account();
+    if (!account) return this.view();
+    this.last = Date.now();
+    try {
+      this.data = await this.request(this.config().communityHost, { action: 'sync', status: this.status(), bests: this.config().share ? Object.values(this.bests) : [] }, account);
+      this.error = '';
+    } catch (e) { this.error = (e as Error).message; }
+    return this.view();
+  }
+
+  /** `invite` = "CODE@adresse" (Einladung) oder nur die eigene Vermittler-Adresse. */
+  async join(name: string, invite: string) {
+    const [first, second] = String(invite).trim().split('@');
+    const code = second === undefined ? '' : first.toUpperCase(), host = cleanHost(second ?? first);
+    if (!validHost(host)) { this.error = 'host'; return this.view(); }
+    const config = this.config();
+    try {
+      if (!config.accounts?.[host]) {
+        const account = await this.request(host, { action: 'register', name });
+        config.accounts = { ...config.accounts, [host]: { id: account.id, secret: account.secret } };
+      }
+      config.communityHost = host; this.data = null; this.save();
+      if (code) await this.request(host, { action: 'join', code }, config.accounts[host]);
+      this.error = '';
+    } catch (e) { this.error = (e as Error).message; return this.view(); }
+    return this.sync();
+  }
+
+  async act(action: string, data: Record<string, unknown>) {
+    const account = this.account();
+    if (!account) return this.view();
+    try { await this.request(this.config().communityHost, { ...data, action }, account); }
+    catch (e) { this.error = (e as Error).message; return this.view(); }
+    return this.sync();
+  }
+
+  /** Konto und alle eigenen Daten auf dem Server löschen. */
+  async leave() {
+    const config = this.config(), account = this.account();
+    if (!account) return this.view();
+    try { await this.request(config.communityHost, { action: 'deleteAccount' }, account); }
+    catch (e) { this.error = (e as Error).message; return this.view(); }
+    delete config.accounts[config.communityHost];
+    config.communityHost = ''; this.data = null; this.error = ''; this.save();
+    return this.view();
+  }
+}

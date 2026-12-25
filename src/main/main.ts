@@ -1,4 +1,5 @@
 import { app, BrowserWindow, ipcMain, dialog, globalShortcut, screen, shell, desktopCapturer } from 'electron';
+import { Community } from './community';
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
 import { join, basename } from 'node:path';
@@ -30,12 +31,13 @@ function intro(): Promise<void> {
     void s.loadFile(join(__dirname, 'intro.html')).catch(() => { if (!s.isDestroyed()) s.close(); });
   });
 }
+let community: Community;
 const WIDGETS = ['dash', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'map', 'spotter', 'tower', 'battle', 'ticker', 'custom', 'session', 'lap', 'pressure', 'weather', 'saving', 'trend', 'duel', 'status', 'timing', 'laps', 'controls', 'chart_tyres', 'chart_pressure', 'chart_brakes', 'chart_env', 'chart_fuel', 'wheel', 'pip'] as const;
 interface Settings {
-  lang: 'de' | 'en'; demo: boolean; port: number; lan: boolean; reserveLaps: number; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; wheelDash: DashDesign; lanToken: string; relay: string; pip: { on: boolean; car: number; code?: string; source: 'none' | 'obs' | 'twitch' | 'cam'; channels: Record<string, string> };
+  lang: 'de' | 'en'; demo: boolean; port: number; lan: boolean; reserveLaps: number; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; wheelDash: DashDesign; lanToken: string; relay: string; communityHost: string; accounts: Record<string, { id: string; secret: string }>; share: boolean; pip: { on: boolean; car: number; code?: string; source: 'none' | 'obs' | 'twitch' | 'cam'; channels: Record<string, string> };
   overlays: Record<string, { on: boolean; bounds?: Electron.Rectangle; scale?: number; opacity?: number; bg?: number; locked?: boolean }>;
 }
-const defaults: Settings = { lang: 'de', demo: false, port: 8642, lan: false, reserveLaps: 1, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, wheelDash: DASH_PRESETS.gt, lanToken: '', relay: '', pip: { on: false, car: -1, source: 'obs', channels: {} }, overlays: {} };
+const defaults: Settings = { lang: 'de', demo: false, port: 8642, lan: false, reserveLaps: 1, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, wheelDash: DASH_PRESETS.gt, lanToken: '', relay: '', communityHost: '', accounts: {}, share: true, pip: { on: false, car: -1, source: 'obs', channels: {} }, overlays: {} };
 
 let settings: Settings;
 let win: BrowserWindow | null = null;
@@ -255,7 +257,7 @@ const api: Record<string, (...a: any[]) => unknown> = {
   async liveryOpen(kind: string) {
     const r = await dialog.showOpenDialog(win!, {
       properties: ['openFile'], defaultPath: kind === 'template' || kind === 'region' ? templateDir() || undefined : undefined,
-      filters: [kind === 'project' ? { name: 'Telemu', extensions: ['json'] } : kind === 'model' ? { name: '3D', extensions: ['glb', 'gltf', 'obj'] } : { name: 'Bilder', extensions: ['psd', 'tga', 'png', 'jpg', 'jpeg'] }],
+      filters: [kind === 'project' ? { name: 'Telemu', extensions: ['json'] } : { name: 'Bilder', extensions: ['psd', 'tga', 'png', 'jpg', 'jpeg'] }],
     });
     return r.canceled ? null : readLimited(r.filePaths[0]);
   },
@@ -305,12 +307,14 @@ const api: Record<string, (...a: any[]) => unknown> = {
   },
 
   state: () => ({
-    settings, snapshot, edit, update: updater.state, widgets: WIDGETS, serverError: server.error, telemetryDir: findTelemetryDir(), version: app.getVersion(),
+    // Die Zugangsschlüssel bleiben im Hauptprozess
+    settings: { ...settings, accounts: {} }, snapshot, edit, update: updater.state, widgets: WIDGETS, serverError: server.error, telemetryDir: findTelemetryDir(), version: app.getVersion(),
     sourceError: source instanceof SharedMemorySource ? source.lastError : null,
     lanUrls: settings.lan ? Object.values(networkInterfaces()).flat().filter((n) => n && n.family === 'IPv4' && !n.internal).map((n) => `http://${n!.address}:${settings.port}/overlay?w=dash&token=${server.token}`) : [],
   }),
   async setSettings(patch: Partial<Settings>) {
     const before = { ...settings };
+    delete patch.accounts;
     settings = { ...settings, ...patch };
     settings.port = Math.min(65535, Math.max(1024, Math.round(settings.port) || 8642));
     save();
@@ -383,6 +387,11 @@ const api: Record<string, (...a: any[]) => unknown> = {
   openDataDir: () => shell.openPath(dataDir()),
   checkUpdate: () => updater.check(),
   installUpdate: () => updater.install(),
+  community: () => community.view(),
+  communitySync: () => community.sync(),
+  communityJoin: (name: string, invite: string) => community.join(name, invite),
+  communityAct: (action: string, data: Record<string, unknown>) => community.act(action, data),
+  communityLeave: () => community.leave(),
   async camSources() {
     const list = await desktopCapturer.getSources({ types: ['window', 'screen'], thumbnailSize: { width: 240, height: 135 } });
     return list.map((x) => ({ id: x.id, name: x.name, thumb: x.thumbnail.toDataURL() }));
@@ -407,6 +416,8 @@ async function start() {
   core = new Core(storage);
   configureCore();
   setSource();
+  community = new Community(() => settings, save, () => snapshot, join(dataDir(), 'bests.json'), log);
+  community.start();
   server = new OverlayServer(__dirname);
   // Token bleibt gleich, damit ein einmal gescannter QR-Code nach dem Neustart weiter funktioniert
   if (!settings.lanToken) { settings.lanToken = server.token; save(); }

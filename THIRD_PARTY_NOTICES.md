@@ -16,11 +16,6 @@ https://github.com/Agamnentzar/ag-psd
 MIT License
 Copyright (c) 2016 Agamnentzar
 
-## three.js (3D-Ansicht)
-https://github.com/mrdoob/three.js
-MIT License
-Copyright (c) 2010-2026 three.js authors
-
 ## node-qrcode (QR-Code)
 https://github.com/soldair/node-qrcode
 MIT License

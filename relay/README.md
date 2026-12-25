@@ -1,7 +1,7 @@
 # Telemu-Vermittler
 
-Kleiner Dienst für die Zweitkamera: Er bringt zwei Telemu-Programme über einen Kopplungscode zusammen.
-Das Bild läuft **nicht** über den Server, sondern direkt zwischen den beiden PCs (WebRTC). Gespeichert wird nichts.
+Kleiner Dienst für Zweitkamera und Community (Freunde, Teams, Liga, Events). Für die Kamera bringt er zwei Telemu-Programme über einen Kopplungscode zusammen.
+Das Bild läuft **nicht** über den Server, sondern direkt zwischen den beiden PCs (WebRTC). Von der Kamera wird nichts gespeichert; die Community-Daten liegen in deinem eigenen Cloudflare-Konto.
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Theed337/Telemu/tree/main/relay)
 

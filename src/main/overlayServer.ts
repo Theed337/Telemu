@@ -15,7 +15,7 @@ export class OverlayServer {
   start(port: number, lan: boolean): Promise<void> {
     this.stop();
     const files: Record<string, [string, string]> = {
-      '/overlay': ['overlay.html', 'text/html'], '/overlay.js': ['overlay.js', 'text/javascript'], '/overlay.css': ['overlay.css', 'text/css'],
+      '/overlay': ['overlay.html', 'text/html'], '/overlay.js': ['overlay.js', 'text/javascript'], '/overlay.css': ['overlay.css', 'text/css'], '/apple-touch-icon.png': ['icon.png', 'image/png'],
     };
     this.server = createServer((req, res) => {
       const host = (req.headers.host ?? '').replace(/:\d+$/, '');
