@@ -15,12 +15,12 @@ import { SharedMemorySource } from './shmSource';
 import { OverlayServer } from './overlayServer';
 import { Updater } from './updater';
 
-const WIDGETS = ['dash', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'map'] as const;
+const WIDGETS = ['dash', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'map', 'spotter'] as const;
 interface Settings {
-  lang: 'de' | 'en'; demo: boolean; port: number; lan: boolean; reserveLaps: number; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; telemetryDir: string;
+  lang: 'de' | 'en'; demo: boolean; port: number; lan: boolean; reserveLaps: number; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string;
   overlays: Record<string, { on: boolean; bounds?: Electron.Rectangle; scale?: number; opacity?: number }>;
 }
-const defaults: Settings = { lang: 'de', demo: false, port: 8642, lan: false, reserveLaps: 1, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, telemetryDir: '', overlays: {} };
+const defaults: Settings = { lang: 'de', demo: false, port: 8642, lan: false, reserveLaps: 1, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', overlays: {} };
 
 let settings: Settings;
 let win: BrowserWindow | null = null;
@@ -42,6 +42,7 @@ function load(): Settings {
 }
 function configureCore() {
   core.reserveLaps = settings.reserveLaps;
+  core.spotter.swap = settings.spotterSwap;
   core.treadLimit = settings.treadLimit / 100;
   core.tyreTargets = { front: settings.tyreFront, rear: settings.tyreRear };
 }
@@ -197,7 +198,7 @@ async function start() {
   });
   win = new BrowserWindow({
     width: 1280, height: 820, minWidth: 960, minHeight: 640, backgroundColor: '#0d0f12', title: 'Telemu', autoHideMenuBar: true,
-    webPreferences: { preload: join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true },
+    webPreferences: { preload: join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, backgroundThrottling: false },
   });
   win.removeMenu();
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));

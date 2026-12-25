@@ -31,6 +31,20 @@ function App() {
   }, [speak, state?.settings.speech]);
 
   useEffect(() => { try { document.documentElement.dataset.accent = localStorage.getItem('accent') ?? ''; } catch { /* Standardfarbe */ } }, []);
+  // Spotter hat Vorrang: laufende Ansagen werden abgebrochen
+  const say = (key: string, urgent: boolean) => {
+    if (!state) return;
+    const u = new SpeechSynthesisUtterance(t(state.settings.lang, key));
+    u.lang = state.settings.lang === 'de' ? 'de-DE' : 'en-US';
+    u.rate = 1.2;
+    if (urgent) speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  };
+  const side = snap?.spotter.side ?? null, clear = !!snap?.spotter.clear, hazard = snap?.spotter.hazard != null;
+  const boxNow = snap?.box?.lapsLeft === 0;
+  useEffect(() => { if (state?.settings.spotter) { if (side) say('s_' + side, true); else if (clear) say('s_clear', true); } }, [side, clear]);
+  useEffect(() => { if (state?.settings.spotter && hazard) say('s_hazard', true); }, [hazard]);
+  useEffect(() => { if (state?.settings.speech && boxNow) say('s_box', false); }, [boxNow]);
   if (!state) return null;
   const lang = state.settings.lang;
   const Page = (modules.find((m) => m.id === page) ?? modules[0]).page;

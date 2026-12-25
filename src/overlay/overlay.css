@@ -16,3 +16,4 @@ table{width:100%;border-collapse:collapse}td{padding:2px 6px;white-space:nowrap}
 .tyre span{display:block;font-size:11px;color:#c7ced6}.tyre.hot{background:rgba(255,59,48,.45)}.tyre.cold{background:rgba(78,161,255,.4)}
 .msg{padding:6px 8px;border-left:4px solid #4ea1ff;margin:3px 0;background:rgba(255,255,255,.06)}.msg.warn{border-color:#ffd23f}.msg.alert{border-color:#ff3b30}
 svg{width:100%;height:calc(100vh - 20px)}rect.self,circle.self{fill:#35e0c2}rect.car,circle.car{fill:#cfd6de}rect.near{fill:#ff3b30}.line{fill:none;stroke:#6b7480}
+.spot{display:flex;gap:8px;align-items:stretch;min-height:64px}.spot .side{width:64px;border-radius:8px;background:rgba(255,255,255,.05);display:flex;align-items:center;justify-content:center;font-size:30px}.spot .side.on{background:#ff3b30}.spot .mid{flex:1;display:flex;align-items:center;justify-content:center}.hazard{background:#ffd23f;color:#1a1400;border-radius:8px;padding:8px 14px;font-weight:800;font-size:18px}

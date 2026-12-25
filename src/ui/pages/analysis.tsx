@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { t, fmt, fmtTime } from '../i18n';
 import { call, type PageProps } from '../bridge';
 import type { LapRow, SessionRow } from '../../core/storage';
+import { segmentTimes } from '../../core/engine/segments';
 import { coastMetres } from '../../core/engine/insights';
 import type { Corner } from '../../core/engine/analysis';
 import type { Sample } from '../../core/types';
@@ -61,6 +62,18 @@ export function Analysis({ lang }: PageProps) {
           <p>{t(lang, 'coast', [fmt(coastMetres(data.ref), 0), fmt(coastMetres(data.cmp), 0)])}</p>
           <Chart title={t(lang, 'deltaS')} series={[{ color: '#fff', points: data.delta.map((p) => [p.d, p.dt]) }]} cursor={cursor} onCursor={setCursor} maxD={maxD} />
           {chart(t(lang, 'speed'), 'v')}{chart(t(lang, 'throttle'), 'th')}{chart(t(lang, 'brake'), 'br')}{chart(t(lang, 'steering'), 'st')}{chart(t(lang, 'gear'), 'g')}{chart('RPM', 'rpm')}
+        </Card>
+        <Card title={t(lang, 'segments')} wide>
+          {(() => {
+            const from = Math.max(data.ref[0].d, data.cmp[0].d), to = Math.min(data.ref.at(-1)!.d, data.cmp.at(-1)!.d);
+            const a = segmentTimes(data.ref, from, to), b = segmentTimes(data.cmp, from, to);
+            const best = a.reduce((sum, x, i) => sum + Math.min(x, b[i]), 0);
+            return <>
+              <Table head={['#', t(lang, 'refLap'), t(lang, 'cmpLap'), 'Δ']}
+                rows={a.map((x, i) => [i + 1, x.toFixed(3), b[i].toFixed(3), <span className={b[i] - x > 0.05 ? 'bad' : b[i] - x < -0.05 ? 'good' : ''}>{(b[i] > x ? '+' : '') + (b[i] - x).toFixed(3)}</span>])} />
+              <p>{t(lang, 'bestCombined', [fmtTime(best)])}</p>
+            </>;
+          })()}
         </Card>
         <Card title={t(lang, 'corner')} wide>
           <p>{t(lang, 'ruleBased')}</p>

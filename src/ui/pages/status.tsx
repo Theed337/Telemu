@@ -18,10 +18,12 @@ const rows: [string, string, S, string, string][] = [
   ['Wetter & Standzeit (lokale LMU-Schnittstelle)', 'Weather & pit time (local LMU interface)', 'untested', 'Nur lesend, Schnittstelle inoffiziell', 'Read-only, unofficial interface'],
   ['Baukasten-Dashboard mit Kacheln', 'Modular tile dashboard', 'done', '', ''],
   ['Spritsparrechnung, Abstände, Lift & Coast', 'Fuel saving, gaps, lift & coast', 'untested', 'Mit Testdaten geprüft', 'Verified with test data'],
+  ['Spotter & Gefahrenhinweise', 'Spotter & hazards', 'untested', 'Seiten noch im Spiel zu prüfen', 'Sides need in-game check'],
+  ['Segmentzeiten & Duell', 'Segment times & duel', 'untested', 'Mit Testdaten geprüft', 'Verified with test data'],
   ['Freier Overlay-/MFD-Designer', 'Free overlay/MFD designer', 'planned', '', ''], ['Broadcast-Editor & Director', 'Broadcast editor', 'planned', '', ''],
   ['Setup Center, Track Center, Training', 'Setup, track, training centres', 'planned', '', ''],
   ['Lackierungs-Editor (2D)', 'Livery editor (2D)', 'planned', 'Vorlagen aus deiner Installation', 'Templates from your install'], ['Hardware Center', 'Hardware', 'planned', '', ''],
-  ['Community, Freunde, Liga', 'Community, friends, league', 'planned', 'Braucht Server, Impressum, Datenschutz', 'Needs server and legal setup'],
+  ['Freunde, Team, Liga, Events (optional)', 'Friends, team, league, events (optional)', 'planned', 'Nachrüstbar; braucht Server und Datenschutz', 'Add later; needs server and privacy setup'],
   ['3D-Vorschau mit Spielmodellen', '3D preview with game models', 'blocked', 'Modelle verschlüsselt, EULA verbietet Auslesen', 'Encrypted, EULA forbids extraction'],
   ['Offizielle Ratings/Rankings abfragen', 'Official ratings/rankings', 'blocked', 'Studio 397 geht dagegen vor', 'Studio 397 acts against this'],
 ];

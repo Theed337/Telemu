@@ -1,3 +1,5 @@
+import { Spotter } from '../src/core/engine/spotter.ts';
+import { segmentTimes } from '../src/core/engine/segments.ts';
 import { saving, trendPoint, coastMetres } from '../src/core/engine/insights.ts';
 import { TyreMonitor } from '../src/core/engine/tyres.ts';
 import { boxCall } from '../src/core/engine/boxCall.ts';
@@ -193,4 +195,21 @@ test('Spritsparen, Abstände und Rollanteil', () => {
   assert.equal(trendPoint(f, 1)!.classPlace, 3);
   const s = (d: number, th: number) => ({ d, th, br: 0, v: 200 }) as any;
   assert.equal(coastMetres([s(0, 1), s(5, 0), s(10, 0), s(15, 1)]), 10);
+});
+
+test('Spotter: Seite, Freimeldung, langsames Auto voraus; Segmente', () => {
+  const f = new DemoSource().read(), me = f.player!, other = f.cars[1];
+  me.heading = 0; me.x = 0; me.z = 0; me.speedKmh = 200; me.lapDist = 1000;
+  f.cars = [f.cars[0], other];
+  const sp = new Spotter();
+  // Blickrichtung -z: rechts ist -x
+  other.x = -2.5; other.z = 0; other.lapDist = 1100; f.session!.currentET = 10;
+  assert.equal(sp.update(f).side, 'right');
+  other.x = 2.5; f.session!.currentET = 10.1;
+  assert.equal(sp.update(f).side, 'left');
+  other.x = 0; other.z = -100; f.session!.currentET = 11;
+  const s = sp.update(f);
+  assert.equal(s.side, null); assert.ok(s.clear); assert.equal(Math.round(s.hazard!), 100);
+  const samples = [0, 100, 200].map((d, i) => ({ d, t: i * 2 })) as any;
+  assert.deepEqual(segmentTimes(samples, 0, 200, 2), [2, 2]);
 });

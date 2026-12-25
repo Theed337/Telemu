@@ -60,6 +60,23 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     return `<svg viewBox="-20 -27 40 54"><rect x="-1" y="-2.4" width="2" height="4.8" class="self"/>${dots}</svg>`;
   },
   engineer: (s, l) => s.advice.map((a) => `<div class="msg ${a.level}">${esc(t(l, 'a_' + a.id, a.values))}</div>`).join(''),
+  spotter: (s, l) => {
+    const sp = s.spotter;
+    const bar = (on: boolean, label: string) => `<div class="side ${on ? 'on' : ''}">${esc(on ? label : '')}</div>`;
+    return `<div class="spot">${bar(sp.side === 'left' || sp.side === 'both', '◀')}<div class="mid">${sp.hazard === null ? '' : `<div class="hazard">${esc(t(l, 'hazardAhead', [Math.round(sp.hazard / 10) * 10]))}</div>`}</div>${bar(sp.side === 'right' || sp.side === 'both', '▶')}</div>`;
+  },
+  duel: (s, l) => {
+    const me = s.frame.cars.find((c) => c.isPlayer);
+    if (!me) return '';
+    const rivals = [-1, 1].map((o) => s.frame.cars.find((c) => c.className === me.className && c.classPlace === me.classPlace + o));
+    return `<table>${row(['', '', t(l, 'gap'), t(l, 'lastLap'), 'Δ', t(l, 'bestLap')])}${rivals.map((c) => {
+      if (!c) return '';
+      const len = me.estLap || c.estLap;
+      const gap = (c.laps - me.laps) * len + c.timeIntoLap - me.timeIntoLap;
+      const d = c.lastLap && me.lastLap ? me.lastLap - c.lastLap : null;
+      return row([`P${c.classPlace}`, c.driver, len ? (gap > 0 ? '+' : '') + gap.toFixed(1) : '–', fmtTime(c.lastLap), d === null ? '–' : (d > 0 ? '+' : '') + d.toFixed(3), fmtTime(c.bestLap)]);
+    }).join('')}</table>`;
+  },
   map: (s) => {
     if (s.frame.session!.track !== mapTrack) { mapPoints.clear(); mapTrack = s.frame.session!.track; }
     for (const c of s.frame.cars) mapPoints.set(Math.round(c.lapDist / 15), [c.x, c.z]);
