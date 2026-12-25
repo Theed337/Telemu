@@ -21,6 +21,11 @@ https://github.com/soldair/node-qrcode
 MIT License
 Copyright (c) 2012 Ryan Day
 
+## kerb (als Nachschlagewerk für den Aufbau der iRacing- und AC-EVO-Speicherbereiche)
+https://crates.io/crates/kerb
+MIT License – kein Code übernommen; Telemu liest die Bereiche mit eigenem TypeScript-Code.
+Aufbau nach dem iRacing SDK (iRacing.com) und der Schnittstellenbeschreibung von Kunos zu Assetto Corsa EVO.
+
 ## MIT-Lizenztext
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

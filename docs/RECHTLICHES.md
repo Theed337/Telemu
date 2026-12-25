@@ -1,4 +1,6 @@
-# Rechtliche Einschätzung: kostenlose Companion-App für Le Mans Ultimate
+# Rechtliche Einschätzung: kostenlose Sim-Racing-Companion-App
+
+> **Geltungsbereich:** Die Einschätzung unten wurde für Le Mans Ultimate erstellt. Für iRacing und Assetto Corsa EVO (seit 0.26) wurden Nutzungsbedingungen und Markenregeln **noch nicht geprüft**. Technisch liest Telemu auch dort nur die Speicherbereiche, die das Spiel für Zusatzprogramme bereitstellt.
 
 Stand: 23.12.2026. **Das ist eine Information, keine Rechtsberatung.** Vor allem bei Name, Marken und Community-Plattform lohnt sich vor der Veröffentlichung eine anwaltliche Prüfung.
 

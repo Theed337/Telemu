@@ -1,5 +1,7 @@
 # Marktanalyse: Tools für Le Mans Ultimate (LMU)
 
+> Dieses Dokument entstand, bevor iRacing und Assetto Corsa EVO dazukamen, und bezieht sich auf Le Mans Ultimate.
+
 Stand: 23.12.2026. Ziel: Grundlage für eine eigene App, die unter MIT veröffentlicht werden soll. Dies ist eine technische Einschätzung, keine Rechtsberatung.
 
 ## 0. Methode und Kennzeichnung

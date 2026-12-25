@@ -46,4 +46,4 @@ jobs:
         run: |
           v="v$(node -p "require('./package.json').version")"
           if gh release view "$v" >/dev/null 2>&1; then echo "$v existiert bereits"; exit 0; fi
-          gh release create "$v" release/Telemu-Setup-*.exe release/*.blockmap release/latest.yml --target "$GITHUB_SHA" --title "Telemu $v" --generate-notes
+          gh release create "$v" release/Telemu-Setup-*.exe release/*.blockmap release/latest.yml --target "$GITHUB_SHA" --title "Telemu $v" --notes "Companion-App für Le Mans Ultimate, iRacing und Assetto Corsa EVO." --generate-notes

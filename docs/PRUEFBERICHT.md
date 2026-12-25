@@ -1,4 +1,6 @@
 # Prüfbericht zum Master-Prompt (Phase 0)
+
+> Dieses Dokument entstand, bevor iRacing und Assetto Corsa EVO dazukamen, und bezieht sich auf Le Mans Ultimate.
 Stand: 24.12.2026. Markt: [MARKTANALYSE.md](MARKTANALYSE.md) (Punkte 1–4). Recht: [RECHTLICHES.md](RECHTLICHES.md). Keine Rechtsberatung.
 
 ## 5. Datenkanäle

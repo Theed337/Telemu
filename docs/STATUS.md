@@ -1,5 +1,7 @@
 # Stand der Module
 
+Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO stehen unten.
+
 | Modul | Stand | Hinweis |
 |---|---|---|
 | Live-Telemetrie (Shared Memory) | fertig | 25.12. im laufenden Spiel verglichen: Position, Kraftstoff, VE, Bestzeit, Sektor 1 |

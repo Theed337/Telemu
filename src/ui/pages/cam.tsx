@@ -70,7 +70,7 @@ export function SendCard({ lang }: PageProps) {
   // Windows liefert beim ersten Aufruf gelegentlich eine leere Liste: dann einmal nachfragen
   const load = () => call<Source[]>('camSources').then(async (first) => {
     const list = first.length ? first : await new Promise((ok) => setTimeout(ok, 700)).then(() => call<Source[]>('camSources'));
-    setSources(list); setSource(list.find((x) => /le mans ultimate/i.test(x.name))?.id ?? list[0]?.id ?? ''); });
+    setSources(list); setSource(list.find((x) => /le mans ultimate|iracing|assetto ?corsa/i.test(x.name))?.id ?? list[0]?.id ?? ''); });
   const start = () => {
     try { localStorage.setItem('camCode', code); } catch { /* nur für diese Sitzung */ }
     void startCam(pairing!, source, control);

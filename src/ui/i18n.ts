@@ -21,25 +21,25 @@ const d: Record<string, [string, string]> = {
   dp_classic: ['Klassik', 'Classic'], dp_focus: ['Fokus', 'Focus'], dp_endurance: ['Langstrecke', 'Endurance'], dp_quali: ['Quali', 'Quali'], dp_wall: ['Datenwand', 'Data wall'], dp_minimal: ['Minimal', 'Minimal'],
   th_night: ['Nacht', 'Night'], th_carbon: ['Carbon', 'Carbon'], th_red: ['Rennrot', 'Racing red'], th_neon: ['Neon', 'Neon'], th_lemans: ['Waldgrün', 'Forest'], th_gold: ['Gold', 'Gold'], th_ice: ['Eis', 'Ice'], th_day: ['Tag', 'Day'],
   st_box: ['Kasten', 'Box'], st_frame: ['Rahmen', 'Frame'], st_flat: ['Flach', 'Flat'], st_color: ['Farbig', 'Coloured'],
-  i_status: ['Restzeit, Runde, Platz, Temperaturen und Nässe – live aus dem Spiel.', 'Time left, lap, position, temperatures and wetness – live from the game.'],
-  i_timing: ['Laufende Runde, Delta zu deiner besten gespeicherten Runde und Sektoren.', 'Current lap, delta to your best stored lap and sectors.'],
-  i_map: ['Die Strecke entsteht aus deiner ersten gefahrenen Runde und wird gespeichert. Punkte = Autos.', 'The track is drawn from your first lap and then stored. Dots are cars.'],
-  i_live_tyres: ['Temperatur, Druck, Profil und Bremsen je Rad. Blau = kalt, rot = heiß.', 'Temperature, pressure, tread and brakes per wheel. Blue is cold, red is hot.'],
-  i_spotter: ['Zeigt, ob links oder rechts neben dir ein Auto ist.', 'Shows whether a car is alongside you.'],
-  i_recommend: ['Aus deinem Verbrauch der letzten 5 Runden, Tankgröße und Restzeit. Boxenzeit = Schätzung von LMU.', 'From your last 5 laps, tank size and time left. Box time is LMU’s estimate.'],
-  i_wear: ['Restprofil je Rad. Abrieb je Runde = Mittel aus deinem laufenden Stint.', 'Tread left per wheel. Wear per lap is the average of your current stint.'],
-  i_energy: ['Füllstände und Verbrauch: letzte Runde sowie Mittel aus 3 und 5 Runden.', 'Levels and consumption: last lap and 3 / 5 lap averages.'],
-  i_coast: ['Gemessene Meter ohne Gas und Bremse je Runde. Mehr Segeln spart Sprit, kostet aber Zeit – vergleiche die Spalten.', 'Measured metres without throttle or brake per lap. More coasting saves fuel but costs time – compare the columns.'],
-  i_sectors: ['Deine besten Sektoren dieser Sitzung. Ideale Runde = die drei zusammen.', 'Your best sectors this session. Ideal lap is the three added up.'],
-  i_classbest: ['Beste Runde jedes Autos deiner Klasse in dieser Sitzung.', 'Best lap of each car in your class this session.'],
-  i_dash: ['Gang, Drehzahl und Tempo.', 'Gear, revs and speed.'], i_fuel: ['Reichweite und was bis ins Ziel noch fehlt.', 'Range and what is still missing to the finish.'],
-  i_engineer: ['Automatische Hinweise aus deinen Live-Werten.', 'Automatic messages from your live values.'], i_laps: ['Deine Runden mit Sektoren und Verbrauch.', 'Your laps with sectors and consumption.'],
-  i_controls: ['TC, ABS, Motormapping und Bremsbalance, wie sie im Auto stehen.', 'TC, ABS, engine map and brake bias as set in the car.'], i_tyres: ['Druck-Empfehlung nach einigen Runden: wie viel kPa hoch oder runter.', 'Pressure advice after a few laps: how many kPa up or down.'],
-  i_relative: ['Autos direkt vor und hinter dir auf der Strecke.', 'Cars right ahead and behind on track.'], i_duel: ['Abstand zum Vordermann und Hintermann deiner Klasse.', 'Gap to the cars ahead and behind in class.'],
-  i_trend: ['Wie sich die Abstände Runde für Runde ändern.', 'How the gaps change lap by lap.'], i_weather: ['Wettervorhersage aus LMU für die Sitzung.', 'LMU weather forecast for the session.'],
-  i_standings: ['Gesamtklassement der Sitzung.', 'Overall standings.'], i_session: ['Strecke, Auto und Platz.', 'Track, car and position.'], i_lap: ['Letzte, beste und persönliche Bestzeit.', 'Last, best and personal best lap.'],
-  i_inputs: ['Gas, Bremse, Kupplung und Lenkwinkel.', 'Throttle, brake, clutch and steering.'], i_radar: ['Autos in deiner Nähe von oben (experimentell).', 'Nearby cars from above (experimental).'], i_saving: ['Wie viel du je Runde sparen musst, um einen Stopp zu vermeiden.', 'How much to save per lap to avoid a stop.'],
-  i_chart_tyres: ['Reifentemperaturen über die Runden.', 'Tyre temperatures over laps.'], i_chart_pressure: ['Reifendrücke über die Runden.', 'Tyre pressures over laps.'], i_chart_brakes: ['Bremsentemperaturen über die Runden.', 'Brake temperatures over laps.'], i_chart_env: ['Luft- und Streckentemperatur, Regen.', 'Air and track temperature, rain.'], i_chart_fuel: ['Verbrauch je Runde.', 'Consumption per lap.'],
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   strategyHow: ['So kommst du zur Strategie', 'How to get your strategy'],
   strategyHow1: ['Fahre im Spiel mindestens 3 saubere Runden (Training reicht), dann kennt Telemu Rundenzeit und Verbrauch.', 'Drive at least 3 clean laps (practice is fine) so Telemu knows lap time and consumption.'],
   strategyHow2: ['Drücke „Werte aus dem Spiel übernehmen“. Die Felder mit „Spiel“ werden gefüllt, die mit „selbst“ trägst du ein. Die Vorgabewerte dort sind nur Platzhalter, nicht gemessen.', 'Press “Take values from the game”. “Game” fields are filled, “yours” you enter. Their default values are placeholders, not measurements.'],
@@ -219,7 +219,7 @@ const d: Record<string, [string, string]> = {
   tracks: ['Strecken & Training', 'Tracks & training'], notes: ['Deine Notizen', 'Your notes'], notesHint: ['Bremspunkte, Gänge, Kerbs …', 'Braking points, gears, kerbs …'], trainingTitle: ['Training', 'Training'], theoretical: ['Mögliche Bestzeit', 'Theoretical best'], trainHere: ['Hier liegt am meisten: Abschnitte {0}.', 'Most to gain in segments {0}.'], needLaps: ['Ab 3 gültigen Runden.', 'Needs 3 valid laps.'],
   broadcast: ['Broadcast & Baukasten', 'Broadcast & builder'], broadcastHelp: ['In OBS als Browserquelle einfügen, Hintergrund ist transparent.', 'Add as a browser source in OBS; background is transparent.'], ownOverlay: ['Eigenes Overlay / MFD', 'Own overlay / MFD'], ownHelp: ['Felder wählen, sortieren und Spalten festlegen. Läuft als Overlay, in OBS oder auf dem Tablet.', 'Pick fields, order them and set columns. Use as overlay, in OBS or on a tablet.'], columns: ['Spalten', 'Columns'],
   w_tower: ['Zeitenturm', 'Timing tower'], w_battle: ['Zweikampf', 'Battle box'], w_ticker: ['Session-Leiste', 'Session bar'], w_custom: ['Eigenes Overlay', 'Own overlay'], rainNow: ['Regen', 'Rain'], brakeBias: ['Bremsbalance vorn', 'Front brake bias'],
-    disclaimer: ['Inoffizielles Fanprojekt. Nicht verbunden mit oder geprüft von Studio 397, Motorsport Games, ACO, FIA oder Fahrzeugherstellern. Alle Marken gehören ihren Inhabern.', 'Unofficial fan project. Not affiliated with or endorsed by Studio 397, Motorsport Games, ACO, FIA or car makers. All trademarks belong to their owners.'],
+    disclaimer: ['Inoffizielles Fanprojekt. Nicht verbunden mit oder geprüft von Studio 397, Motorsport Games, iRacing.com, Kunos Simulazioni, 505 Games, ACO, FIA oder Fahrzeugherstellern. Alle Marken gehören ihren Inhabern.', 'Unofficial fan project. Not affiliated with or endorsed by Studio 397, Motorsport Games, iRacing.com, Kunos Simulazioni, 505 Games, ACO, FIA or car makers. All trademarks belong to their owners.'],
   w_dash: ['Live-Dash', 'Live dash'], w_inputs: ['Pedale & Lenkung', 'Inputs'], w_relative: ['Relative', 'Relative'], w_standings: ['Klassement', 'Standings'], w_fuel: ['Sprit & Energie', 'Fuel & energy'], w_tyres: ['Reifen', 'Tyres'], w_radar: ['Radar (experimentell)', 'Radar (experimental)'], w_engineer: ['Hinweise', 'Messages'], w_map: ['Streckenkarte', 'Track map'],
   a_fuelCritical: ['Reserve kritisch: noch {0} Runden. In die Box!', 'Critical: {0} laps left. Box now!'], a_pitWindow: ['Boxenfenster: Reichweite {0} Runden.', 'Pit window: {0} laps of range.'], a_consumptionHigh: ['Verbrauch hoch: {0} l statt Ø {1} l.', 'High consumption: {0} l vs avg {1} l.'], a_tyreWear: ['Reifenprofil bei {0} %.', 'Tyre tread at {0} %.'], a_flat: ['Reifenschaden!', 'Flat tyre!'], a_tyreHot: ['Reifen heiß: {0} °C (optimal {1} °C).', 'Tyres hot: {0} °C (optimum {1} °C).'], a_penalty: ['Offene Strafen: {0}', 'Pending penalties: {0}'], a_rain: ['Regen: {0} %.', 'Rain: {0} %.'], a_damage: ['Fahrzeug beschädigt.', 'Car damaged.'], a_paceBetter: ['Pace verbessert: {0} s pro Runde.', 'Pace improving: {0} s per lap.'], a_paceWorse: ['Du verlierst {0} s pro Runde.', 'You are losing {0} s per lap.'],
 };

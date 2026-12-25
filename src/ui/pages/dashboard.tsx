@@ -4,6 +4,8 @@ import { arrange, clamp, flow, type Box } from '../../core/layout';
 import { t, fmt, fmtTime, fmtClock } from '../i18n';
 import { call, type PageProps } from '../bridge';
 import { widgets } from '../widgets';
+import { HelpDialog } from '../help';
+import { TILES } from '../helptext';
 import { TyreAdviceView, boxText } from './tyres';
 import { Card, Stat, Table } from './common';
 
@@ -124,14 +126,15 @@ export function Dashboard({ state, snap, lang, refresh }: PageProps) {
       </div>
       {edit && <p><small>{t(lang, 'layoutHint')}</small></p>}
       {snap?.box && snap.box.lapsLeft <= 5 && <div className={'boxcall' + (snap.box.lapsLeft ? '' : ' now')}>{boxText(lang, snap.box)}</div>}
+      {info && <HelpDialog lang={lang} title={t(lang, TITLES[info])} body={TILES[info] ?? []} close={() => setInfo('')} />}
       <div ref={grid} className={'tiles' + (edit ? ' edit' : '')}>
         {layout.map((tile) => (
-          <section key={tile.id} className={`card t-${tile.id}`} style={{ '--x': tile.x + 1, '--y': tile.y + 1, '--w': tile.w, '--h': tile.h } as CSSProperties}>
+          <section key={tile.id} data-tile={tile.id} data-title={t(lang, TITLES[tile.id])} className={`card t-${tile.id}`} style={{ '--x': tile.x + 1, '--y': tile.y + 1, '--w': tile.w, '--h': tile.h } as CSSProperties}>
             <h2 onPointerDown={(e) => down(e, tile, false)} onPointerMove={move} onPointerUp={up}>{t(lang, TITLES[tile.id])}
-              <button className={'pop info' + (info === tile.id ? ' primary' : '')} title={t(lang, 'whatIs')} onClick={() => setInfo(info === tile.id ? '' : tile.id)}>ⓘ</button>
+              <button className="pop info" title={t(lang, 'whatIs')} onClick={() => setInfo(tile.id)}>?</button>
               <button className={'pop' + (overlays[WINDOW[tile.id] ?? tile.id]?.on ? ' primary' : '')} title={t(lang, 'popout')} onClick={() => call('popout', WINDOW[tile.id] ?? tile.id).then(refresh)}>⧉</button>{edit && <span className="tools">
               <button title={t(lang, 'delete')} onClick={() => store(layout.filter((x) => x.id !== tile.id))}>✕</button></span>}</h2>
-            <div className="body">{info === tile.id && <p className="tileinfo">{t(lang, 'i_' + tile.id)}</p>}{content(tile.id)}</div>
+            <div className="body">{content(tile.id)}</div>
             {edit && <i className="grip" onPointerDown={(e) => down(e, tile, true)} onPointerMove={move} onPointerUp={up} />}
           </section>
         ))}

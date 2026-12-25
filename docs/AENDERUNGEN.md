@@ -1,0 +1,31 @@
+# Änderungen
+
+**Neu in 0.28:** Tour beim ersten Start (Einrichtung im Spiel und wozu die Tabs da sind) und eine Einführung, die jede Kachel erklärt – beides überspringbar · an jeder Kachel ein „?“ mit ausführlicher Erklärung, oben rechts eine Erklärung je Tab.
+
+**Neu in 0.27:** Eine Leiste oben zeigt, welches Spiel gerade aktiv ist, und die App nimmt dessen Farbe an (LMU blau, iRacing rot, AC EVO orange; unter Einstellungen abschaltbar).
+
+**Neu in 0.26:** Telemu erkennt selbst, ob Le Mans Ultimate, iRacing oder Assetto Corsa EVO läuft (unter Einstellungen auch fest wählbar). iRacing und AC EVO sind neu und noch nicht im Spiel geprüft; was ein Spiel nicht liefert, steht in der App dabei.
+
+**Neu in 0.25:** Lenkrad-Dash zeigt Flaggen (rot, Full Course Yellow, gelb, blau) und in der Boxengasse, ob der Limiter an ist · „Testfahrt mitschreiben“ in den Einstellungen speichert Rohwerte auf dem PC zum Nachprüfen.
+
+**Neu in 0.24:** Sechs neue Dashboard-Kacheln (Boxen-Empfehlung, Sprit/Energie/Batterie, Reifenabbau, Sektoren, Lift & Coast, Klassen-Bestzeiten), jede mit Erklärung unter ⓘ · Lenkrad-Dash mit mehreren Seiten, Farbschemata, Kachelstilen und Einblendung bei TC/ABS-Verstellung · Strategie erklärt je Feld, woher der Wert kommt · „Broadcast & Baukasten“ in Reiter mit Schritt-für-Schritt-Anleitung aufgeteilt.
+
+**Neu in 0.23:** Community-Seite neu aufgebaut mit „Einladung kopieren“ · Freunde und Teammitglieder sehen deine schnellsten Runden und laden sie als Vergleich für den Coach (abschaltbar).
+
+**Neu in 0.22:** Der Community-Server ist fest eingetragen: Name eingeben und loslegen, Freunde kommen per Einladungscode dazu.
+
+**Neu in 0.21:** Gesprochene Kurvenansagen (Richtung, Gang, Hinweis) · LMU-Aufzeichnungen (.duckdb) anderer Fahrer als Vergleich laden.
+
+**Neu in 0.20:** Runden-Coach (zeigt auf der Karte, wo du später bremsen oder früher aufs Gas kannst, auch als Overlay) · schnellere Runden anderer als Datei laden und vergleichen · Anleitung für eine kostenlose iPhone-App fürs Dash · Startzeit und Discord-Text im Stintplan · geschätzte Rundenzahl und Grip im Dashboard.
+
+**Neu in 0.19:** Lackierungs-Editor komplett neu: Teile-Liste links, Auto in der Mitte, rechts Reiter für Farbe, Material, 24 Muster, Bilder, Sponsoren, Malen und Presets, unten „In LMU übernehmen“ · Taskleisten-Symbol korrigiert.
+
+**Neu in 0.18:** Runden gehen nicht mehr verloren (Streckenposition wird zwischen den Meldungen des Spiels fortgeschrieben) · Delta läuft ruhiger · Lackierung und Strategie bleiben beim Seitenwechsel · Einladung nötig, um deinem Vermittler beizutreten · viele kleine Fehler behoben. Den Stand je Modul findest du in [STATUS.md](STATUS.md).
+
+**Neu in 0.17:** Freunde, Teams, Liga und Events über den eigenen Vermittler · Dash im Vollbild auf dem iPhone · 3D-Demo wieder entfernt.
+
+**Neu in 0.16:** Startanimation in eigenem Fenster · Update mit einem Klick · Zweitkamera über einen eigenen, kostenlosen Vermittler ([relay/](../relay/)).
+
+**Neu in 0.15:** Lackierungs-Editor mit 3D-Ansicht (eigenes Demo-Auto oder eigenes Modell, keine Spiel-Modelle), Drehgriffen, Ebenenliste, Zoom, Spiegelmodus und mehr Formen · QR-Code für das Dash auf Handy/Tablet · Hardware-Seite entfernt.
+
+**Neu in 0.14:** Update wird vorher erfragt · Startanimation · neues Logo · mehrere Lackierungen je Auto · „Live ins Spiel“ · Bild im Bild für den Broadcast (noch nicht im echten Rennen mit Twitch geprüft).

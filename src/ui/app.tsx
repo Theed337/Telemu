@@ -4,6 +4,8 @@ import { noteText } from './widgets';
 import { Fragment, useEffect, useState, useRef } from 'react';
 import { call, onSnapshot, type AppState } from './bridge';
 import { t } from './i18n';
+import { HelpDialog, Intro, Welcome } from './help';
+import { PAGES } from './helptext';
 import { modules } from './modules';
 import type { Snapshot } from '../core/core';
 
@@ -87,6 +89,10 @@ function App() {
     try { off = localStorage.getItem('gameColors') === 'off'; } catch { /* Farben bleiben an */ }
     document.documentElement.dataset.game = off ? '' : game ?? '';
   }, [game, page]);
+  const [help, setHelp] = useState(false);
+  // Tour beim ersten Start; „intro“ führt durch die Kacheln
+  const [tour, setTour] = useState<'' | 'welcome' | 'intro'>(() => { try { return localStorage.getItem('tourDone') ? '' : 'welcome'; } catch { return ''; } });
+  const endTour = () => { setTour(''); try { localStorage.setItem('tourDone', '1'); } catch { /* kommt beim nächsten Start wieder */ } };
   if (!state) return null;
   const lang = state.settings.lang;
   const Page = (modules.find((m) => m.id === page) ?? modules[0]).page;
@@ -95,6 +101,9 @@ function App() {
   return (
     <div className="app">
       <UpdateDialog state={state} live={!state.settings.demo && !!snap?.frame.session} />
+      {help && <HelpDialog lang={lang} title={t(lang, page)} body={PAGES[page] ?? []} close={() => setHelp(false)} />}
+      {tour === 'welcome' && <Welcome lang={lang} skip={endTour} intro={() => { setPage('dashboard'); setTour('intro'); }} />}
+      {tour === 'intro' && page === 'dashboard' && <Intro lang={lang} close={endTour} />}
       <nav>
         <h1>TELE<span>MU</span></h1>
         {modules.map((m, i) => (
@@ -111,6 +120,8 @@ function App() {
         <header className={'gamebar' + (game ? ' live' : '')}>
           <b>{game ? t(lang, 'g_' + game) : t(lang, state.settings.demo ? 'barDemo' : snap?.gameRunning ? 'gameStarting' : 'barNone')}</b>
           {game && <span>{snap?.frame.session ? snap.frame.session.track.replace(/ · (iRacing|AC EVO)$/, '') : t(lang, 'barMenu')}</span>}
+          <button className="help" onClick={() => setTour('welcome')}>Tour</button>
+          <button className="help" title={t(lang, 'whatIs')} onClick={() => setHelp(true)}>?</button>
         </header>
         {['available', 'downloading', 'ready'].includes(state.update.status) && (
           <div className="banner update">
