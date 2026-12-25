@@ -13,7 +13,7 @@ const d: Record<string, [string, string]> = {
   f_tFL: ['Temp. vorne links', 'Temp front left'], f_tFR: ['Temp. vorne rechts', 'Temp front right'], f_tRL: ['Temp. hinten links', 'Temp rear left'], f_tRR: ['Temp. hinten rechts', 'Temp rear right'],
   f_pFL: ['kPa vorne links', 'kPa front left'], f_pFR: ['kPa vorne rechts', 'kPa front right'], f_pRL: ['kPa hinten links', 'kPa rear left'], f_pRR: ['kPa hinten rechts', 'kPa rear right'],
   f_bFL: ['Bremse VL', 'Brake FL'], f_bFR: ['Bremse VR', 'Brake FR'], f_bRL: ['Bremse HL', 'Brake RL'], f_bRR: ['Bremse HR', 'Brake RR'],
-  inPitLane: ['BOXENGASSE – Limiter an', 'PIT LANE – limiter on'],
+  inPitLane: ['BOXENGASSE', 'PIT LANE'],
   dashLook: ['Aussehen', 'Look'], dashLayout: ['Fertige Layouts:', 'Ready layouts:'], dashColors: ['Farben:', 'Colours:'], dashStyleLabel: ['Kachelstil:', 'Tile style:'],
   dashPopup: ['Große Einblendung, wenn du TC, ABS, Motormapping oder Bremsbalance verstellst', 'Big pop-up when you change TC, ABS, engine map or brake bias'], dashBanner: ['Box-Warnung und Boxengasse über jeder Seite anzeigen', 'Show box call and pit lane on every page'],
   dashPages: ['Seiten:', 'Pages:'], dashNewPage: ['Seite', 'Page'], dashPageName: ['Name der Seite', 'Page name'], dashDelPage: ['Seite löschen', 'Delete page'], dashAutoColor: ['Farbe vom Schema', 'Use scheme colour'],
