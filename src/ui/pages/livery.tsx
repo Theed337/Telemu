@@ -12,7 +12,17 @@ const SPONSORS = [['NORDWERK', '#ffffff', 'Arial Black'], ['VOLTARA', '#ffd400',
 const storedLogos = (): string[] => { try { return JSON.parse(localStorage.getItem('logos') ?? '[]') as string[]; } catch { return []; } };
 const empty: Design = { size: 2048, base: '#1b2a41', elements: [] };
 
+interface Saved { id: string; name: string; thumb: string; active: boolean }
+
 export function Livery({ lang }: PageProps) {
+  const [saved, setSaved] = useState<Saved[]>([]);
+  const [current, setCurrent] = useState('');
+  const [title, setTitle] = useState('');
+  const [toRemove, setToRemove] = useState('');
+  const [liveGame, setLiveGame] = useState(false);
+  const drafts = useRef<Record<string, Design>>({});
+  const stored = useRef(''); // zuletzt gespeicherter Stand der gewählten Lackierung
+  const inGame = useRef(''); // Stand, der zuletzt ins Spiel geschrieben wurde
   const [files, setFiles] = useState<string[]>([]);
   const [template, setTemplate] = useState<Template | null>(null);
   const [regionBase, setRegionBase] = useState<HTMLCanvasElement | null>(null);
@@ -82,7 +92,40 @@ export function Livery({ lang }: PageProps) {
       setTemplate(next); setMsg(next.parts ? t(lang, 'partsFound', [String(next.parts.parts.length)]) : '');
     } finally { setBusy(false); }
   };
-  const openTemplate = (name: string) => guard(async () => load(name, await call<Uint8Array>('liveryRead', name)));
+  const list = (name = template?.name) => call<Saved[]>('liveryList', name ?? '').then(setSaved);
+  const openTemplate = (name: string) => guard(async () => {
+    const bytes = await call<Uint8Array>('liveryRead', name);
+    setLiveGame(false); inGame.current = ''; // sonst würde das Öffnen die Lackierung im Spiel überschreiben
+    // Entwurf je Auto merken, damit beim Wechseln nichts verloren geht
+    if (template) drafts.current[template.name] = design;
+    await load(name, bytes);
+    setDesign(drafts.current[name] ?? empty); setHistory([]); setSelected(0); setCurrent(''); setTitle('');
+    await list(name);
+  });
+  const thumbnail = () => {
+    const full = canvasOf(width, height);
+    render(full, design, template, regionBase, 'paint', { wire: false });
+    const small = canvasOf(192, 192);
+    small.getContext('2d')!.drawImage(full, 0, 0, 192, 192);
+    return small.toDataURL('image/jpeg', 0.75);
+  };
+  const store = (asNew: boolean) => guard(async () => {
+    const name = (asNew || !current ? '' : title) || title || `${t(lang, 'livery1')} ${saved.length + 1}`;
+    const id = await call<string>('liveryStore', { id: asNew ? '' : current, name: asNew && saved.some((x) => x.name === name) ? `${name} (2)` : name, template: template?.name ?? '', thumb: thumbnail(), design: JSON.stringify(design), inGame: inGame.current === JSON.stringify(design) });
+    stored.current = JSON.stringify(design);
+    setCurrent(id); await list();
+  });
+  const loadSaved = (entry: Saved) => guard(async () => {
+    const json = await call<string | null>('liveryLoad', entry.id);
+    if (!json) return;
+    const next = JSON.parse(json) as Design;
+    await Promise.all(next.elements.filter((e) => e.src?.startsWith('data:image/')).map((e) => loadImage(e.src!)));
+    change(next); stored.current = json; setSelected(0); setCurrent(entry.id); setTitle(entry.name);
+  });
+  const remove = (id: string) => guard(async () => {
+    if (toRemove !== id) { setToRemove(id); return; } // zweiter Klick löscht
+    await call('liveryDelete', id); setToRemove(''); if (current === id) setCurrent(''); await list();
+  });
   const openFile = (kind: 'template' | 'logo' | 'region' | 'project') => guard(async () => {
     const f = await call<{ name: string; bytes: Uint8Array } | null>('liveryOpen', kind);
     if (!f) return;
@@ -139,7 +182,7 @@ export function Livery({ lang }: PageProps) {
       : tool === 'brush' ? { ...e, points: [...e.points!, [x, y] as [number, number]] } : { ...e, x: x - d.dx, y: y - d.dy })) }));
   };
 
-  const exportAll = (toGame: boolean) => guard(async () => {
+  const exportAll = (toGame: boolean, auto = false) => guard(async () => {
     const tga = (which: Target) => {
       const c = canvasOf(width, height);
       render(c, design, template, regionBase, which, null);
@@ -147,9 +190,19 @@ export function Livery({ lang }: PageProps) {
     };
     // Material-Karte nur mitschreiben, wenn sie bearbeitet wurde
     const region = regionBase || template?.region || design.materials || design.elements.some((e) => e.target === 'region') ? tga('region') : null;
-    const where = await call<string>('liveryExport', tga('paint'), region, toGame);
-    if (where) setMsg(t(lang, 'exported', [where]));
+    const where = await call<string>('liveryExport', tga('paint'), region, toGame, stored.current === JSON.stringify(design) ? current : '', auto);
+    if (where && toGame) inGame.current = JSON.stringify(design);
+    if (where) setMsg(t(lang, auto ? 'liveSaved' : 'exported', [where]));
+    else if (auto) { setLiveGame(false); setMsg(t(lang, 'noGameDir')); }
+    if (where && toGame) await list();
   });
+
+  // Live ins Spiel: kurz nach der letzten Änderung speichern, in LMU reicht dann RELOAD
+  useEffect(() => {
+    if (!liveGame || !template) return;
+    const timer = setTimeout(() => void exportAll(true, true), 1500);
+    return () => clearTimeout(timer);
+  }, [liveGame, design, template, regionBase]);
 
   const num = (k: 'x' | 'y' | 'w' | 'h' | 'rot', label: string) => (
     <label key={k}>{label}<input type="number" value={Math.round(el![k])} onChange={(e) => patch({ [k]: Number(e.target.value) })} /></label>
@@ -162,13 +215,31 @@ export function Livery({ lang }: PageProps) {
         <button onClick={() => openFile('template')}>{t(lang, 'openTemplate')}</button>
         <button onClick={() => openFile('project')}>{t(lang, 'openProject')}</button>
         <button onClick={() => call('liverySave', JSON.stringify({ ...design, template: template?.name }))}>{t(lang, 'saveProject')}</button>
+        <label className="row"><input type="checkbox" checked={liveGame} disabled={!template} onChange={(e) => setLiveGame(e.target.checked)} />{t(lang, 'liveGame')}</label>
         <span />
         <button onClick={() => exportAll(false)}>{t(lang, 'exportFile')}</button>
         <button className="primary" onClick={() => exportAll(true)}>{t(lang, 'exportGame')}</button>
       </div>
       {busy && <div className="msg">{t(lang, 'loadingTemplate')}</div>}
       {msg && <div className="msg">{msg}</div>}
+      {liveGame && <p><small>{t(lang, 'liveHint')}</small></p>}
       <div className="lv-main">
+        <div className="lv-list">
+          <b>{t(lang, 'myLiveries')}</b>
+          {!template && <p><small>{t(lang, 'pickFirst')}</small></p>}
+          {template && <>
+            <input value={title} placeholder={t(lang, 'liveryName')} onChange={(e) => setTitle(e.target.value)} />
+            {current && <button onClick={() => store(false)}>{t(lang, 'saveChanges')}</button>}
+            <button className="primary" onClick={() => store(true)}>{t(lang, 'saveNew')}</button>
+            {saved.map((x) => (
+              <div key={x.id} className={'entry' + (x.id === current ? ' sel' : '')}>
+                <img src={x.thumb} alt="" onClick={() => loadSaved(x)} />
+                <span>{x.name}{x.active && <i>{t(lang, 'activeInGame')}</i>}</span>
+                <button className="danger" onClick={() => remove(x.id)}>{toRemove === x.id ? t(lang, 'delete') + '?' : '✕'}</button>
+              </div>
+            ))}
+          </>}
+        </div>
         <div>
           <div className="toolbar">
             {(['paint', 'region'] as const).map((k) => <button key={k} className={target === k ? 'primary' : ''} onClick={() => { setTarget(k); setSelected(0); if (k === 'region') setColor('#ffffff'); }}>{t(lang, 'lv_' + k)}</button>)}

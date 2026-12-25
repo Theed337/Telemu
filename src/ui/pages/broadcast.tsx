@@ -4,7 +4,7 @@ import { call, type PageProps } from '../bridge';
 import { FIELDS } from '../widgets';
 import { Card, Table } from './common';
 
-export function Broadcast({ state, lang, refresh }: PageProps) {
+export function Broadcast({ state, snap, lang, refresh }: PageProps) {
   const s = state.settings;
   const set = (patch: object) => call('setSettings', patch).then(refresh);
   const move = (i: number, by: number) => {
@@ -14,8 +14,25 @@ export function Broadcast({ state, lang, refresh }: PageProps) {
     void set({ customFields: list });
   };
   const url = (w: string) => `http://127.0.0.1:${s.port}/overlay?w=${w}`;
+  const pip = s.pip;
+  const setPip = (patch: object) => set({ pip: { ...pip, ...patch } });
+  const pipUrl = `http://localhost:${s.port}/overlay?w=pip`;
+  const cars = [...(snap?.frame.cars ?? [])].sort((a, b) => a.place - b.place);
   return (
     <div className="cards">
+      <Card title={t(lang, 'pipTitle')} wide>
+        <p>{t(lang, 'pipHelp')}</p>
+        <div className="toolbar">
+          <button className={pip.on ? 'primary' : ''} onClick={() => setPip({ on: !pip.on })}>{t(lang, pip.on ? 'pipOn' : 'pipOff')}</button>
+          <select value={pip.source} onChange={(e) => setPip({ source: e.target.value })}>{['obs', 'twitch', 'none'].map((v) => <option key={v} value={v}>{t(lang, 'pip_' + v)}</option>)}</select>
+          <code>{pipUrl}</code><button onClick={() => navigator.clipboard.writeText(pipUrl)}>{t(lang, 'copy')}</button>
+          <label className="row"><input type="checkbox" checked={!!s.overlays.pip?.on} onChange={(e) => set({ overlays: { ...s.overlays, pip: { ...s.overlays.pip, on: e.target.checked } } })} />Desktop</label>
+        </div>
+        {cars.length ? <Table head={['P', t(lang, 'driver'), t(lang, 'twitchChannel'), '']} rows={cars.map((c) => [c.place, c.driver,
+          <input key={c.driver} defaultValue={pip.channels[c.driver] ?? ''} placeholder="kanalname" onBlur={(e) => setPip({ channels: { ...pip.channels, [c.driver]: e.target.value.trim() } })} />,
+          <button className={pip.car === c.id && pip.on ? 'primary' : ''} onClick={() => setPip({ car: c.id, on: true })}>{t(lang, 'pipShow')}</button>])} />
+          : <p>{t(lang, 'noData')}</p>}
+      </Card>
       <Card title={t(lang, 'broadcast')} wide>
         <p>{t(lang, 'broadcastHelp')}</p>
         <Table head={['', t(lang, 'obsUrl'), '', '']} rows={['tower', 'battle', 'ticker'].map((w) => [t(lang, 'w_' + w), <code>{url(w)}</code>,

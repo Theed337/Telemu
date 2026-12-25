@@ -30,9 +30,40 @@ if (q.get('edit')) {
 }
 
 const es = new EventSource('/events' + (q.get('token') ? `?token=${encodeURIComponent(q.get('token')!)}` : ''));
+// Bild-im-Bild wird nur gezielt geändert: ein neu gebautes <iframe> würde den Stream neu laden
+let shownChannel = '';
+function pip(s: Snapshot & { pip?: { on: boolean; car: number; source: string; channels: Record<string, string> } }) {
+  if (!root.firstElementChild?.classList.contains('pip')) {
+    root.innerHTML = '<div class="pip"><div class="video"></div><div class="who"><b></b><em></em><span></span></div></div>';
+    shownChannel = '';
+  }
+  const box = root.firstElementChild as HTMLElement, cfg = s.pip;
+  const car = cfg?.on ? s.frame.cars.find((c) => c.id === cfg.car) : undefined;
+  box.style.display = car ? '' : 'none';
+  const name = car ? cfg!.channels[car.driver] ?? '' : '';
+  const channel = car && cfg!.source === 'twitch' && /^[A-Za-z0-9_]{3,25}$/.test(name) ? name : '';
+  if (channel !== shownChannel) {
+    shownChannel = channel;
+    const video = box.querySelector('.video')!;
+    video.replaceChildren();
+    if (channel) {
+      const f = document.createElement('iframe');
+      f.src = `https://player.twitch.tv/?channel=${channel}&parent=${location.hostname}&muted=true&autoplay=true`;
+      f.allow = 'autoplay';
+      video.append(f);
+    }
+  }
+  if (!car) return;
+  box.classList.toggle('nosource', cfg!.source === 'none');
+  box.querySelector('b')!.textContent = `P${car.place}`;
+  box.querySelector('em')!.textContent = /#\s*(\d+)/.exec(car.vehicle)?.[1] ?? '';
+  box.querySelector('span')!.textContent = car.driver;
+}
+
 es.onmessage = (e) => {
   const s = JSON.parse(e.data) as Snapshot & { lang: Lang };
   const l = s.lang;
+  if (id === 'pip') { if (s.frame.session) pip(s); else root.innerHTML = ''; return; }
   // Broadcast-Widgets brauchen kein eigenes Fahrzeug
   const ready = ['tower', 'ticker', 'weather'].includes(id) ? s.frame.session : s.frame.player && s.plan;
   root.innerHTML = (s.frame.source === 'demo' ? '<div class="demo">DEMO</div>' : '') + (ready ? widgets[id]?.(s, l) ?? '' : '');

@@ -18,12 +18,13 @@ import { OverlayServer } from './overlayServer';
 import { Updater } from './updater';
 
 import { DASH_PRESETS, type DashDesign } from '../core/dash';
-const WIDGETS = ['dash', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'map', 'spotter', 'tower', 'battle', 'ticker', 'custom', 'session', 'lap', 'pressure', 'weather', 'saving', 'trend', 'duel', 'status', 'timing', 'laps', 'controls', 'chart_tyres', 'chart_pressure', 'chart_brakes', 'chart_env', 'chart_fuel', 'wheel'] as const;
+import { createHash } from 'node:crypto';
+const WIDGETS = ['dash', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'map', 'spotter', 'tower', 'battle', 'ticker', 'custom', 'session', 'lap', 'pressure', 'weather', 'saving', 'trend', 'duel', 'status', 'timing', 'laps', 'controls', 'chart_tyres', 'chart_pressure', 'chart_brakes', 'chart_env', 'chart_fuel', 'wheel', 'pip'] as const;
 interface Settings {
-  lang: 'de' | 'en'; demo: boolean; port: number; lan: boolean; reserveLaps: number; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; wheelDash: DashDesign;
+  lang: 'de' | 'en'; demo: boolean; port: number; lan: boolean; reserveLaps: number; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; wheelDash: DashDesign; pip: { on: boolean; car: number; source: 'none' | 'obs' | 'twitch'; channels: Record<string, string> };
   overlays: Record<string, { on: boolean; bounds?: Electron.Rectangle; scale?: number; opacity?: number; bg?: number; locked?: boolean }>;
 }
-const defaults: Settings = { lang: 'de', demo: false, port: 8642, lan: false, reserveLaps: 1, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, wheelDash: DASH_PRESETS.gt, overlays: {} };
+const defaults: Settings = { lang: 'de', demo: false, port: 8642, lan: false, reserveLaps: 1, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, wheelDash: DASH_PRESETS.gt, pip: { on: false, car: -1, source: 'obs', channels: {} }, overlays: {} };
 
 let settings: Settings;
 let win: BrowserWindow | null = null;
@@ -111,8 +112,9 @@ function findTelemetryDir(): string {
   return '';
 }
 
-function overlayUrl(w: string) { return `http://127.0.0.1:${settings.port}/overlay?w=${w}&lang=${settings.lang}`; }
-const BASE: Record<string, [number, number]> = { standings: [480, 320], tower: [380, 520], relative: [380, 260], duel: [520, 150], ticker: [640, 80], battle: [520, 130], spotter: [420, 110], map: [390, 360], status: [900, 110], timing: [360, 330], laps: [520, 340], chart_tyres: [440, 240], chart_pressure: [440, 240], chart_brakes: [440, 240], chart_env: [440, 240], chart_fuel: [400, 260], wheel: [800, 480], tyres: [360, 320] };
+// Der Twitch-Player erlaubt als Einbettungsziel nur "localhost", nicht die IP-Adresse
+function overlayUrl(w: string) { return `http://${w === 'pip' ? 'localhost' : '127.0.0.1'}:${settings.port}/overlay?w=${w}&lang=${settings.lang}`; }
+const BASE: Record<string, [number, number]> = { standings: [480, 320], tower: [380, 520], relative: [380, 260], duel: [520, 150], ticker: [640, 80], battle: [520, 130], spotter: [420, 110], map: [390, 360], status: [900, 110], timing: [360, 330], laps: [520, 340], chart_tyres: [440, 240], chart_pressure: [440, 240], chart_brakes: [440, 240], chart_env: [440, 240], chart_fuel: [400, 260], wheel: [800, 480], pip: [440, 330], tyres: [360, 320] };
 const clamp = (v: number | undefined, min: number, max: number, fallback: number) => Math.min(max, Math.max(min, v ?? fallback));
 function syncOverlays() {
   for (const id of WIDGETS) {
@@ -186,6 +188,28 @@ function readLimited(path: string) {
   return { name: basename(path), bytes: readFileSync(path) };
 }
 let templates: string[] = [];
+const backedUp = new Set<string>();
+interface LiveryEntry { id: string; name: string; template: string; thumb: string; design: string; created: number; hash: string }
+const liveryDir = () => join(dataDir(), 'liveries');
+function liveryFile(id: string) {
+  if (!/^[a-z0-9]+$/.test(id)) throw new Error('forbidden');
+  return join(liveryDir(), id + '.json');
+}
+function readLivery(id: string): LiveryEntry | null {
+  try { return JSON.parse(readFileSync(liveryFile(id), 'utf8')) as LiveryEntry; } catch { return null; }
+}
+function writeLivery(e: LiveryEntry) { mkdirSync(liveryDir(), { recursive: true }); writeFileSync(liveryFile(e.id), JSON.stringify(e)); }
+const liveries = () => (existsSync(liveryDir()) ? readdirSync(liveryDir()).filter((f) => /^[a-z0-9]+\.json$/.test(f)).map((f) => readLivery(f.slice(0, -5))).filter((e): e is LiveryEntry => !!e) : []);
+const sha1 = (data: Uint8Array) => createHash('sha1').update(data).digest('hex');
+/** Prüfsumme der Lackierung, die gerade im Spielordner liegt (nur bei Änderung neu gelesen). */
+let activeCache = { key: '', hash: '' };
+function activeHash() {
+  const file = gameDir() ? join(gameDir(), 'UserData', 'Liveries', 'customskin.tga') : '';
+  if (!file || !existsSync(file)) return '';
+  const s = statSync(file), key = `${file}:${s.size}:${s.mtimeMs}`;
+  if (activeCache.key !== key) activeCache = { key, hash: sha1(readFileSync(file)) };
+  return activeCache.hash;
+}
 let setupFiles: string[] = [];
 const setupDir = () => (gameDir() ? join(gameDir(), 'UserData', 'player', 'Settings') : '');
 function setupPath(name: string) {
@@ -224,13 +248,28 @@ const api: Record<string, (...a: any[]) => unknown> = {
     });
     return r.canceled ? null : readLimited(r.filePaths[0]);
   },
+  liveryList(template: string) {
+    const current = activeHash();
+    return liveries().filter((e) => e.template === template).sort((a, b) => a.created - b.created)
+      .map((e) => ({ id: e.id, name: e.name, thumb: e.thumb, active: !!current && e.hash === current }));
+  },
+  liveryStore(entry: { id: string; name: string; template: string; thumb: string; design: string; inGame?: boolean }) {
+    const old = entry.id ? readLivery(entry.id) : null;
+    const id = old?.id ?? Date.now().toString(36);
+    writeLivery({ id, name: String(entry.name).slice(0, 60), template: String(entry.template), thumb: String(entry.thumb), design: String(entry.design), created: old?.created ?? Date.now(), hash: entry.inGame ? activeHash() : old && old.design === entry.design ? old.hash : '' });
+    return id;
+  },
+  liveryLoad: (id: string) => readLivery(id)?.design ?? null,
+  liveryDelete(id: string) { if (readLivery(id)) unlinkSync(liveryFile(id)); },
   async liverySave(json: string) {
     const r = await dialog.showSaveDialog(win!, { defaultPath: 'lackierung.telemu.json' });
     if (!r.canceled && r.filePath) writeFileSync(r.filePath, json);
   },
   /** Schreibt customskin.tga (und ggf. _region). Vorhandene Dateien werden vorher gesichert. */
-  async liveryExport(paint: Uint8Array, region: Uint8Array | null, toGame: boolean) {
+  async liveryExport(paint: Uint8Array, region: Uint8Array | null, toGame: boolean, id = '', auto = false) {
     let dir = '';
+    // Beim automatischen Speichern nie einen Ordner-Dialog öffnen
+    if (auto && !gameDir()) return '';
     if (toGame && gameDir()) dir = join(gameDir(), 'UserData', 'Liveries');
     else {
       const r = await dialog.showOpenDialog(win!, { properties: ['openDirectory', 'createDirectory'] });
@@ -242,12 +281,15 @@ const api: Record<string, (...a: any[]) => unknown> = {
     for (const [name, data] of [['customskin.tga', paint], ['customskin_region.tga', region]] as const) {
       if (!data) continue;
       const target = join(dir, name);
-      if (existsSync(target)) {
+      // Beim Live-Speichern nur einmal je Programmstart sichern, sonst läuft die Platte voll
+      if (existsSync(target) && !(auto && backedUp.has(name))) {
+        backedUp.add(name);
         mkdirSync(join(dataDir(), 'livery-backups'), { recursive: true });
         copyFileSync(target, join(dataDir(), 'livery-backups', `${stamp}-${name}`));
       }
       writeFileSync(target, data);
     }
+    if (id && toGame) { const e = readLivery(id); if (e) writeLivery({ ...e, hash: sha1(paint) }); }
     return dir;
   },
 
@@ -330,6 +372,7 @@ const api: Record<string, (...a: any[]) => unknown> = {
   openDataDir: () => shell.openPath(dataDir()),
   checkUpdate: () => updater.check(),
   installUpdate: () => updater.install(),
+  downloadUpdate: () => updater.download(),
 };
 
 async function start() {
@@ -358,6 +401,17 @@ async function start() {
   await win.loadFile(join(__dirname, 'index.html'));
   win.on('closed', () => { win = null; app.quit(); });
   syncOverlays();
+  let asked = '';
+  updater.onAvailable = (version) => {
+    // Während einer Session nicht mit einem Fenster stören, der Hinweis in der App bleibt stehen
+    if (!win || asked === version || (snapshot?.frame.source === 'live' && snapshot.frame.session)) return;
+    asked = version;
+    const de = settings.lang === 'de';
+    void dialog.showMessageBox(win, { type: 'question', title: 'Telemu', buttons: de ? ['Jetzt laden', 'Später'] : ['Download now', 'Later'], defaultId: 0, cancelId: 1,
+      message: de ? `Telemu ${version} ist verfügbar` : `Telemu ${version} is available`,
+      detail: de ? 'Update laden und installieren? Telemu startet danach neu.' : 'Download and install the update? Telemu restarts afterwards.' })
+      .then((r) => { if (r.response === 0) updater.download(); });
+  };
   updater.start(log);
   globalShortcut.register('Control+Shift+E', () => setEdit(!edit));
   globalShortcut.register('Control+Shift+O', () => {
@@ -372,7 +426,7 @@ async function start() {
       snapshot.gameRunning = gameRunning;
       const track = snapshot.frame.source === 'live' ? snapshot.frame.session?.track : undefined;
       snapshot.trackLine = track ? trackLines[track] ?? null : null;
-      if (++n % 2 === 0) server.broadcast({ ...snapshot, lang: settings.lang, custom: { fields: settings.customFields, columns: settings.customColumns }, wheel: settings.wheelDash });
+      if (++n % 2 === 0) server.broadcast({ ...snapshot, lang: settings.lang, custom: { fields: settings.customFields, columns: settings.customColumns }, wheel: settings.wheelDash, pip: settings.pip });
       if (n % 4 === 0) win?.webContents.send('snapshot', snapshot);
     } catch (e) { log(e); }
   }, 33);

@@ -18,6 +18,7 @@ jobs:
           Start-Process (Get-ChildItem old/*.exe).FullName -ArgumentList '/S' -Wait
           $exe = (Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter Telemu.exe | Select-Object -First 1).FullName
           Write-Host "Installiert: $((Get-Item $exe).VersionInfo.ProductVersion), erwartet danach: $new"
+          $env:TELEMU_AUTO_UPDATE = '1'
           Start-Process $exe
           foreach ($i in 1..60) {
             Start-Sleep 5

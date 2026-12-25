@@ -4,6 +4,8 @@ Kostenlose, lokale Companion-App für **Le Mans Ultimate** unter Windows 10/11: 
 
 > Inoffizielles Fanprojekt. Nicht verbunden mit, unterstützt oder geprüft von Studio 397, Motorsport Games, dem ACO, der FIA oder Fahrzeugherstellern. Alle Marken gehören ihren Inhabern.
 
+**Neu in 0.14:** Update wird vorher erfragt · Startanimation · neues Logo · mehrere Lackierungen je Auto · „Live ins Spiel“ · Bild im Bild für den Broadcast (noch nicht im echten Rennen mit Twitch geprüft).
+
 ## Installieren
 1. Unter [Releases](https://github.com/Theed337/Telemu/releases/latest) die Datei `Telemu-Setup-x.y.z.exe` laden und ausführen.
 2. Der Installer ist nicht signiert. Meldet Windows SmartScreen „Der Computer wurde geschützt“: *Weitere Informationen* → *Trotzdem ausführen*.

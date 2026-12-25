@@ -5,6 +5,24 @@ import { t } from './i18n';
 import { modules } from './modules';
 import type { Snapshot } from '../core/core';
 
+/** Startanimation: einmal je Start, Klick oder Taste überspringt. Ohne Videodatei erscheint nichts. */
+function Intro() {
+  const [done, setDone] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const end = () => setDone(true);
+  useEffect(() => {
+    const limit = setTimeout(end, 8000);
+    window.addEventListener('keydown', end, { once: true });
+    return () => { clearTimeout(limit); window.removeEventListener('keydown', end); };
+  }, []);
+  if (done) return null;
+  return (
+    <div className="intro" style={playing ? undefined : { visibility: 'hidden' }} onClick={end}>
+      <video src="intro.webm" autoPlay muted onPlaying={() => setPlaying(true)} onEnded={end} onError={end} />
+    </div>
+  );
+}
+
 function App() {
   const [state, setState] = useState<AppState | null>(null);
   const [snap, setSnap] = useState<Snapshot | null>(null);
@@ -52,6 +70,7 @@ function App() {
   const connected = !!snap?.frame.session || link?.state === 'noSession';
   return (
     <div className="app">
+      <Intro />
       <nav>
         <h1>TELE<span>MU</span></h1>
         {modules.map((m, i) => (
@@ -62,12 +81,13 @@ function App() {
         ))}
         <div className={'status ' + (connected ? 'on' : '')}>{t(lang, connected ? 'connected' : snap?.gameRunning ? 'gameStarting' : 'disconnected')}</div>
         <small>v{state.version}</small>
-        {['downloading', 'ready'].includes(state.update.status) && <small>{t(lang, 'up_' + state.update.status, [state.update.version, state.update.percent])}</small>}
+        {['available', 'downloading', 'ready'].includes(state.update.status) && <small>{t(lang, 'up_' + state.update.status, [state.update.version, state.update.percent])}</small>}
       </nav>
       <main>
-        {['downloading', 'ready'].includes(state.update.status) && (
+        {['available', 'downloading', 'ready'].includes(state.update.status) && (
           <div className="banner update">
             <b>{t(lang, 'up_' + state.update.status, [state.update.version, state.update.percent])}</b>
+            {state.update.status === 'available' && <button className="primary" onClick={() => call('downloadUpdate').then(refresh)}>{t(lang, 'downloadNow')}</button>}
             {state.update.status === 'ready' && <button className="primary" onClick={() => call('installUpdate')}>{t(lang, 'installNow')}</button>}
           </div>
         )}

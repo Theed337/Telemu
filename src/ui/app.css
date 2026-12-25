@@ -86,3 +86,11 @@ textarea{width:100%;background:#0f1216;color:#e8ecf0;border:1px solid #333a45;bo
 .dashgrid{position:absolute;inset:4px;display:grid;grid-template-columns:repeat(12,1fr);grid-template-rows:repeat(8,1fr);gap:3px}
 .dashgrid div{position:relative;border:1px dashed #ffffff30;border-radius:5px;cursor:move;touch-action:none}.dashgrid div.sel{border:2px solid var(--accent)}
 .dashgrid i{position:absolute;right:0;bottom:0;width:14px;height:14px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 50%,var(--accent) 50%)}
+.livery .lv-main{grid-template-columns:170px minmax(0,1fr) 300px}
+.lv-list{display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 130px);overflow:auto}
+.lv-list .entry{border:1px solid var(--line);border-radius:6px;padding:4px;position:relative}.lv-list .entry.sel{border-color:var(--accent)}
+.lv-list .entry img{width:100%;display:block;cursor:pointer;border-radius:4px}.lv-list .entry span{font-size:12px;display:block}
+.lv-list .entry i{font-style:normal;background:var(--accent);color:#0f1114;border-radius:3px;padding:0 4px;margin-left:4px;font-size:11px}
+.lv-list .entry button{position:absolute;top:6px;right:6px;padding:0 6px}
+.intro{position:fixed;inset:0;z-index:50;background:#0f1114;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.intro video{width:min(100%,1280px);image-rendering:pixelated}
