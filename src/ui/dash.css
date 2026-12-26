@@ -26,3 +26,17 @@
 .hud .wheel{width:38px;height:38px;border:5px solid #cfd6de;border-radius:50%!important;border-top-color:var(--accent,#2fd9bd)}
 
 .bp{display:flex;flex-direction:column;gap:6px;text-align:center}.bp-head{display:flex;justify-content:center;gap:18px;font-size:44px;line-height:1}.bp-lamps{display:flex;justify-content:center;gap:14px}.bp-lamps i{width:26px;height:26px;border-radius:50%;background:#333}.bp-lamps i.on{background:#facc15}.bp-bar{height:16px;background:#222;border-radius:4px;overflow:hidden}.bp-bar i{display:block;height:100%;background:#35e0c2}.bp-text{font-size:20px;font-weight:700;min-height:1.3em}.bp.now .bp-lamps i{background:#ef4444}.bp.now .bp-bar i{background:#ef4444}.bp.now .bp-text{background:#ef4444;color:#fff;border-radius:6px;font-size:32px}
+
+/* freie Elemente */
+.wdash{display:block;padding:0}.wdash .f{position:absolute;box-sizing:border-box;margin:0}
+.wdash .f:not(.shape){outline:1.5px solid var(--bg0)}
+.wdash .f.shape{background:transparent;border:0;color:var(--c,var(--txt))}
+.wdash .f.f-rect,.wdash .f.f-ellipse{background:var(--c,var(--tile))}.wdash .f.f-ellipse{border-radius:50%!important}
+.wdash .f img{width:100%;height:100%;object-fit:contain}.wdash .f b.free{font-size:min(70cqh,calc(150cqw / 8))}
+.wdash .f .scale{display:contents}.wdash .f>.scale{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%}
+.wdash .f.f-button{background:#2a2f36;border:2px solid var(--c,#8a939c);border-radius:50%}.wdash .f.f-button.pressed{background:var(--c,var(--acc));color:#05090c;box-shadow:0 0 14px var(--c,var(--acc))}
+.wdash .swheel{width:100cqmin;height:100cqmin;color:var(--c,#cfd6de);transition:transform .07s linear}.wdash .swheel svg{width:100%;height:100%}
+.wdash .pedals{display:flex;gap:6cqw;width:100%;height:100%;justify-content:center}.wdash .pedals .pedal{flex:1}
+.wdash .pedal{display:flex;flex-direction:column;width:100%;height:100%;gap:2px;align-items:center}.wdash .pedal .way{flex:1;width:100%;display:flex;align-items:flex-end;background:#05090ccc;border:2px solid #cfd6de;border-radius:4px;overflow:hidden}.wdash .pedal .way span{width:100%;transition:height .07s linear}.wdash .pedal small{color:#fff;text-shadow:0 0 3px #000;font-size:min(22cqw,12px)}
+.wdash.th-clear{--bg0:transparent;--tile:#10141acc}
+.wdash.th-clear{background:transparent}.wdash.th-clear .f b,.wdash.th-clear .f small{text-shadow:0 0 3px #000,0 0 2px #000}

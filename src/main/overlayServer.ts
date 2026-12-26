@@ -10,6 +10,8 @@ export class OverlayServer {
   token = randomBytes(12).toString('hex');
   error: string | null = null;
   private readonly dir: string;
+  /** eigene Bilder aus den Einstellungen, als data:-URL */
+  image: (key: string) => string | undefined = () => undefined;
   constructor(dir: string) { this.dir = dir; }
 
   start(port: number, lan: boolean): Promise<void> {
@@ -30,6 +32,13 @@ export class OverlayServer {
         res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
         this.clients.add(res);
         req.on('close', () => this.clients.delete(res));
+        return;
+      }
+      if (url.pathname.startsWith('/img/')) {
+        if (!local && url.searchParams.get('token') !== this.token) { res.writeHead(403).end(); return; }
+        const m = /^data:(image\/[a-z]+);base64,(.*)$/.exec(this.image(url.pathname.slice(5)) ?? '');
+        if (!m) { res.writeHead(404).end(); return; }
+        res.writeHead(200, { 'Content-Type': m[1], 'Cache-Control': 'max-age=86400' }).end(Buffer.from(m[2], 'base64'));
         return;
       }
       const f = files[url.pathname];

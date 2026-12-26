@@ -553,3 +553,21 @@ test('Handy-Kamera: Code steht hinter # und geht nicht an den Server', () => {
   assert.equal(phoneUrl('telemu-relay.telemu.workers.dev', 'ABCDEFGH23'), 'https://telemu-relay.telemu.workers.dev/phone#ABCDEFGH23');
   assert.ok(phoneUrl('localhost:8787', 'X').startsWith('http://'));
 });
+
+import { RIG_MAP, detectAxis, readInputs } from '../src/core/rig.ts';
+import { RIG_PRESETS } from '../src/core/dash.ts';
+
+test('Virtuelles Lenkrad: Achsen anlernen und umrechnen, Vorlagen gültig', () => {
+  const dev = (axes: number[], buttons = [false, false]) => [{ id: 'w', axes, buttons }];
+  const gas = detectAxis(dev([0, 1]), dev([0.05, -1]))!;
+  assert.deepEqual(gas, { dev: 'w', axis: 1, rest: 1, full: -1 });
+  assert.equal(detectAxis(dev([0, 1]), dev([0.1, 0.9])), null);
+  const s = readInputs(dev([-0.5, 0], [false, true]), { ...RIG_MAP, throttle: gas, steer: { dev: 'w', axis: 0, rest: 0, full: 1 } });
+  assert.deepEqual([s.throttle, s.steer, s.brake, s.pressed], [0.5, -0.5, null, ['w|1']]);
+  for (const p of Object.values(RIG_PRESETS)) assert.deepEqual(fitDesign(p, RIG_PRESETS.full), p);
+});
+
+test('Freie Elemente: Zusätze werden begrenzt, gefährliche Werte verworfen', () => {
+  const i = fitDesign({ pages: [{ name: '1', items: [{ id: 1, field: 'image', x: 1.25, y: 2.5, w: 3, h: 3, color: '', rot: 999, opacity: 9, image: '../x', fill: 'url(x)' }] }] }).pages[0].items[0];
+  assert.deepEqual(i, { id: 1, field: 'image', w: 3, h: 3, x: 1.25, y: 2.5, color: '', rot: 180 });
+});

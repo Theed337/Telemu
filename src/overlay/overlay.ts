@@ -128,6 +128,9 @@ es.onmessage = (e) => {
     aidPopup(s, l);
   }
   // Broadcast-Widgets brauchen kein eigenes Fahrzeug
-  const ready = ['tower', 'ticker', 'weather'].includes(id) ? s.frame.session : s.frame.player && s.plan;
+  const ready = ['tower', 'ticker', 'weather'].includes(id) ? s.frame.session : id === 'rig' || (s.frame.player && s.plan);
   root.innerHTML = (s.frame.source === 'demo' ? '<div class="demo">DEMO</div>' : '') + (ready ? widgets[id]?.(s, l) ?? '' : '');
+  // aus dem Heimnetz brauchen auch Bilder das Token
+  const token = q.get('token');
+  if (token) for (const img of root.querySelectorAll<HTMLImageElement>('img[src^="/img/"]')) img.src += `?token=${encodeURIComponent(token)}`;
 };

@@ -1,5 +1,11 @@
-/** Selbstgestaltetes Lenkrad-Dash: mehrere Seiten mit Feldern auf einem Raster von 12 × 8. */
-export interface DashItem { id: number; field: string; x: number; y: number; w: number; h: number; color: string }
+/** Selbstgestaltetes Lenkrad-Dash: mehrere Seiten mit frei platzierbaren Elementen auf einer Fläche von 12 × 8 Einheiten. */
+export interface DashItem {
+  id: number; field: string; x: number; y: number; w: number; h: number; color: string;
+  rot?: number; fill?: string; opacity?: number; size?: number; radius?: number; nolabel?: boolean;
+  text?: string; image?: string; bind?: string;
+}
+/** Bausteine neben den Messwerten */
+export const SHAPES = ['text', 'rect', 'ellipse', 'image', 'swheel', 'pedals', 'pThrottle', 'pBrake', 'pClutch', 'pHandbrake', 'button'] as const;
 export interface DashPage { name: string; items: DashItem[] }
 export interface DashDesign {
   /** eigene Hintergrundfarbe; leer = Farbe des Schemas */
@@ -10,31 +16,43 @@ export interface DashDesign {
   banner: boolean;
   pages: DashPage[];
 }
-export const THEMES = ['night', 'carbon', 'red', 'neon', 'lemans', 'gold', 'ice', 'day'] as const;
+export const THEMES = ['night', 'carbon', 'red', 'neon', 'lemans', 'gold', 'ice', 'day', 'clear'] as const;
 export const STYLES = ['box', 'frame', 'flat', 'color'] as const;
 export type DashTheme = (typeof THEMES)[number];
 export type DashStyle = (typeof STYLES)[number];
-export const DASH_COLS = 12, DASH_ROWS = 8, MAX_PAGES = 8;
+export const DASH_COLS = 12, DASH_ROWS = 8, MAX_PAGES = 8, MAX_ITEMS = 80;
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const int = (v: unknown, min: number, max: number) => Math.min(max, Math.max(min, Math.round(Number(v)) || 0));
 
+const num = (v: unknown, min: number, max: number) => Math.min(max, Math.max(min, Math.round((Number(v) || 0) * 100) / 100));
 export function fitItem(i: DashItem): DashItem {
-  const w = int(i.w, 1, DASH_COLS), h = int(i.h, 1, DASH_ROWS);
-  return { id: int(i.id, 1, 1e9), field: String(i.field), w, h, x: int(i.x, 0, DASH_COLS - w), y: int(i.y, 0, DASH_ROWS - h), color: HEX.test(i.color) ? i.color : '' };
+  const w = num(i.w, 0.25, DASH_COLS), h = num(i.h, 0.25, DASH_ROWS);
+  const out: DashItem = { id: int(i.id, 1, 1e9), field: String(i.field), w, h, x: num(i.x, 0, DASH_COLS - w), y: num(i.y, 0, DASH_ROWS - h), color: HEX.test(i.color) ? i.color : '' };
+  // Zusätze nur speichern, wenn sie vom Normalfall abweichen
+  if (i.rot) out.rot = int(i.rot, -180, 180);
+  if (HEX.test(i.fill ?? '')) out.fill = i.fill;
+  if (i.opacity !== undefined && i.opacity < 1) out.opacity = num(i.opacity, 0.05, 1);
+  if (i.size && i.size !== 1) out.size = num(i.size, 0.4, 3);
+  if (i.radius !== undefined) out.radius = int(i.radius, 0, 50);
+  if (i.nolabel) out.nolabel = true;
+  if (i.text) out.text = String(i.text).slice(0, 60);
+  if (/^[a-z0-9]{6,16}$/.test(i.image ?? '')) out.image = i.image;
+  if (i.bind) out.bind = String(i.bind).slice(0, 160);
+  return out;
 }
 /** Macht aus gespeicherten (auch beschädigten oder alten einseitigen) Daten ein gültiges Design. */
-export function fitDesign(d: unknown): DashDesign {
+export function fitDesign(d: unknown, fallback?: DashDesign): DashDesign {
   const x = d as (Partial<DashDesign> & { items?: DashItem[] }) | null;
   const old = x && Array.isArray(x.items) ? [{ name: '1', items: x.items }] : null;
   const pages = (x && Array.isArray(x.pages) && x.pages.length ? x.pages : old)?.slice(0, MAX_PAGES);
-  if (!x || !pages) return DASH_PRESETS.classic;
+  if (!x || !pages) return fallback ?? DASH_PRESETS.classic;
   return {
     bg: HEX.test(x.bg ?? '') ? x.bg! : '',
     theme: THEMES.includes(x.theme!) ? x.theme! : 'night',
     style: STYLES.includes(x.style!) ? x.style! : 'box',
     popup: x.popup !== false, banner: x.banner !== false,
-    pages: pages.map((p, n) => ({ name: String(p?.name ?? n + 1).slice(0, 16), items: (Array.isArray(p?.items) ? p.items : []).slice(0, 40).map(fitItem) })),
+    pages: pages.map((p, n) => ({ name: String(p?.name ?? n + 1).slice(0, 16), items: (Array.isArray(p?.items) ? p.items : []).slice(0, MAX_ITEMS).map(fitItem) })),
   };
 }
 
@@ -57,4 +75,11 @@ export const DASH_PRESETS: Record<string, DashDesign> = {
   quali: design([page('Quali', 'leds:0:0:12:1 delta:0:1:8:4 gear:8:1:4:4:ffd400 s1:0:5:4:1:a78bfa s2:4:5:4:1:a78bfa s3:8:5:4:1:a78bfa bestLap:0:6:6:2 curLap:6:6:6:2'), TYRES], 'neon', 'frame'),
   wall: design([page('Datenwand', 'leds:0:0:12:1 session:0:1:3:1 lap:3:1:2:1 speed:9:1:3:1:ffd400 pFL:0:2:2:2 pFR:2:2:2:2 bFL:4:2:2:2 gear:6:2:3:4 bFR:9:2:2:2 gapAhead:11:2:1:2 pRL:0:4:2:2 pRR:2:4:2:2 bRL:4:4:2:2 bRR:9:4:2:2 gapBehind:11:4:1:2 tc:0:6:2:2 abs:2:6:2:2 tcCut:4:6:2:2 fuel:6:6:3:2 ve:9:6:3:2'), ENERGY, WEATHER], 'carbon', 'color'),
   minimal: design([page('Minimal', 'leds:0:0:12:1 gear:3:1:6:7 speed:0:3:3:3 delta:9:3:3:3')], 'night', 'flat'),
+};
+
+/** Vorlagen fürs virtuelle Lenkrad (durchsichtiger Hintergrund, für Stream und Spiel) */
+export const RIG_PRESETS: Record<string, DashDesign> = {
+  full: design([page('Rig', 'swheel:0:0:6:8 pClutch:7:2:1:6 pBrake:8.25:2:1:6 pThrottle:9.5:2:1:6 pHandbrake:11:2:1:6 gear:7:0:2:2:ffd400 speed:9.5:0:2.5:2')], 'clear', 'flat'),
+  wheel: design([page('Rig', 'swheel:2:0:8:8')], 'clear', 'flat'),
+  pedals: design([page('Rig', 'pClutch:1:0:3:8 pBrake:4.5:0:3:8 pThrottle:8:0:3:8')], 'clear', 'flat'),
 };

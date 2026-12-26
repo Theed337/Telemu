@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { coach, paceNotes, parseReference, type CoachInfo, type ReferenceLap } from '../core/engine/coach';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { DiagRecorder } from './diag';
@@ -24,7 +25,8 @@ import { AutoSource, type GameChoice } from './shmSource';
 import { OverlayServer } from './overlayServer';
 import { Updater } from './updater';
 
-import { DASH_PRESETS, type DashDesign } from '../core/dash';
+import { DASH_PRESETS, RIG_PRESETS, type DashDesign } from '../core/dash';
+import { RIG_MAP, type InputState, type RigMap } from '../core/rig';
 import { createHash } from 'node:crypto';
 function intro(): Promise<void> {
   if (!existsSync(join(__dirname, 'intro.webm'))) return Promise.resolve();
@@ -40,14 +42,15 @@ function intro(): Promise<void> {
 let community: Community;
 let wheelPage = 0;
 let diag: DiagRecorder;
-const WIDGETS = ['dash', 'hud', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'brake', 'map', 'spotter', 'tower', 'battle', 'ticker', 'custom', 'session', 'lap', 'pressure', 'weather', 'saving', 'trend', 'duel', 'status', 'timing', 'laps', 'controls', 'chart_tyres', 'chart_pressure', 'chart_brakes', 'chart_env', 'chart_fuel', 'wheel', 'pip', 'coach', 'recommend', 'wear', 'energy', 'coast', 'sectors', 'classbest'] as const;
+const WIDGETS = ['dash', 'hud', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'brake', 'map', 'spotter', 'tower', 'battle', 'ticker', 'custom', 'session', 'lap', 'pressure', 'weather', 'saving', 'trend', 'duel', 'status', 'timing', 'laps', 'controls', 'chart_tyres', 'chart_pressure', 'chart_brakes', 'chart_env', 'chart_fuel', 'wheel', 'rig', 'pip', 'coach', 'recommend', 'wear', 'energy', 'coast', 'sectors', 'classbest'] as const;
 interface Settings {
-  lang: 'de' | 'en'; demo: boolean; diag: boolean; mapNames: boolean; game: GameChoice; iracingOk: boolean; track: TrackSettings; port: number; lan: boolean; reserveLaps: number; coachVoice: boolean; coachVoiceLossOnly: boolean; coachBeep: boolean; coachLead: number; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; wheelDash: DashDesign; lanToken: string; relay: string; communityHost: string; accounts: Record<string, { id: string; secret: string }>; share: boolean; pip: { on: boolean; car: number; code?: string; source: 'none' | 'obs' | 'twitch' | 'cam'; channels: Record<string, string> };
+  lang: 'de' | 'en'; demo: boolean; diag: boolean; mapNames: boolean; game: GameChoice; iracingOk: boolean; track: TrackSettings; port: number; lan: boolean; reserveLaps: number; coachVoice: boolean; coachVoiceLossOnly: boolean; coachBeep: boolean; coachLead: number; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; wheelDash: DashDesign; rigDash: DashDesign; rigMap: RigMap; images: Record<string, string>; lanToken: string; relay: string; communityHost: string; accounts: Record<string, { id: string; secret: string }>; share: boolean; pip: { on: boolean; car: number; code?: string; source: 'none' | 'obs' | 'twitch' | 'cam'; channels: Record<string, string> };
   overlays: Record<string, { on: boolean; bounds?: Electron.Rectangle; scale?: number; opacity?: number; bg?: number; locked?: boolean }>;
 }
-const defaults: Settings = { lang: 'de', demo: false, diag: false, mapNames: false, game: 'auto', iracingOk: false, track: TRACK_DEFAULTS, port: 8642, coachVoice: false, coachVoiceLossOnly: false, coachBeep: false, coachLead: 6, lan: false, reserveLaps: 1, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, wheelDash: DASH_PRESETS.classic, lanToken: '', relay: '', communityHost: '', accounts: {}, share: true, pip: { on: false, car: -1, source: 'obs', channels: {} }, overlays: {} };
+const defaults: Settings = { lang: 'de', demo: false, diag: false, mapNames: false, game: 'auto', iracingOk: false, track: TRACK_DEFAULTS, port: 8642, coachVoice: false, coachVoiceLossOnly: false, coachBeep: false, coachLead: 6, lan: false, reserveLaps: 1, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, wheelDash: DASH_PRESETS.classic, rigDash: RIG_PRESETS.full, rigMap: RIG_MAP, images: {}, lanToken: '', relay: '', communityHost: '', accounts: {}, share: true, pip: { on: false, car: -1, source: 'obs', channels: {} }, overlays: {} };
 
 let settings: Settings;
+let inputs: InputState | null = null, inputsAt = 0;
 let win: BrowserWindow | null = null;
 let storage: Storage, core: Core, server: OverlayServer;
 let source: TelemetrySource;
@@ -137,7 +140,7 @@ function findTelemetryDir(): string {
 
 // Der Twitch-Player erlaubt als Einbettungsziel nur "localhost", nicht die IP-Adresse
 function overlayUrl(w: string) { return `http://${w === 'pip' ? 'localhost' : '127.0.0.1'}:${settings.port}/overlay?w=${w}&lang=${settings.lang}`; }
-const BASE: Record<string, [number, number]> = { hud: [460, 150], standings: [480, 320], tower: [380, 520], relative: [380, 260], duel: [520, 150], ticker: [640, 80], battle: [520, 130], spotter: [420, 110], map: [390, 360], status: [900, 110], timing: [360, 330], laps: [520, 340], chart_tyres: [440, 240], chart_pressure: [440, 240], chart_brakes: [440, 240], chart_env: [440, 240], chart_fuel: [400, 260], wheel: [800, 480], coach: [420, 250], brake: [320, 230], recommend: [420, 240], wear: [360, 260], energy: [400, 280], coast: [440, 300], sectors: [400, 200], classbest: [420, 250], pip: [440, 330], tyres: [360, 320] };
+const BASE: Record<string, [number, number]> = { hud: [460, 150], standings: [480, 320], tower: [380, 520], relative: [380, 260], duel: [520, 150], ticker: [640, 80], battle: [520, 130], spotter: [420, 110], map: [390, 360], status: [900, 110], timing: [360, 330], laps: [520, 340], chart_tyres: [440, 240], chart_pressure: [440, 240], chart_brakes: [440, 240], chart_env: [440, 240], chart_fuel: [400, 260], wheel: [800, 480], coach: [420, 250], rig: [600, 400], brake: [320, 230], recommend: [420, 240], wear: [360, 260], energy: [400, 280], coast: [440, 300], sectors: [400, 200], classbest: [420, 250], pip: [440, 330], tyres: [360, 320] };
 const clamp = (v: number | undefined, min: number, max: number, fallback: number) => Math.min(max, Math.max(min, v ?? fallback));
 function syncOverlays() {
   for (const id of WIDGETS) {
@@ -417,6 +420,17 @@ const api: Record<string, (...a: any[]) => unknown> = {
     overlays.get('wheel')?.setBounds(display.bounds);
     syncOverlays();
   },
+  inputs(state: InputState) { inputs = state; inputsAt = Date.now(); },
+  /** Bild für ein Dash oder das virtuelle Lenkrad ablegen; nur kleine Bilddaten */
+  imageAdd(data: string): string {
+    if (typeof data !== 'string' || data.length > 400_000 || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(data)) throw new Error('err_image');
+    const key = randomBytes(6).toString('hex');
+    // nicht mehr verwendete Bilder dabei entfernen
+    const used = new Set([settings.wheelDash, settings.rigDash].flatMap((d) => d.pages.flatMap((p) => p.items.map((i) => i.image))));
+    settings.images = { ...Object.fromEntries(Object.entries(settings.images).filter(([k]) => used.has(k))), [key]: data };
+    save();
+    return key;
+  },
   popout(id: string) {
     if (!(WIDGETS as readonly string[]).includes(id)) throw new Error('forbidden');
     const cfg = settings.overlays[id];
@@ -553,6 +567,7 @@ async function start() {
   })));
   community.start();
   server = new OverlayServer(__dirname);
+  server.image = (key) => (Object.hasOwn(settings.images, key) ? settings.images[key] : undefined);
   // Token bleibt gleich, damit ein einmal gescannter QR-Code nach dem Neustart weiter funktioniert
   if (!settings.lanToken) { settings.lanToken = server.token; save(); }
   server.token = settings.lanToken;
@@ -602,11 +617,12 @@ async function start() {
       snapshot.lmu = lmu;
       snapshot.gameRunning = gameRunning;
       snapshot.mapNames = settings.mapNames;
+      snapshot.inputs = Date.now() - inputsAt < 1000 ? inputs : null;
       // Erst fragen, dann lesen: ohne Zustimmung wird iRacing nicht angefasst
       snapshot.iracingAsk = !settings.demo && !settings.iracingOk && iracingRunning && !snapshot.frame.session;
       const track = snapshot.frame.source === 'live' ? snapshot.frame.session?.track : undefined;
       snapshot.trackLine = track ? trackLines[track] ?? null : null;
-      if (++n % 2 === 0) server.broadcast({ ...snapshot, lang: settings.lang, custom: { fields: settings.customFields, columns: settings.customColumns }, wheel: settings.wheelDash, wheelPage, pip: settings.pip });
+      if (++n % 2 === 0) server.broadcast({ ...snapshot, lang: settings.lang, custom: { fields: settings.customFields, columns: settings.customColumns }, wheel: settings.wheelDash, rig: settings.rigDash, wheelPage, pip: settings.pip });
       if (n % 4 === 0) win?.webContents.send('snapshot', snapshot);
     } catch (e) { log(e); }
   }, 33);

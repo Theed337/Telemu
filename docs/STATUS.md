@@ -56,3 +56,5 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 
 ## Editor-Fenster (0.31)
 - Eigenes Fenster, Vordergrund und Verstecken beim Schließen geprüft; über dem laufenden Spiel **ungetestet**.
+
+- Stream-Lenkrad und freier Dash-Editor (0.36): im Demo-Modus geprüft (Anzeige, Ziehen, Rückgängig). Geräteerkennung und Anlernen noch nicht mit echtem Lenkrad geprüft.

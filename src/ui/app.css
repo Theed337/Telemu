@@ -80,9 +80,9 @@ textarea{width:100%;background:#0f1216;color:#e8ecf0;border:1px solid #333a45;bo
 
 /* Lenkrad-Dash */
 .dashbox{position:relative;width:100%;max-width:900px;aspect-ratio:5/3}.dashbox>.wdash{position:absolute;inset:0}
-.dashgrid{position:absolute;inset:4px;display:grid;grid-template-columns:repeat(12,1fr);grid-template-rows:repeat(8,1fr);gap:3px}
-.dashgrid div{position:relative;border:1px dashed #ffffff30;border-radius:5px;cursor:move;touch-action:none}.dashgrid div.sel{border:2px solid var(--accent)}
-.dashgrid i{position:absolute;right:0;bottom:0;width:14px;height:14px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 50%,var(--accent) 50%)}
+
+
+
 .livery .lv-main{grid-template-columns:170px minmax(0,1fr) 300px}
 .lv-list{display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 130px);overflow:auto}
 .lv-list .entry{border:1px solid var(--line);border-radius:6px;padding:4px;position:relative}.lv-list .entry.sel{border-color:var(--accent)}
@@ -180,3 +180,8 @@ button:disabled{opacity:.4;cursor:default}
 /* eigenes Editor-Fenster */
 main.solo{height:100vh;box-sizing:border-box;overflow:auto}
 main.solo .gamebar label{width:auto;margin:0 0 0 18px}
+
+.hits{position:absolute;inset:0;outline:none}.hits>div{position:absolute;box-sizing:border-box;border:1px dashed #ffffff30;cursor:move;touch-action:none}.hits>div.sel{border:2px solid var(--accent);z-index:2}
+.hits i{position:absolute;display:none;touch-action:none}.hits .sel i{display:block}.hits i.size{right:-7px;bottom:-7px;width:14px;height:14px;background:var(--accent);cursor:nwse-resize}.hits i.turn{left:calc(50% - 7px);top:-20px;width:14px;height:14px;border-radius:50%!important;background:var(--accent);cursor:grab}
+.props{display:flex;flex-wrap:wrap;gap:12px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:10px;margin-top:10px}.props>b{width:100%}.props label{display:flex;gap:6px;align-items:center}
+.filebtn{border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer}.filebtn input{display:none}.axisrow meter{width:160px}.axisrow small{min-width:90px}

@@ -53,3 +53,6 @@ body.w-pip,body.w-pip #root{margin:0;padding:0;background:none}
 }
 
 .coach-next b{display:block;font-size:22px;line-height:1.25}.coach-next{margin-bottom:6px}
+
+body.w-rig{margin:0;height:100vh;overflow:hidden;background:transparent}body.w-rig #root{width:100%;height:100%;min-width:0;padding:0;background:none;container-type:size}
+body.w-rig .demo{position:absolute;right:4px;top:2px;z-index:2}body.w-rig{position:relative}

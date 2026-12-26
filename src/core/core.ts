@@ -21,7 +21,7 @@ export interface Snapshot {
   delta: number | null; personalBest: number | null; stint: number;
   spotter: SpotterState;
   saving: Saving[]; trend: TrendPoint[]; history: HistoryPoint[];
-  tyres: TyreReport; box: BoxCall | null; link?: LinkInfo | null; lmu?: LmuData | null;
+  tyres: TyreReport; inputs?: import('./rig').InputState | null; box: BoxCall | null; link?: LinkInfo | null; lmu?: LmuData | null;
   trackLine?: TrackLine | null;
   /** Profilgrenze aus den Einstellungen, 0..1 */
   treadLimit?: number;

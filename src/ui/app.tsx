@@ -1,6 +1,8 @@
 import { createRoot } from 'react-dom/client';
 import { EditorWindow } from './editor';
 import { dueNote, nextNote } from '../core/engine/coach';
+import { RIG_MAP, readInputs } from '../core/rig';
+import { readDevices } from './devices';
 import { noteText } from './widgets';
 import { Fragment, useEffect, useState, useRef } from 'react';
 import { call, onSnapshot, type AppState } from './bridge';
@@ -108,6 +110,20 @@ function App() {
       osc.connect(gain).connect(ctx.destination); osc.start(at); osc.stop(at + len);
     }
   }, [me?.lapDist]);
+  // Virtuelles Lenkrad: Gerätewerte an das Overlay weiterreichen, solange es gebraucht wird
+  const rigOn = !!state?.settings.overlays.rig?.on || page === 'rig';
+  useEffect(() => {
+    if (!rigOn || !state) return;
+    const map = { ...RIG_MAP, ...state.settings.rigMap };
+    let sent = '', at = 0;
+    const timer = setInterval(() => {
+      const value = readInputs(readDevices(), map), text = JSON.stringify(value);
+      if (text === sent && Date.now() - at < 500) return;
+      sent = text; at = Date.now();
+      void call('inputs', value);
+    }, 33);
+    return () => clearInterval(timer);
+  }, [rigOn, JSON.stringify(state?.settings.rigMap)]);
   // App-Farbe folgt dem Spiel, das gerade Daten liefert (abschaltbar unter Einstellungen)
   const game = !state?.settings.demo && snap?.frame.source === 'live' ? snap.frame.game ?? null : null;
   useEffect(() => {

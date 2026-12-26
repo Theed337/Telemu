@@ -4,7 +4,7 @@ import type { Car } from '../core/types';
 import { t, fmt, fmtTime, fmtClock, type Lang } from './i18n';
 import { boxText, changeText } from './tyreText';
 import { lineChart, WHEEL_COLORS } from './chart';
-import { DASH_PRESETS, fitDesign, type DashDesign } from '../core/dash';
+import { DASH_COLS, DASH_PRESETS, DASH_ROWS, RIG_PRESETS, fitDesign, type DashDesign, type DashItem } from '../core/dash';
 import { nextNote, nextTip, type Note, type Tip } from '../core/engine/coach';
 import { gapSeconds } from '../core/engine/insights';
 import { MIN_SECONDS } from '../core/engine/tyres';
@@ -127,7 +127,39 @@ function dashContent(field: string, s: Snapshot | null, l: Lang): string {
   const label = t(l, DASH_LABELS[field] ?? def.label);
   return `${field === 'gear' ? '' : `<small style="--n:${label.length}">${esc(label)}</small>`}<b style="--v:${Math.max(3, value.length)}">${esc(value)}</b>`;
 }
-export function dashHtml(design: DashDesign, s: Snapshot | null, l: Lang, page = 0): string {
+/** Lage eines Elements auf der Fläche, in Prozent */
+export const itemBox = (i: DashItem) => `left:${((i.x / DASH_COLS) * 100).toFixed(3)}%;top:${((i.y / DASH_ROWS) * 100).toFixed(3)}%;width:${((i.w / DASH_COLS) * 100).toFixed(3)}%;height:${((i.h / DASH_ROWS) * 100).toFixed(3)}%${i.rot ? `;transform:rotate(${i.rot}deg)` : ''}`;
+const PEDAL = { pThrottle: ['throttle', '#22c55e'], pBrake: ['brake', '#ef4444'], pClutch: ['clutch', '#3b82f6'], pHandbrake: ['handbrake', '#f59e0b'] } as const;
+const PEDAL_LABEL = { de: { throttle: 'GAS', brake: 'BR', clutch: 'KUP', handbrake: 'HB' }, en: { throttle: 'THR', brake: 'BRK', clutch: 'CLU', handbrake: 'HB' } };
+/** Stellung einer Achse: zuerst vom angelernten Gerät, sonst aus den Werten des Spiels */
+function axis(s: Snapshot | null, role: 'steer' | 'throttle' | 'brake' | 'clutch' | 'handbrake'): number {
+  const own = s?.inputs?.[role], p = s?.frame.player;
+  if (own !== null && own !== undefined) return own;
+  if (!p || role === 'handbrake') return 0;
+  return role === 'steer' ? p.steering : p[role];
+}
+const WHEEL_SVG = `<svg viewBox="-50 -50 100 100"><circle r="42" fill="none" stroke="currentColor" stroke-width="11"/><path d="M-40 -4H-14M14 -4H40M0 16V40" stroke="currentColor" stroke-width="9"/><rect x="-18" y="-14" width="36" height="30" rx="7" fill="#15181d" stroke="currentColor" stroke-width="3"/><rect x="-3.5" y="-48" width="7" height="12" fill="#facc15"/></svg>`;
+function shape(i: DashItem, s: Snapshot | null, l: Lang, src: (key: string) => string): string | null {
+  switch (i.field) {
+    case 'text': return `<b class="free">${esc(i.text ?? '')}</b>`;
+    case 'rect': case 'ellipse': return '';
+    case 'image': return i.image ? `<img src="${esc(src(i.image))}" alt="">` : '';
+    case 'swheel': {
+      const deg = axis(s, 'steer') * ((s?.inputs?.range ?? 540) / 2);
+      return `<div class="swheel" style="transform:rotate(${deg.toFixed(1)}deg)">${WHEEL_SVG}</div>`;
+    }
+    case 'pedals': return `<div class="pedals">${(['pClutch', 'pBrake', 'pThrottle'] as const).map((k) => pedal(k, s, l, i.nolabel)).join('')}</div>`;
+    case 'pThrottle': case 'pBrake': case 'pClutch': case 'pHandbrake': return pedal(i.field, s, l, i.nolabel);
+    case 'button': return `<b class="free">${esc(i.text ?? '')}</b>`;
+    default: return null;
+  }
+}
+function pedal(k: keyof typeof PEDAL, s: Snapshot | null, l: Lang, nolabel?: boolean): string {
+  const [role, color] = PEDAL[k], v = axis(s, role);
+  return `<div class="pedal"><div class="way"><span style="height:${Math.round(v * 100)}%;background:${color}"></span></div>${nolabel ? '' : `<small>${PEDAL_LABEL[l][role]}</small>`}</div>`;
+}
+const imageUrl = (key: string) => `/img/${key}`;
+export function dashHtml(design: DashDesign, s: Snapshot | null, l: Lang, page = 0, src: (key: string) => string = imageUrl): string {
   const d = fitDesign(design);
   const shown = d.pages[((page % d.pages.length) + d.pages.length) % d.pages.length];
   const p = s?.frame.player;
@@ -135,8 +167,17 @@ export function dashHtml(design: DashDesign, s: Snapshot | null, l: Lang, page =
   const note = !p ? null : p.flag ? { cls: ' ' + p.flag, text: t(l, 'flag_' + p.flag) }
     : p.inPits ? (p.limiter === undefined ? { cls: ' pit', text: t(l, 'inPitLane') } : p.limiter ? { cls: ' pit', text: t(l, 'pitLimiterOn') } : { cls: ' now', text: t(l, 'pitLimiterOff') })
     : s!.box && s!.box.lapsLeft <= 2 ? { cls: s!.box.lapsLeft ? '' : ' now', text: boxText(l, s!.box) } : null;
-  const banner = d.banner && note ? `<div class="wb${note.cls}">${esc(note.text)}</div>` : '';
-  return `<div class="wdash th-${d.theme} st-${d.style}"${d.bg ? ` style="background:${d.bg}"` : ''}>${shown.items.map((i) => `<div class="f f-${esc(i.field)}" style="grid-column:${i.x + 1}/span ${i.w};grid-row:${i.y + 1}/span ${i.h}${i.color ? `;--c:${i.color}` : ''}">${dashContent(i.field, s, l)}</div>`).join('')}${banner}${d.pages.length > 1 ? `<div class="wp">${d.pages.map((x) => `<i class="${x === shown ? 'on' : ''}"></i>`).join('')}</div>` : ''}</div>`;
+  const banner = d.banner && note && d.theme !== 'clear' ? `<div class="wb${note.cls}">${esc(note.text)}</div>` : '';
+  const items = shown.items.map((i) => {
+    const own = shape(i, s, l, src);
+    const pressed = i.field === 'button' && i.bind && s?.inputs?.pressed.includes(i.bind);
+    const style = `${itemBox(i)}${i.color ? `;--c:${i.color}` : ''}${i.fill ? `;background:${i.fill}` : ''}${i.opacity !== undefined ? `;opacity:${i.opacity}` : ''}${i.radius !== undefined ? `;border-radius:${i.radius}%` : ''}`;
+    let body = own ?? dashContent(i.field, s, l);
+    if (own === null && i.nolabel) body = body.replace(/<small[^>]*>.*?<\/small>/, '');
+    const inner = i.size ? `<div class="scale" style="transform:scale(${i.size})">${body}</div>` : body;
+    return `<div class="f f-${esc(i.field)}${own === null ? '' : ' shape'}${pressed ? ' pressed' : ''}" style="${style}">${inner}</div>`;
+  }).join('');
+  return `<div class="wdash th-${d.theme} st-${d.style}"${d.bg ? ` style="background:${d.bg}"` : ''}>${items}${banner}${d.pages.length > 1 ? `<div class="wp">${d.pages.map((x) => `<i class="${x === shown ? 'on' : ''}"></i>`).join('')}</div>` : ''}</div>`;
 }
 
 export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
@@ -246,6 +287,7 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     const x = s.frame.session!, left = x.remaining;
     return `<div class="ticker"><b>${esc(x.track)}</b><span>${esc(t(l, 'remaining'))} ${left === null ? '–' : fmtClock(left)}</span><span>${fmt(x.ambientC, 0)} °C / ${fmt(x.trackC, 0)} °C</span><span>${esc(t(l, 'rainNow'))} ${fmt(x.rain * 100, 0)} %</span></div>`;
   },
+  rig: (s, l) => dashHtml((s as Snapshot & { rig?: DashDesign }).rig ?? RIG_PRESETS.full, s, l),
   wheel: (s, l) => dashHtml((s as Snapshot & { wheel?: DashDesign }).wheel ?? DASH_PRESETS.classic, s, l, (s as Snapshot & { wheelLocal?: number }).wheelLocal),
   custom: (s, l) => {
     const cfg = (s as Snapshot & { custom?: { fields: string[]; columns: number } }).custom;
