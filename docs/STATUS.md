@@ -61,3 +61,4 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 
 - OpenTrack-Einrichtung und Handykamera als OBS-Quelle (0.38): Profildatei per Test geprüft; im echten OpenTrack, in OBS und mit echtem Handy noch nicht geprüft.
 - Virtuelles Lenkrad 0.39 (HID, Belegung aus LMU): mit nachgestellten Daten getestet, mit echtem Lenkrad noch nicht geprüft.
+- Box-Erinnerung (0.41): Logik getestet; Einfahrt-Erkennung im echten Spiel noch nicht geprüft.

@@ -1,5 +1,8 @@
 # Änderungen
 
+**Neu in 0.41:**
+- **Box-Erinnerung:** Muss in dieser Runde gestoppt werden, erinnert Telemu etwa zwei Kurven und noch einmal eine Kurve vor der Einfahrt. Die Lage der Einfahrt lernt es je Strecke bei deiner ersten Einfahrt.
+
 **Neu in 0.40.1:**
 - **Lautstärke** für Piepton und Ansagen einstellbar; der Piepton ist weicher und deutlich leiser voreingestellt.
 

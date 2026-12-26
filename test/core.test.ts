@@ -615,3 +615,20 @@ test('HID-Bericht: Knöpfe über 32 und Achsen; Nullpunkt', () => {
   const z = rigRead(devices, zeroMap(devices, map));
   assert.equal(z.steer, 0); assert.equal(z.brake, 0);
 });
+
+import { PitEntryFinder, pitStage } from '../src/core/engine/pitReminder.ts';
+
+test('Box-Erinnerung: Einfahrt merken und zweimal davor erinnern', () => {
+  const f = new PitEntryFinder();
+  assert.equal(f.update(6500, false, 200, 1000), null);
+  assert.equal(f.update(6505, true, 180, 1033), 6505);
+  assert.equal(f.update(100, false, 0, 9000), null);
+  assert.equal(f.update(6600, true, 0, 9033), null, 'Sprung in die Box zählt nicht');
+  const notes = [1000, 3000, 5400, 6100];
+  assert.equal(pitStage(4000, 7000, 6500, notes), 0);
+  assert.equal(pitStage(5450, 7000, 6500, notes), 1);
+  assert.equal(pitStage(6150, 7000, 6500, notes), 2);
+  assert.equal(pitStage(6600, 7000, 6500, notes), 0);
+  assert.equal(pitStage(6700, 7000, undefined, []), 2);
+  assert.equal(pitStage(6950, 7000, 100, []), 2, 'Einfahrt hinter Start/Ziel');
+});

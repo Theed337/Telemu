@@ -86,6 +86,7 @@ export function Analysis({ lang, state, refresh }: PageProps) {
           <label className="row">{t(lang, 'coachLead')} <select value={state.settings.coachLead} onChange={(e) => void call('setSettings', { coachLead: Number(e.target.value) }).then(refresh)}>{[4, 6, 8].map((n) => <option key={n} value={n}>{t(lang, 'lead_' + n)}</option>)}</select></label>
           <label className="row"><input type="checkbox" checked={state.settings.coachBeep} onChange={(e) => void call('setSettings', { coachBeep: e.target.checked }).then(refresh)} />{t(lang, 'coachBeep')}</label>
           <button onClick={() => { const u = new SpeechSynthesisUtterance(noteText(lang, { n: 1, d: 0, dir: 'left', gear: 2, kmh: 85 }, state.settings.callParts)); u.lang = lang === 'de' ? 'de-DE' : 'en-US'; u.volume = state.settings.voiceVolume / 100; speechSynthesis.cancel(); speechSynthesis.speak(u); }}>{t(lang, 'voiceTest')}</button>
+          <label className="row"><input type="checkbox" checked={state.settings.pitRemind} onChange={(e) => void call('setSettings', { pitRemind: e.target.checked }).then(refresh)} />{t(lang, 'pitRemind')}</label>
           <button onClick={() => beeps(1.6, state.settings.beepVolume)}>{t(lang, 'beepTest')}</button>
         </p>
         <p>

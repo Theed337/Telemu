@@ -1,3 +1,4 @@
+import { pitStage } from '../core/engine/pitReminder';
 import { beeps } from './sound';
 import { createRoot } from 'react-dom/client';
 import { EditorWindow } from './editor';
@@ -81,6 +82,17 @@ function App() {
     if (!state || !box || !boxKey || !(state.settings.speech || state.settings.coachVoice)) return;
     say(t(state.settings.lang, box.lapsLeft ? 'say_boxNext' : 'say_boxThis', [t(state.settings.lang, 'r_' + box.reason)]), false, true);
   }, [boxKey]);
+  // kurz vor der Boxeneinfahrt noch zweimal erinnern, wenn diese Runde gestoppt werden soll
+  const reminded = useRef('');
+  useEffect(() => {
+    const p = snap?.frame.player, session = snap?.frame.session;
+    if (!state?.settings.pitRemind || !p || !session || p.inPits || p.speedKmh < 40 || snap!.box?.lapsLeft !== 0) return;
+    const stage = pitStage(p.lapDist, session.trackLength, state.settings.pitEntry[session.track], snap!.coach?.notes.map((n) => n.d) ?? []);
+    const key = `${p.lap}:${stage}`;
+    if (!stage || key === reminded.current) return;
+    reminded.current = key;
+    say(t(state.settings.lang, stage === 1 ? 'say_pitSoon' : 'say_pitNow'), false, true);
+  }, [snap?.frame.player?.lapDist]);
   // Kurvenansagen vom Coach: jede Bremszone einmal je Runde
   const called = useRef('');
   const me = snap?.frame.player, notes = snap?.coach?.notes;
