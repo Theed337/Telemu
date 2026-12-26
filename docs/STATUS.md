@@ -58,3 +58,5 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 - Eigenes Fenster, Vordergrund und Verstecken beim Schließen geprüft; über dem laufenden Spiel **ungetestet**.
 
 - Stream-Lenkrad und freier Dash-Editor (0.36): im Demo-Modus geprüft (Anzeige, Ziehen, Rückgängig). Geräteerkennung und Anlernen noch nicht mit echtem Lenkrad geprüft.
+
+- OpenTrack-Einrichtung und Handykamera als OBS-Quelle (0.38): Profildatei per Test geprüft; im echten OpenTrack, in OBS und mit echtem Handy noch nicht geprüft.

@@ -13,6 +13,7 @@ export function CameraPage({ state, lang, refresh }: PageProps) {
   const [st, setSt] = useState<Status>({ ...TRACK_IDLE, model: true });
   const [tape, setTape] = useState('');
   const [error, setError] = useState('');
+  const [ot, setOt] = useState('');
   useEffect(() => {
     const id = setInterval(() => { void call<Status>('trackStatus').then(setSt); }, 250);
     return () => clearInterval(id);
@@ -49,6 +50,8 @@ export function CameraPage({ state, lang, refresh }: PageProps) {
             <p>{L('1. Mit der Handykamera scannen und die Seite öffnen. 2. Auf dem Handy „Kamera starten“. 3. Hier „Kamera starten“.', '1. Scan with your phone and open the page. 2. Tap “Start camera” on the phone. 3. Press “Start camera” here.')}</p>
             <p><small>{L('Handy fest am Bildschirm befestigen, ans Ladekabel, selbes WLAN. Den QR-Code niemandem zeigen (auch nicht im Stream). Nach dem Wechsel der Kamera neu kalibrieren.', 'Fix the phone to the screen, plug it in, same Wi-Fi. Don’t show this QR code to anyone (not on stream either). Recalibrate after changing cameras.')}</small></p>
             <p><code>{phone}</code></p>
+            <p><small>{L('Handybild in OBS (z. B. als Facecam): Quelle „Browser“ mit dieser Adresse, 640 × 480. Auf dem Handy muss „Kamera starten“ laufen.', 'Phone video in OBS (e.g. as facecam): Browser source with this address, 640 × 480. “Start camera” must be running on the phone.')}</small></p>
+            <p><code>http://127.0.0.1:{state.settings.port}/overlay?w=phonecam</code> <button onClick={() => navigator.clipboard.writeText(`http://127.0.0.1:${state.settings.port}/overlay?w=phonecam`)}>{L('Kopieren', 'Copy')}</button></p>
             <button onClick={() => set({ phoneCode: newCode() })}>{L('Neuen Code erzeugen', 'New code')}</button>
           </div>
         </div>}
@@ -63,15 +66,15 @@ export function CameraPage({ state, lang, refresh }: PageProps) {
         <p><code>{L('Handy → Telemu → OpenTrack → LMU', 'Phone → Telemu → OpenTrack → LMU')}</code></p>
         <p><b>{L('A. Nur einmal einrichten', 'A. Set up once')}</b></p>
         <ol>
-          <li>{L('OpenTrack herunterladen und installieren:', 'Download and install OpenTrack:')} <code>github.com/opentrack/opentrack/releases</code> <button onClick={() => navigator.clipboard.writeText('https://github.com/opentrack/opentrack/releases')}>{L('Adresse kopieren', 'Copy address')}</button></li>
-          <li>{L(`In OpenTrack bei „Input“ „UDP over network“ wählen, im Hammer-Symbol daneben Port ${s.port}.`, `In OpenTrack choose “UDP over network” as input, port ${s.port} in the tool icon next to it.`)}</li>
-          <li>{L('Bei „Output“ „freetrack 2.0 Enhanced“ wählen.', 'As output choose “freetrack 2.0 Enhanced”.')}</li>
-          <li>{L('In LMU: Settings → Gameplay → TrackIR einschalten.', 'In LMU: Settings → Gameplay → turn TrackIR on.')}</li>
+          <li>{L('OpenTrack installieren:', 'Install OpenTrack:')} <code>github.com/opentrack/opentrack/releases</code> <button onClick={() => navigator.clipboard.writeText('https://github.com/opentrack/opentrack/releases')}>{L('Adresse kopieren', 'Copy address')}</button></li>
+          <li>{L('OpenTrack schließen und hier klicken. Telemu stellt Eingabe, Ausgabe und Port selbst ein und öffnet OpenTrack:', 'Close OpenTrack and click here. Telemu sets input, output and port and opens OpenTrack:')} <button className="primary" onClick={() => call<string>('opentrackSetup').then(setOt).catch((e) => setError(String(e)))}>{L('OpenTrack für mich einrichten', 'Set up OpenTrack for me')}</button>
+            {ot && <p className={ot === 'ok' ? 'good' : 'bad'}>{ot === 'ok' ? L('Fertig eingerichtet.', 'All set.') : ot === 'running' ? L('OpenTrack läuft noch. Bitte schließen und noch einmal klicken.', 'OpenTrack is still running. Close it and click again.') : L('OpenTrack wurde nicht gefunden. Bitte zuerst installieren.', 'OpenTrack not found. Install it first.')}</p>}</li>
+          <li>{L('In LMU: Einstellungen → Gameplay → TrackIR einschalten.', 'In LMU: Settings → Gameplay → turn TrackIR on.')}</li>
         </ol>
         <p><b>{L('B. Vor jeder Fahrt', 'B. Before every drive')}</b></p>
         <ol>
           <li>{L('Hier „Kamera starten“, auf dem Handy auch (beim ersten Mal den QR-Code scannen). Bei „Gesicht“ muss „erkannt“ stehen.', '“Start camera” here and on the phone (scan the QR code the first time). “Face” must say “found”.')}</li>
-          <li>{L('In OpenTrack „Start“ drücken.', 'Press “Start” in OpenTrack.')}</li>
+          <li>{L('In OpenTrack auf „Starten“ klicken. Die Figur dort bewegt sich mit deinem Kopf.', 'Press “Start” in OpenTrack. The figure follows your head.')}</li>
           <li>{L('LMU starten. Im Auto geradeaus schauen und Strg+Umschalt+Z drücken.', 'Start LMU. In the car look straight ahead and press Ctrl+Shift+Z.')}</li>
         </ol>
         <p><small>{L('„Sitzabstand und FOV“ brauchst du dafür nicht.', 'You do not need “Seat distance and FOV” for this.')}</small></p>

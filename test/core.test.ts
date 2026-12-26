@@ -571,3 +571,12 @@ test('Freie Elemente: Zusätze werden begrenzt, gefährliche Werte verworfen', (
   const i = fitDesign({ pages: [{ name: '1', items: [{ id: 1, field: 'image', x: 1.25, y: 2.5, w: 3, h: 3, color: '', rot: 999, opacity: 9, image: '../x', fill: 'url(x)' }] }] }).pages[0].items[0];
   assert.deepEqual(i, { id: 1, field: 'image', w: 3, h: 3, x: 1.25, y: 2.5, color: '', rot: 180 });
 });
+
+import { openTrackProfile } from '../src/core/opentrack.ts';
+
+test('OpenTrack-Profil: nur Eingabe, Ausgabe und Port ändern, Rest behalten', () => {
+  const out = openTrackProfile('[migrations]\r\nlast=1\r\n\r\n[modules]\r\nprotocol-dll=vjoystick\r\n\r\n[other]\r\nport=1\r\n', 4242);
+  assert.equal(out, '[migrations]\r\nlast=1\r\n\r\n[modules]\r\nprotocol-dll=freetrack\r\ntracker-dll=udp\r\n\r\n[other]\r\nport=1\r\n\r\n[udp-tracker]\r\nport=4242\r\n');
+  assert.equal(openTrackProfile(out, 4242), out);
+  assert.match(openTrackProfile('', 5000), /\[modules\]\r\ntracker-dll=udp\r\nprotocol-dll=freetrack\r\n\r\n\[udp-tracker\]\r\nport=5000/);
+});

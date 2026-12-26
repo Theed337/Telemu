@@ -1,3 +1,5 @@
+import { openTrackProfile } from '../core/opentrack';
+import { execFile as runFile, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { coach, paceNotes, parseReference, type CoachInfo, type ReferenceLap } from '../core/engine/coach';
 import { gunzipSync, gzipSync } from 'node:zlib';
@@ -9,7 +11,7 @@ import { createTracking, registerCameraScheme } from './tracking';
 import { TRACK_DEFAULTS, type Pose, type TrackSettings, type TrackStatus } from '../core/tracking';
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
-import { join, basename } from 'node:path';
+import { join, basename, dirname } from 'node:path';
 import { Core, type Snapshot } from '../core/core';
 import { Storage } from '../core/storage';
 import { DemoSource } from '../core/sources/demo';
@@ -42,7 +44,7 @@ function intro(): Promise<void> {
 let community: Community;
 let wheelPage = 0;
 let diag: DiagRecorder;
-const WIDGETS = ['dash', 'hud', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'brake', 'map', 'spotter', 'tower', 'battle', 'ticker', 'custom', 'session', 'lap', 'pressure', 'weather', 'saving', 'trend', 'duel', 'status', 'timing', 'laps', 'controls', 'chart_tyres', 'chart_pressure', 'chart_brakes', 'chart_env', 'chart_fuel', 'wheel', 'rig', 'pip', 'coach', 'recommend', 'wear', 'energy', 'coast', 'sectors', 'classbest'] as const;
+const WIDGETS = ['dash', 'hud', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'brake', 'map', 'spotter', 'tower', 'battle', 'ticker', 'custom', 'session', 'lap', 'pressure', 'weather', 'saving', 'trend', 'duel', 'status', 'timing', 'laps', 'controls', 'chart_tyres', 'chart_pressure', 'chart_brakes', 'chart_env', 'chart_fuel', 'wheel', 'rig', 'phonecam', 'pip', 'coach', 'recommend', 'wear', 'energy', 'coast', 'sectors', 'classbest'] as const;
 interface Settings {
   lang: 'de' | 'en'; demo: boolean; diag: boolean; mapNames: boolean; game: GameChoice; iracingOk: boolean; track: TrackSettings; port: number; lan: boolean; reserveLaps: number; coachVoice: boolean; coachVoiceLossOnly: boolean; coachBeep: boolean; coachLead: number; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; wheelDash: DashDesign; rigDash: DashDesign; rigMap: RigMap; images: Record<string, string>; lanToken: string; relay: string; communityHost: string; accounts: Record<string, { id: string; secret: string }>; share: boolean; pip: { on: boolean; car: number; code?: string; source: 'none' | 'obs' | 'twitch' | 'cam'; channels: Record<string, string> };
   overlays: Record<string, { on: boolean; bounds?: Electron.Rectangle; scale?: number; opacity?: number; bg?: number; locked?: boolean }>;
@@ -140,7 +142,7 @@ function findTelemetryDir(): string {
 
 // Der Twitch-Player erlaubt als Einbettungsziel nur "localhost", nicht die IP-Adresse
 function overlayUrl(w: string) { return `http://${w === 'pip' ? 'localhost' : '127.0.0.1'}:${settings.port}/overlay?w=${w}&lang=${settings.lang}`; }
-const BASE: Record<string, [number, number]> = { hud: [460, 150], standings: [480, 320], tower: [380, 520], relative: [380, 260], duel: [520, 150], ticker: [640, 80], battle: [520, 130], spotter: [420, 110], map: [390, 360], status: [900, 110], timing: [360, 330], laps: [520, 340], chart_tyres: [440, 240], chart_pressure: [440, 240], chart_brakes: [440, 240], chart_env: [440, 240], chart_fuel: [400, 260], wheel: [800, 480], coach: [420, 250], rig: [600, 400], brake: [320, 230], recommend: [420, 240], wear: [360, 260], energy: [400, 280], coast: [440, 300], sectors: [400, 200], classbest: [420, 250], pip: [440, 330], tyres: [360, 320] };
+const BASE: Record<string, [number, number]> = { hud: [460, 150], standings: [480, 320], tower: [380, 520], relative: [380, 260], duel: [520, 150], ticker: [640, 80], battle: [520, 130], spotter: [420, 110], map: [390, 360], status: [900, 110], timing: [360, 330], laps: [520, 340], chart_tyres: [440, 240], chart_pressure: [440, 240], chart_brakes: [440, 240], chart_env: [440, 240], chart_fuel: [400, 260], wheel: [800, 480], coach: [420, 250], rig: [600, 400], phonecam: [480, 360], brake: [320, 230], recommend: [420, 240], wear: [360, 260], energy: [400, 280], coast: [440, 300], sectors: [400, 200], classbest: [420, 250], pip: [440, 330], tyres: [360, 320] };
 const clamp = (v: number | undefined, min: number, max: number, fallback: number) => Math.min(max, Math.max(min, v ?? fallback));
 function syncOverlays() {
   for (const id of WIDGETS) {
@@ -304,6 +306,20 @@ const api: Record<string, (...a: any[]) => unknown> = {
   editorOpen: () => openEditor(),
   editorTop: (on: boolean) => editor?.setAlwaysOnTop(!!on, 'screen-saver'),
   editorOpacity: (v: number) => editor?.setOpacity(Math.max(0.4, Math.min(1, Number(v) || 1))),
+  async opentrackSetup() {
+    const exe = [process.env['ProgramFiles(x86)'], process.env.ProgramFiles].filter(Boolean).map((d) => join(d!, 'opentrack', 'opentrack.exe')).find((p) => existsSync(p));
+    if (!exe) return 'missing';
+    // läuft OpenTrack, würde es die Änderung beim Beenden überschreiben
+    const running = await new Promise<boolean>((done) => runFile('tasklist', ['/FI', 'IMAGENAME eq opentrack.exe', '/NH'], { windowsHide: true }, (_e, out) => done(/opentrack\.exe/i.test(out ?? ''))));
+    if (running) return 'running';
+    const dir = join(app.getPath('documents'), 'opentrack-2.3'), file = join(dir, 'default.ini');
+    mkdirSync(dir, { recursive: true });
+    const before = existsSync(file) ? readFileSync(file, 'utf8') : '';
+    if (before && !existsSync(file + '.vor-telemu')) writeFileSync(file + '.vor-telemu', before);
+    writeFileSync(file, openTrackProfile(before, settings.track?.port ?? 4242));
+    spawn(exe, [], { cwd: dirname(exe), detached: true, stdio: 'ignore' }).unref();
+    return 'ok';
+  },
   trackStart: () => tracking.start(),
   trackStop: () => tracking.stop(),
   trackCenter: () => tracking.center(),
@@ -622,7 +638,7 @@ async function start() {
       snapshot.iracingAsk = !settings.demo && !settings.iracingOk && iracingRunning && !snapshot.frame.session;
       const track = snapshot.frame.source === 'live' ? snapshot.frame.session?.track : undefined;
       snapshot.trackLine = track ? trackLines[track] ?? null : null;
-      if (++n % 2 === 0) server.broadcast({ ...snapshot, lang: settings.lang, custom: { fields: settings.customFields, columns: settings.customColumns }, wheel: settings.wheelDash, rig: settings.rigDash, wheelPage, pip: settings.pip });
+      if (++n % 2 === 0) server.broadcast({ ...snapshot, lang: settings.lang, custom: { fields: settings.customFields, columns: settings.customColumns }, wheel: settings.wheelDash, rig: settings.rigDash, phone: settings.track?.camera === 'phone' && settings.track.phoneCode ? `${settings.track.phoneCode}@${settings.relay}` : undefined, wheelPage, pip: settings.pip });
       if (n % 4 === 0) win?.webContents.send('snapshot', snapshot);
     } catch (e) { log(e); }
   }, 33);

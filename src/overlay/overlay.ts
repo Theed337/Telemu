@@ -119,6 +119,12 @@ es.onmessage = (e) => {
   last = e;
   const s = JSON.parse(e.data) as Snapshot & { lang: Lang };
   const l = s.lang;
+  if (id === 'phonecam') {
+    // das Handybild als eigene Quelle für OBS
+    const code = (s as { phone?: string }).phone ?? '';
+    if (code) camera(code, root); else root.textContent = l === 'de' ? 'Kein Handy als Kamera gewählt.' : 'No phone camera selected.';
+    return;
+  }
   if (id === 'pip') { if (s.frame.session) pip(s); else root.innerHTML = ''; return; }
   if (id === 'wheel') {
     const w = s as Snapshot & { wheelPage?: number; wheelLocal?: number };

@@ -1,5 +1,9 @@
 # Änderungen
 
+**Neu in 0.38:**
+- **OpenTrack für mich einrichten:** Ein Knopf stellt Eingabe (UDP), Ausgabe (freetrack) und Port ein und öffnet OpenTrack. Die bisherige Profildatei wird vorher gesichert (`default.ini.vor-telemu`).
+- **Handykamera in OBS:** neue Browserquelle `/overlay?w=phonecam`.
+
 **Neu in 0.37.1:**
 - **Anleitung Kopftracking** klarer: was einmal nötig ist und was vor jeder Fahrt.
 
