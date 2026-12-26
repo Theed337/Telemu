@@ -5,3 +5,4 @@ out/
 *.log
 relay/.wrangler/
 relay/package-lock.json
+assets/face_landmarker.task

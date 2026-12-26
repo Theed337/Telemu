@@ -52,7 +52,7 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 - Rechenlogik (Glättung, Totzone, Gesichtsverlust, FOV, OpenTrack-Paket): automatisch getestet.
 - Kamerafenster: mit simulierter Kamera geprüft (Start, Fehlermeldung, Freigabe beim Schließen).
 - Gesichtserkennung selbst, Abstandsmessung, Blickrichtung, Weitergabe über OpenTrack ins Spiel: **ungetestet**.
-- Modelldatei wird nicht mitgeliefert; der Nutzer lädt sie einmalig herunter.
+- Modelldatei wird beim Release-Build von Google geholt und mitgeliefert; der Build prüft mit simulierter Kamera, dass die Auswertung läuft.
 
 ## Editor-Fenster (0.31)
 - Eigenes Fenster, Vordergrund und Verstecken beim Schließen geprüft; über dem laufenden Spiel **ungetestet**.

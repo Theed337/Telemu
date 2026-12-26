@@ -17,7 +17,7 @@ export function CameraPage({ state, lang, refresh }: PageProps) {
   }, []);
   const set = (patch: Partial<TrackSettings>) => call('setSettings', { track: { ...s, ...patch } }).then(refresh);
   const running = st.state !== 'off';
-  const fail = (e: unknown) => setError(String(e).includes('model-missing') ? L('Es fehlt die Erkennungsdatei (siehe oben).', 'The detection file is missing (see above).') : String(e).includes('model-invalid') ? L('Das ist keine gültige face_landmarker.task-Datei.', 'That is not a valid face_landmarker.task file.') : String(e));
+  const fail = (e: unknown) => setError(String(e).includes('model-missing') ? L('Die Erkennungsdatei fehlt. Bitte Telemu neu installieren.', 'The detection file is missing. Please reinstall Telemu.') : String(e));
   const start = () => { setError(''); call('trackStart').catch(fail); };
   const check = (k: keyof TrackSettings, label: string) => <label className="row"><input type="checkbox" checked={s[k] as boolean} onChange={(e) => set({ [k]: e.target.checked })} />{label}</label>;
   const range = (k: keyof TrackSettings, label: string, min: number, max: number, step: number, unit = '') => (
@@ -28,11 +28,7 @@ export function CameraPage({ state, lang, refresh }: PageProps) {
   return (
     <div className="cards">
       <Card title={L('Kamera', 'Camera')} wide>
-        {!st.model && <div className="msg warn">
-          <p>{L('Für die Gesichtserkennung fehlt einmalig die Datei face_landmarker.task (MediaPipe, Apache-2.0). 1. Herunterladen, 2. die heruntergeladene Datei auswählen.', 'Face detection needs the file face_landmarker.task (MediaPipe, Apache-2.0) once. 1. Download it, 2. select the downloaded file.')}</p>
-          <button onClick={() => call('trackModelDownload')}>{L('1. Herunterladen (öffnet den Browser)', '1. Download (opens browser)')}</button>
-          <button onClick={() => call('trackPickModel').catch(fail)}>{L('2. Datei auswählen', '2. Select file')}</button>
-        </div>}
+        {!st.model && <div className="msg warn"><p>{L('Die Erkennungsdatei fehlt in dieser Installation. Bitte Telemu neu installieren.', 'The detection file is missing from this installation. Please reinstall Telemu.')}</p></div>}
         {check('head', L('Head-Tracking', 'Head tracking'))}
         {check('fov', L('Sitzabstand und FOV', 'Seat distance and FOV'))}
         {check('autostart', L('Beim Programmstart automatisch starten', 'Start automatically with the program'))}

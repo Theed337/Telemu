@@ -1,8 +1,8 @@
 /** Kamerafenster für Kopf-Tracking und Sitzabstand. Kamerabilder bleiben in diesem Fenster;
  *  nach außen gehen nur Zahlen – die Kopflage per UDP an OpenTrack auf demselben PC. */
-import { app, BrowserWindow, dialog, net, protocol } from 'electron';
+import { app, BrowserWindow, net, protocol } from 'electron';
 import { createSocket, type Socket } from 'node:dgram';
-import { copyFileSync, existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join, normalize, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { TRACK_DEFAULTS, TRACK_IDLE, udpPacket, type Pose, type TrackSettings, type TrackStatus } from '../core/tracking';
@@ -71,15 +71,6 @@ export function createTracking(get: () => TrackSettings | undefined, log: (e: un
         udp.send(udpPacket(pose), s.port, '127.0.0.1');
       }
       return { settings: s, center };
-    },
-    async pickModel(parent: BrowserWindow) {
-      const r = await dialog.showOpenDialog(parent, { properties: ['openFile'], filters: [{ name: 'MediaPipe Face Landmarker', extensions: ['task'] }] });
-      const from = r.filePaths[0];
-      if (!from) return false;
-      // .task-Dateien sind ZIP-Pakete
-      if (statSync(from).size < 1e6 || readFileSync(from).subarray(0, 2).toString() !== 'PK') throw new Error('model-invalid');
-      copyFileSync(from, userModel());
-      return true;
     },
     close() { win?.destroy(); udp?.close(); udp = null; },
   };

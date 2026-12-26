@@ -305,9 +305,6 @@ const api: Record<string, (...a: any[]) => unknown> = {
   trackStop: () => tracking.stop(),
   trackCenter: () => tracking.center(),
   trackStatus: () => tracking.status(),
-  trackPickModel: () => tracking.pickModel(win!),
-  /** offizielle Modelldatei von Google – der Nutzer lädt sie selbst im Browser */
-  trackModelDownload: () => shell.openExternal('https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'),
   setups() {
     const dir = setupDir();
     setupFiles = dir && existsSync(dir) ? (readdirSync(dir, { recursive: true }) as string[]).filter((f) => f.toLowerCase().endsWith('.svm')).sort() : [];

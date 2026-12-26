@@ -18,7 +18,17 @@ jobs:
       - run: npm test
       - name: Shared-Memory-Zugriff unter Windows
         run: npm run test:win
+      - name: Gesichtserkennungs-Modell von Google holen (wird mit ausgeliefert)
+        shell: bash
+        run: |
+          mkdir -p assets
+          curl -fsSL --retry 3 -o assets/face_landmarker.task https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
+          test "$(wc -c < assets/face_landmarker.task)" -gt 1000000
+          test "$(head -c 2 assets/face_landmarker.task)" = "PK"
+          sha256sum assets/face_landmarker.task
       - run: npm run build
+      - name: Kamera-Tracking mit simulierter Kamera prüfen
+        run: node tools/track-smoke.mjs
       - name: Installer bauen
         run: npx electron-builder --win nsis --x64 --publish never
       - name: Installieren und App-Start prüfen
