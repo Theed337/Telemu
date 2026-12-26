@@ -85,8 +85,11 @@ export function Analysis({ lang, state, refresh }: PageProps) {
           <label className="row"><input type="checkbox" checked={state.settings.coachVoiceLossOnly} disabled={!state.settings.coachVoice} onChange={(e) => void call('setSettings', { coachVoiceLossOnly: e.target.checked }).then(refresh)} />{t(lang, 'voiceLoss')}</label>
           <label className="row">{t(lang, 'coachLead')} <select value={state.settings.coachLead} onChange={(e) => void call('setSettings', { coachLead: Number(e.target.value) }).then(refresh)}>{[4, 6, 8].map((n) => <option key={n} value={n}>{t(lang, 'lead_' + n)}</option>)}</select></label>
           <label className="row"><input type="checkbox" checked={state.settings.coachBeep} onChange={(e) => void call('setSettings', { coachBeep: e.target.checked }).then(refresh)} />{t(lang, 'coachBeep')}</label>
-          <button onClick={() => { const u = new SpeechSynthesisUtterance(noteText(lang, { n: 1, d: 0, dir: 'left', gear: 2, kmh: 85 }, state.settings.callParts)); u.lang = lang === 'de' ? 'de-DE' : 'en-US'; speechSynthesis.cancel(); speechSynthesis.speak(u); }}>{t(lang, 'voiceTest')}</button>
-          <button onClick={() => beeps(1.6)}>{t(lang, 'beepTest')}</button>
+          <button onClick={() => { const u = new SpeechSynthesisUtterance(noteText(lang, { n: 1, d: 0, dir: 'left', gear: 2, kmh: 85 }, state.settings.callParts)); u.lang = lang === 'de' ? 'de-DE' : 'en-US'; u.volume = state.settings.voiceVolume / 100; speechSynthesis.cancel(); speechSynthesis.speak(u); }}>{t(lang, 'voiceTest')}</button>
+          <button onClick={() => beeps(1.6, state.settings.beepVolume)}>{t(lang, 'beepTest')}</button>
+        </p>
+        <p>
+          {(['beepVolume', 'voiceVolume'] as const).map((k) => <label key={k} className="row">{t(lang, k)} <input type="range" min={0} max={100} step={5} value={state.settings[k]} onChange={(e) => void call('setSettings', { [k]: Number(e.target.value) }).then(refresh)} /> {state.settings[k]} %</label>)}
         </p>
         <p>
           <small>{t(lang, 'callSays')}</small>

@@ -54,6 +54,7 @@ function App() {
     for (const a of snap.advice) if (a.level !== 'info' && !known.has(a.id)) {
       const u = new SpeechSynthesisUtterance(t(state.settings.lang, 'a_' + a.id, a.values));
       u.lang = state.settings.lang === 'de' ? 'de-DE' : 'en-US';
+      u.volume = state.settings.voiceVolume / 100;
       speechSynthesis.speak(u);
     }
     setSpoken(speak);
@@ -66,6 +67,7 @@ function App() {
     const u = new SpeechSynthesisUtterance(plain ? key : t(state.settings.lang, key));
     u.lang = state.settings.lang === 'de' ? 'de-DE' : 'en-US';
     u.rate = 1.3;
+    u.volume = state.settings.voiceVolume / 100;
     if (urgent) speechSynthesis.cancel();
     speechSynthesis.speak(u);
   };
@@ -104,7 +106,7 @@ function App() {
     const sec = next.metres / (me.speedKmh / 3.6), key = `${me.lap}:${next.note.n}`;
     if (sec > 2 || sec < 0.1 || key === beeped.current) return;
     beeped.current = key;
-    beeps(sec);
+    beeps(sec, state.settings.beepVolume);
   }, [me?.lapDist]);
   // Virtuelles Lenkrad: Gerätewerte an das Overlay weiterreichen, solange es gebraucht wird
   const rigOn = !!state?.settings.overlays.rig?.on || page === 'rig';

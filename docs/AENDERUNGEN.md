@@ -1,5 +1,8 @@
 # Änderungen
 
+**Neu in 0.40.1:**
+- **Lautstärke** für Piepton und Ansagen einstellbar; der Piepton ist weicher und deutlich leiser voreingestellt.
+
 **Neu in 0.40:**
 - **Kurvenansage wählbar:** Links/Rechts, Gang, Kurvenspeed in km/h und Tipp einzeln an- und ausschaltbar.
 - **Piepton testen:** Knopf in der Rundenanalyse.
