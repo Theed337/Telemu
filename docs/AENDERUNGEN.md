@@ -1,5 +1,11 @@
 # Änderungen
 
+**Neu in 0.39:**
+- **Aus LMU übernehmen:** Telemu liest die Belegung aus LMU (nur lesen) und baut daraus Lenkrad, Wippen, beschriftete Knöpfe und Pedale.
+- **Alle Knöpfe:** Lenkrad und Pedale werden direkt per HID gelesen (bis 128 Knöpfe statt 32).
+- **Nullpunkt setzen** und kleine Totzone gegen ein paar Prozent in Ruhe.
+- **Baukasten:** vier Lenkradformen, Schaltwippen, runde und eckige Knöpfe, Drehregler, Pedalbalken oder Pedalplatten. Knöpfe sind kleiner und können sich mit dem Lenkrad drehen.
+
 **Neu in 0.38:**
 - **OpenTrack für mich einrichten:** Ein Knopf stellt Eingabe (UDP), Ausgabe (freetrack) und Port ein und öffnet OpenTrack. Die bisherige Profildatei wird vorher gesichert (`default.ini.vor-telemu`).
 - **Handykamera in OBS:** neue Browserquelle `/overlay?w=phonecam`.

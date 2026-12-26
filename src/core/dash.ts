@@ -2,10 +2,10 @@
 export interface DashItem {
   id: number; field: string; x: number; y: number; w: number; h: number; color: string;
   rot?: number; fill?: string; opacity?: number; size?: number; radius?: number; nolabel?: boolean;
-  text?: string; image?: string; bind?: string;
+  text?: string; image?: string; bind?: string; spin?: boolean;
 }
 /** Bausteine neben den Messwerten */
-export const SHAPES = ['text', 'rect', 'ellipse', 'image', 'swheel', 'pedals', 'pThrottle', 'pBrake', 'pClutch', 'pHandbrake', 'button'] as const;
+export const SHAPES = ['text', 'rect', 'ellipse', 'image', 'swheel', 'swGt', 'swProto', 'swFormula', 'paddleL', 'paddleR', 'sbutton', 'rotary', 'pedals', 'plates', 'pThrottle', 'pBrake', 'pClutch', 'pHandbrake', 'button'] as const;
 export interface DashPage { name: string; items: DashItem[] }
 export interface DashDesign {
   /** eigene Hintergrundfarbe; leer = Farbe des Schemas */
@@ -38,6 +38,7 @@ export function fitItem(i: DashItem): DashItem {
   if (i.nolabel) out.nolabel = true;
   if (i.text) out.text = String(i.text).slice(0, 60);
   if (/^[a-z0-9]{6,16}$/.test(i.image ?? '')) out.image = i.image;
+  if (i.spin) out.spin = true;
   if (i.bind) out.bind = String(i.bind).slice(0, 160);
   return out;
 }

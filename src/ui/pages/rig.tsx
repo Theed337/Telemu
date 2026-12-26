@@ -5,7 +5,9 @@ import { call, type PageProps } from '../bridge';
 import { CanvasEditor } from '../canvas';
 import { readDevices } from '../devices';
 import { MAX_ITEMS, RIG_PRESETS, fitDesign, fitItem, type DashDesign } from '../../core/dash';
-import { RIG_MAP, ROLES, detectAxis, readInputs, type Device, type Role, type RigMap } from '../../core/rig';
+import { RIG_MAP, ROLES, detectAxis, readInputs, zeroMap, type Device, type Role, type RigMap } from '../../core/rig';
+import { rigFromControls } from '../../core/rigBuild';
+import type { LmuControls } from '../../core/lmuControls';
 import { Card } from './common';
 
 export function Rig({ state, snap, lang, refresh }: PageProps) {
@@ -36,7 +38,7 @@ export function Rig({ state, snap, lang, refresh }: PageProps) {
       for (const bind of fresh) {
         if (items.length >= MAX_ITEMS || items.some((i) => i.bind === bind)) continue;
         const n = items.filter((i) => i.field === 'button').length, id = items.reduce((m, i) => Math.max(m, i.id), 0) + 1;
-        items.push(fitItem({ id, field: 'button', x: (n % 10) * 1.1 + 0.5, y: Math.floor(n / 10) * 1.3, w: 1, h: 1.25, color: '', bind, text: String(Number(bind.split('|').pop()) + 1) }));
+        items.push(fitItem({ id, field: 'button', x: (n % 14) * 0.75 + 0.5, y: Math.floor(n / 14) * 0.85, w: 0.6, h: 0.6, color: '', bind, text: String(Number(bind.split('|').pop()) + 1) }));
       }
       if (items.length !== page.items.length) store({ ...d, pages: [{ ...page, items }] });
     } else if (learn !== 'button' && learn !== 'all') {
@@ -51,13 +53,32 @@ export function Rig({ state, snap, lang, refresh }: PageProps) {
   const finishAxis = () => { setLearn(''); storeMap(map); };
 
   const live = readInputs(devices, map);
+  const [fromGame, setFromGame] = useState('');
+  const takeFromGame = async () => {
+    const c = await call<LmuControls | null>('lmuControls');
+    if (!c) { setFromGame(t(lang, 'rigLmuMissing')); return; }
+    // LMU und Windows schreiben denselben Gerätenamen nicht immer gleich
+    const plain = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const real = (name: string) => (devices.find((d) => plain(d.id) === plain(name)) ?? devices.find((d) => plain(d.id).includes(plain(name)) || plain(name).includes(plain(d.id))))?.id ?? name;
+    for (const a of [c.steer, c.throttle, c.brake, c.clutch]) if (a) a.dev = real(a.dev);
+    for (const b of c.buttons) b.dev = real(b.dev);
+    const next: RigMap = { ...map, steer: c.steer, throttle: c.throttle, brake: c.brake, clutch: c.clutch, range: c.range ?? map.range };
+    storeMap(next); setSelected(0); store(rigFromControls(c));
+    setFromGame(t(lang, 'rigLmuDone', [c.buttons.length]));
+  };
   const url = `http://127.0.0.1:${state.settings.port}/overlay?w=rig`;
   const on = !!state.settings.overlays.rig?.on;
   return (
     <>
       <Card title={t(lang, 'rigDevices')}>
         {!devices.length && <p>{t(lang, 'rigNone')}</p>}
-        {devices.map((d, n) => <p key={d.id + n}><b>{d.id.replace(/\s*\((?:STANDARD GAMEPAD )?Vendor:.*\)$/i, '')}</b> · {t(lang, 'rigCounts', [d.axes.length, d.buttons.length])}</p>)}
+        {devices.map((d, n) => <p key={d.id + n}><b>{d.id.replace(/\s*\((?:STANDARD GAMEPAD )?Vendor:.*\)$/i, '')}</b> · {t(lang, 'rigCounts', [d.axes.filter(Number.isFinite).length, d.buttons.length])}</p>)}
+        <div className="toolbar">
+          <button className="primary" onClick={() => void takeFromGame()}>{t(lang, 'rigLmu')}</button>
+          <button disabled={!devices.length} onClick={() => storeMap(zeroMap(devices, map))}>{t(lang, 'rigZero')}</button>
+        </div>
+        <p><small>{fromGame || t(lang, 'rigLmuHint')}</small></p>
+        <p><small>{t(lang, 'rigZeroHint')}</small></p>
         {ROLES.map((role) => <div key={role} className="toolbar axisrow">
           <small>{t(lang, 'role_' + role)}</small>
           <meter min={role === 'steer' ? -1 : 0} max={1} value={live[role] ?? 0} />
@@ -66,7 +87,7 @@ export function Rig({ state, snap, lang, refresh }: PageProps) {
           <button disabled={!map[role]} onClick={() => storeMap({ ...map, [role]: null })}>×</button>
         </div>)}
         {learn && learn !== 'button' && learn !== 'all' && <p className="msg warn">{t(lang, learn === 'steer' ? 'rigTurn' : 'rigPress')}</p>}
-        <label>{t(lang, 'rigRange')} <select value={map.range} onChange={(e) => storeMap({ ...map, range: Number(e.target.value) })}>{[360, 480, 540, 720, 900, 1080].map((v) => <option key={v} value={v}>{v}°</option>)}</select></label>
+        <label>{t(lang, 'rigRange')} <select value={map.range} onChange={(e) => storeMap({ ...map, range: Number(e.target.value) })}>{[...new Set([360, 480, 540, 720, 900, 1080, map.range])].sort((a, b) => a - b).map((v) => <option key={v} value={v}>{v}°</option>)}</select></label>
         <div className="toolbar">
           <button className={learn === 'all' ? 'primary' : ''} disabled={!devices.length} onClick={() => begin('all')}>{learn === 'all' ? t(lang, 'rigDone') : t(lang, 'rigAllButtons')}</button>
           {learn === 'all' && <small>{t(lang, 'rigAllHint')}</small>}
@@ -82,7 +103,7 @@ export function Rig({ state, snap, lang, refresh }: PageProps) {
           {Object.keys(RIG_PRESETS).map((k) => <button key={k} onClick={() => { setSelected(0); store(RIG_PRESETS[k]); }}>{t(lang, 'rp_' + k)}</button>)}</div>
       </Card>
       <CanvasEditor design={design} page={0} images={state.settings.images} snap={snap ? { ...snap, inputs: live } : null} lang={lang} selected={selected} select={setSelected} onChange={store}
-        extra={(item) => (item.field === 'button' ? <div className="toolbar"><button className={learn === 'button' ? 'primary' : ''} onClick={() => begin('button')}>{t(lang, learn === 'button' ? 'rigPressButton' : 'rigBind')}</button><small>{item.bind ? t(lang, 'rigButtonNo', [Number(item.bind.split('|').pop()) + 1]) : t(lang, 'rigUnbound')}</small></div> : null)} />
+        extra={(item) => (['button', 'sbutton', 'rotary', 'paddleL', 'paddleR'].includes(item.field) ? <div className="toolbar"><button className={learn === 'button' ? 'primary' : ''} onClick={() => begin('button')}>{t(lang, learn === 'button' ? 'rigPressButton' : 'rigBind')}</button><small>{item.bind ? t(lang, 'rigButtonNo', [Number(item.bind.split('|').pop()) + 1]) : t(lang, 'rigUnbound')}</small></div> : null)} />
     </>
   );
 }

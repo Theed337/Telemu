@@ -580,3 +580,38 @@ test('OpenTrack-Profil: nur Eingabe, Ausgabe und Port ändern, Rest behalten', (
   assert.equal(openTrackProfile(out, 4242), out);
   assert.match(openTrackProfile('', 5000), /\[modules\]\r\ntracker-dll=udp\r\nprotocol-dll=freetrack\r\n\r\n\[udp-tracker\]\r\nport=5000/);
 });
+
+import { parseLmuControls } from '../src/core/lmuControls.ts';
+import { readReport } from '../src/core/hid.ts';
+import { zeroMap, readInputs as rigRead, RIG_MAP as BASE_MAP } from '../src/core/rig.ts';
+import { rigFromControls } from '../src/core/rigBuild.ts';
+
+test('LMU-Belegung: Achsen, Wippen und Knöpfe werden übernommen', () => {
+  const dev = 'MOZA R12 Base-B69D4DCF02755AD5';
+  const c = parseLmuControls(JSON.stringify({
+    Devices: { [dev]: { 'input axis properties': { 'X+': { center: 0.5, max: 1 }, 'RZ+': { center: 0, max: 1 } }, options: { 'Steering Wheel Maximum Rotation': 540 } } },
+    Input: { 'Steer Right': { device: dev, id: 0 }, Brake: { device: dev, id: 10 }, 'Shift Down': { device: dev, id: 44 }, 'Traction Control Up': { device: dev, id: 85 } },
+  }));
+  assert.deepEqual(c.steer, { dev: 'MOZA R12 Base', axis: 0, rest: 0, full: 1 });
+  assert.deepEqual(c.brake, { dev: 'MOZA R12 Base', axis: 5, rest: -1, full: 1 });
+  assert.equal(c.range, 540);
+  assert.deepEqual(c.buttons.map((b) => b.button), [12, 53]);
+  const d = rigFromControls(c);
+  assert.equal(d.pages[0].items.find((i) => i.field === 'paddleL')?.bind, 'MOZA R12 Base|12');
+  assert.equal(d.pages[0].items.find((i) => i.text === 'TC+')?.spin, true);
+});
+
+test('HID-Bericht: Knöpfe über 32 und Achsen; Nullpunkt', () => {
+  const state = { axes: [] as number[], buttons: [] as boolean[] };
+  const bytes = new Uint8Array(2 + 8);
+  bytes[0] = 0xff; bytes[1] = 0xff; // X = Vollausschlag
+  bytes[2 + 6] = 1 << 5; // Knopf 54
+  readReport({ items: [{ usages: [0x10030], reportSize: 16, reportCount: 1, logicalMinimum: 0, logicalMaximum: -1 }, { isRange: true, usageMinimum: 0x90001, usageMaximum: 0x90040, reportSize: 1, reportCount: 64 }] }, new DataView(bytes.buffer), state);
+  assert.equal(state.axes[0], 1);
+  assert.deepEqual(state.buttons.flatMap((on, i) => (on ? [i] : [])), [53]);
+  const map = { ...BASE_MAP, steer: { dev: 'w', axis: 0, rest: 0, full: 1 }, brake: { dev: 'w', axis: 1, rest: -1, full: 1 } };
+  const devices = [{ id: 'w', axes: [0.04, -0.9], buttons: [] }];
+  assert.notEqual(rigRead(devices, map).brake, 0);
+  const z = rigRead(devices, zeroMap(devices, map));
+  assert.equal(z.steer, 0); assert.equal(z.brake, 0);
+});

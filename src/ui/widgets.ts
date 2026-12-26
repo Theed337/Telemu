@@ -139,18 +139,31 @@ function axis(s: Snapshot | null, role: 'steer' | 'throttle' | 'brake' | 'clutch
   return role === 'steer' ? p.steering : p[role];
 }
 const WHEEL_SVG = `<svg viewBox="-50 -50 100 100"><circle r="42" fill="none" stroke="currentColor" stroke-width="11"/><path d="M-40 -4H-14M14 -4H40M0 16V40" stroke="currentColor" stroke-width="9"/><rect x="-18" y="-14" width="36" height="30" rx="7" fill="#15181d" stroke="currentColor" stroke-width="3"/><rect x="-3.5" y="-48" width="7" height="12" fill="#facc15"/></svg>`;
+const svg = (body: string) => `<svg viewBox="-50 -50 100 100">${body}</svg>`;
+const hub = (w: number, h: number) => `<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="6" fill="#15181d" stroke="currentColor" stroke-width="2"/>`;
+const mark = (y: number) => `<rect x="-3" y="${y}" width="6" height="9" fill="#facc15"/>`;
+const line = (d: string, w: number) => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+/** eigene Lenkradformen: GT (unten flach), Prototyp (offenes Joch), Formel */
+const RIMS: Record<string, string> = {
+  swGt: svg(line('M-30 33C-48 20 -50 -18 -30 -32C-14 -44 14 -44 30 -32C50 -18 48 20 30 33Z', 9) + hub(68, 40) + mark(-45)),
+  swProto: svg(line('M-40 -30V28C-40 34 -36 36 -30 36M40 -30V28C40 34 36 36 30 36', 12) + hub(78, 46) + line('M-30 -30H30', 4) + mark(-34)),
+  swFormula: svg(line('M-34 -24C-48 -20 -48 26 -34 30M34 -24C48 -20 48 26 34 30', 13) + hub(72, 50) + `<rect x="-17" y="-20" width="34" height="14" rx="2" fill="#05090c" stroke="currentColor"/>` + mark(-36)),
+};
+const paddle = (left: boolean) => `<svg viewBox="0 0 40 100" preserveAspectRatio="none"><path class="pad" d="${left ? 'M36 4C14 8 4 26 4 50S14 92 36 96C30 70 30 30 36 4Z' : 'M4 4C26 8 36 26 36 50S26 92 4 96C10 70 10 30 4 4Z'}"/><path d="${left ? 'M13 50h13' : 'M14 50h13M20.5 43.5v13'}" stroke="currentColor" stroke-width="3.5" fill="none"/></svg>`;
+const turn = (s: Snapshot | null) => axis(s, 'steer') * ((s?.inputs?.range ?? 540) / 2);
 function shape(i: DashItem, s: Snapshot | null, l: Lang, src: (key: string) => string): string | null {
   switch (i.field) {
     case 'text': return `<b class="free">${esc(i.text ?? '')}</b>`;
     case 'rect': case 'ellipse': return '';
     case 'image': return i.image ? `<img src="${esc(src(i.image))}" alt="">` : '';
-    case 'swheel': {
-      const deg = axis(s, 'steer') * ((s?.inputs?.range ?? 540) / 2);
-      return `<div class="swheel" style="transform:rotate(${deg.toFixed(1)}deg)">${WHEEL_SVG}</div>`;
-    }
+    case 'swheel': case 'swGt': case 'swProto': case 'swFormula':
+      return `<div class="swheel" style="transform:rotate(${turn(s).toFixed(1)}deg)">${RIMS[i.field] ?? WHEEL_SVG}</div>`;
+    case 'paddleL': case 'paddleR': return paddle(i.field === 'paddleL');
+    case 'rotary': return `<i class="dial"></i><b class="free">${esc(i.text ?? '')}</b>`;
+    case 'plates': return `<div class="plates">${(['pClutch', 'pBrake', 'pThrottle'] as const).map((k) => { const [role, color] = PEDAL[k], v = axis(s, role); return `<div class="plate"><i style="transform:perspective(200px) rotateX(${Math.round(v * 45)}deg);background:linear-gradient(0deg,${color} ${Math.round(v * 100)}%,#2a2f36 0)"></i>${i.nolabel ? '' : `<small>${PEDAL_LABEL[l][role]}</small>`}</div>`; }).join('')}</div>`;
     case 'pedals': return `<div class="pedals">${(['pClutch', 'pBrake', 'pThrottle'] as const).map((k) => pedal(k, s, l, i.nolabel)).join('')}</div>`;
     case 'pThrottle': case 'pBrake': case 'pClutch': case 'pHandbrake': return pedal(i.field, s, l, i.nolabel);
-    case 'button': return `<b class="free">${esc(i.text ?? '')}</b>`;
+    case 'button': case 'sbutton': return `<b class="free">${esc(i.text ?? '')}</b>`;
     default: return null;
   }
 }
@@ -168,10 +181,13 @@ export function dashHtml(design: DashDesign, s: Snapshot | null, l: Lang, page =
     : p.inPits ? (p.limiter === undefined ? { cls: ' pit', text: t(l, 'inPitLane') } : p.limiter ? { cls: ' pit', text: t(l, 'pitLimiterOn') } : { cls: ' now', text: t(l, 'pitLimiterOff') })
     : s!.box && s!.box.lapsLeft <= 2 ? { cls: s!.box.lapsLeft ? '' : ' now', text: boxText(l, s!.box) } : null;
   const banner = d.banner && note && d.theme !== 'clear' ? `<div class="wb${note.cls}">${esc(note.text)}</div>` : '';
+  // Teile auf dem Lenkrad drehen sich um dessen Mitte mit
+  const rim = shown.items.find((i) => i.field.startsWith('sw'));
+  const spin = (i: DashItem) => (i.spin && rim ? `;transform-origin:${(((rim.x + rim.w / 2 - i.x) / i.w) * 100).toFixed(2)}% ${(((rim.y + rim.h / 2 - i.y) / i.h) * 100).toFixed(2)}%;transform:rotate(${turn(s).toFixed(1)}deg)` : '');
   const items = shown.items.map((i) => {
     const own = shape(i, s, l, src);
-    const pressed = i.field === 'button' && i.bind && s?.inputs?.pressed.includes(i.bind);
-    const style = `${itemBox(i)}${i.color ? `;--c:${i.color}` : ''}${i.fill ? `;background:${i.fill}` : ''}${i.opacity !== undefined ? `;opacity:${i.opacity}` : ''}${i.radius !== undefined ? `;border-radius:${i.radius}%` : ''}`;
+    const pressed = !!i.bind && s?.inputs?.pressed.includes(i.bind);
+    const style = `${itemBox(i)}${spin(i)}${i.color ? `;--c:${i.color}` : ''}${i.fill ? `;background:${i.fill}` : ''}${i.opacity !== undefined ? `;opacity:${i.opacity}` : ''}${i.radius !== undefined ? `;border-radius:${i.radius}%` : ''}`;
     let body = own ?? dashContent(i.field, s, l);
     if (own === null && i.nolabel) body = body.replace(/<small[^>]*>.*?<\/small>/, '');
     const inner = i.size ? `<div class="scale" style="transform:scale(${i.size})">${body}</div>` : body;

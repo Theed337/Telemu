@@ -1,3 +1,4 @@
+import { parseLmuControls } from '../core/lmuControls';
 import { openTrackProfile } from '../core/opentrack';
 import { execFile as runFile, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -5,7 +6,7 @@ import { coach, paceNotes, parseReference, type CoachInfo, type ReferenceLap } f
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { DiagRecorder } from './diag';
 import { DEFAULT_RELAY } from '../core/relay/protocol';
-import { app, BrowserWindow, ipcMain, dialog, globalShortcut, screen, shell, desktopCapturer } from 'electron';
+import { app, BrowserWindow, ipcMain, dialog, globalShortcut, screen, shell, desktopCapturer, session } from 'electron';
 import { Community } from './community';
 import { createTracking, registerCameraScheme } from './tracking';
 import { TRACK_DEFAULTS, type Pose, type TrackSettings, type TrackStatus } from '../core/tracking';
@@ -125,19 +126,21 @@ function backup() {
   for (const f of readdirSync(dir).sort().slice(0, -7)) unlinkSync(join(dir, f));
 }
 
-/** Sucht den Aufzeichnungsordner in allen Steam-Bibliotheken. */
-function findTelemetryDir(): string {
-  if (settings.telemetryDir) return settings.telemetryDir;
+/** UserData von LMU in allen Steam-Bibliotheken */
+function findLmuUserData(): string {
   const roots = [join(process.env['ProgramFiles(x86)'] ?? 'C:\\Program Files (x86)', 'Steam')];
   try {
     const vdf = readFileSync(join(roots[0], 'steamapps', 'libraryfolders.vdf'), 'utf8');
     for (const m of vdf.matchAll(/"path"\s+"([^"]+)"/g)) roots.push(m[1].replace(/\\\\/g, '\\'));
   } catch {}
-  for (const r of roots) {
-    const p = join(r, 'steamapps', 'common', 'Le Mans Ultimate', 'UserData', 'Telemetry');
-    if (existsSync(p)) return p;
-  }
-  return '';
+  return roots.map((r) => join(r, 'steamapps', 'common', 'Le Mans Ultimate', 'UserData')).find((p) => existsSync(p)) ?? '';
+}
+
+/** Sucht den Aufzeichnungsordner in allen Steam-Bibliotheken. */
+function findTelemetryDir(): string {
+  if (settings.telemetryDir) return settings.telemetryDir;
+  const data = findLmuUserData(), p = data && join(data, 'Telemetry');
+  return p && existsSync(p) ? p : '';
 }
 
 // Der Twitch-Player erlaubt als Einbettungsziel nur "localhost", nicht die IP-Adresse
@@ -436,6 +439,11 @@ const api: Record<string, (...a: any[]) => unknown> = {
     overlays.get('wheel')?.setBounds(display.bounds);
     syncOverlays();
   },
+  lmuControls() {
+    const data = findLmuUserData(), file = data && join(data, 'player', 'direct input.json');
+    if (!file || !existsSync(file)) return null;
+    try { return parseLmuControls(readFileSync(file, 'utf8')); } catch { return null; }
+  },
   inputs(state: InputState) { inputs = state; inputsAt = Date.now(); },
   /** Bild für ein Dash oder das virtuelle Lenkrad ablegen; nur kleine Bilddaten */
   imageAdd(data: string): string {
@@ -600,6 +608,8 @@ async function start() {
   try { trackLines = JSON.parse(readFileSync(join(dataDir(), 'tracklines.json'), 'utf8')); } catch { /* noch keine */ }
   // Die Startanimation läuft in einem eigenen Fenster ohne Leiste; das Programm erscheint erst danach
   const introDone = intro();
+  // HID nur für Telemus eigene Seiten: zum Lesen von Lenkrad und Pedalen
+  session.defaultSession.setDevicePermissionHandler((d) => d.deviceType === 'hid' && d.origin.startsWith('file:'));
   win = new BrowserWindow({
     show: false,
     width: 1280, height: 820, icon: join(__dirname, 'icon.png'), minWidth: 960, minHeight: 640, backgroundColor: '#0d0f12', title: 'Telemu', autoHideMenuBar: true,

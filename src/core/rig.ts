@@ -8,11 +8,14 @@ export interface RigMap { steer: AxisMap | null; throttle: AxisMap | null; brake
 export const RIG_MAP: RigMap = { steer: null, throttle: null, brake: null, clutch: null, handbrake: null, range: 900 };
 export type InputState = { [K in Role]: number | null } & { pressed: string[]; range: number };
 
+const DEAD = 0.015;
 export function readInputs(devices: Device[], map: RigMap): InputState {
   const value = (role: Role) => {
     const m = map[role], v = m ? devices.find((d) => d.id === m.dev)?.axes[m.axis] : undefined;
     if (!m || v === undefined || m.full === m.rest) return null;
-    const x = (v - m.rest) / (m.full - m.rest);
+    let x = (v - m.rest) / (m.full - m.rest);
+    // kleine Abweichungen in Ruhe und kurz vor Anschlag nicht anzeigen
+    if (Math.abs(x) < DEAD) x = 0; else if (role !== 'steer' && x > 1 - DEAD) x = 1;
     return Math.round(Math.min(1, Math.max(role === 'steer' ? -1 : 0, x)) * 1000) / 1000;
   };
   return {
@@ -32,4 +35,17 @@ export function detectAxis(start: Device[], now: Device[]): AxisMap | null {
     });
   }
   return best;
+}
+
+/** „Nullpunkt setzen“: Lenkrad steht gerade, Pedale sind los – die aktuellen Werte sind die Ruhewerte. */
+export function zeroMap(devices: Device[], map: RigMap): RigMap {
+  const next = { ...map };
+  for (const role of ROLES) {
+    const m = map[role], v = m ? devices.find((d) => d.id === m.dev)?.axes[m.axis] : undefined;
+    if (!m || v === undefined || !Number.isFinite(v)) continue;
+    // Lenkung behält ihren Weg nach beiden Seiten, Pedale ihren Endanschlag
+    const full = role === 'steer' ? v + (m.full - m.rest) : m.full;
+    if (Math.abs(full - v) > 0.2) next[role] = { ...m, rest: v, full };
+  }
+  return next;
 }

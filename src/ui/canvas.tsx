@@ -50,8 +50,9 @@ export function CanvasEditor({ design, page: no, images, snap, lang, selected, s
   const nextId = () => page.items.reduce((m, i) => Math.max(m, i.id), 0) + 1;
   const add = (field: string, more: Partial<DashItem> = {}) => {
     if (page.items.length >= MAX_ITEMS) return;
-    const size: Record<string, [number, number]> = { leds: [12, 1], swheel: [6, 8], pedals: [4, 5], pThrottle: [1, 5], pBrake: [1, 5], pClutch: [1, 5], pHandbrake: [1, 4], button: [1, 1.25], text: [4, 1], rect: [3, 2], ellipse: [2, 3], image: [3, 3] };
+    const size: Record<string, [number, number]> = { leds: [12, 1], swheel: [6, 8], pedals: [4, 5], pThrottle: [1, 5], pBrake: [1, 5], pClutch: [1, 5], pHandbrake: [1, 4], swGt: [6, 6], swProto: [6, 6], swFormula: [6, 6], paddleL: [1, 3], paddleR: [1, 3], button: [0.6, 0.6], sbutton: [0.6, 0.6], rotary: [0.8, 0.8], plates: [4, 5], text: [4, 1], rect: [3, 2], ellipse: [2, 3], image: [3, 3] };
     const [w, h] = size[field] ?? [3, 2], id = nextId();
+    if (['button', 'sbutton', 'rotary', 'paddleL', 'paddleR'].includes(field) && page.items.some((i) => i.field.startsWith('sw'))) more = { spin: true, ...more };
     commit(withItems([...page.items, fitItem({ id, field, x: (DASH_COLS - w) / 2, y: (DASH_ROWS - h) / 2, w, h, color: '', ...(field === 'text' ? { text: 'TEXT' } : {}), ...more })]));
     select(id);
   };
@@ -146,7 +147,7 @@ export function CanvasEditor({ design, page: no, images, snap, lang, selected, s
           <button onClick={() => stack('back')}>{t(lang, 'toBack')}</button>
           <button className="danger" onClick={remove}>{t(lang, 'delete')}</button>
         </div>
-        {(item.field === 'text' || item.field === 'button') && <label>{t(lang, 'el_text')}<input value={item.text ?? ''} maxLength={60} onChange={(e) => patch({ text: e.target.value })} onKeyDown={(e) => e.stopPropagation()} /></label>}
+        {['text', 'button', 'sbutton', 'rotary'].includes(item.field) && <label>{t(lang, 'el_text')}<input value={item.text ?? ''} maxLength={60} onChange={(e) => patch({ text: e.target.value })} onKeyDown={(e) => e.stopPropagation()} /></label>}
         {item.field !== 'leds' && item.field !== 'image' && colorInput('color', 'color')}
         {item.field !== 'rect' && item.field !== 'ellipse' && colorInput('o_bg', 'fill')}
         {slider('opacity', item.opacity ?? 1, 0.1, 1, 0.05, (v) => patch({ opacity: v }))}
@@ -154,6 +155,7 @@ export function CanvasEditor({ design, page: no, images, snap, lang, selected, s
         {!isShape && slider('textSize', item.size ?? 1, 0.4, 2.5, 0.05, (v) => patch({ size: v }))}
         {item.field !== 'ellipse' && slider('corners', item.radius ?? 0, 0, 50, 1, (v) => patch({ radius: v }))}
         {(!isShape || item.field.startsWith('p')) && item.field !== 'leds' && <label className="row"><input type="checkbox" checked={!item.nolabel} onChange={(e) => patch({ nolabel: !e.target.checked })} />{t(lang, 'showLabel')}</label>}
+        {page.items.some((i) => i.field.startsWith('sw')) && !item.field.startsWith('sw') && <label className="row"><input type="checkbox" checked={!!item.spin} onChange={(e) => patch({ spin: e.target.checked })} />{t(lang, 'spinWithWheel')}</label>}
         {extra?.(item, patch)}
       </div>}
     </>
