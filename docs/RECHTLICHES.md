@@ -179,4 +179,5 @@ Quelle: https://store.steampowered.com/eula/2399420_eula_0
 
 ## Kamera (Head-Tracking, Sitzabstand)
 Die Kamera läuft nur, wenn der Nutzer sie startet. Bilder werden ausschließlich im Arbeitsspeicher des PCs verarbeitet,
-nicht gespeichert und nicht übertragen. An OpenTrack auf demselben PC gehen nur Zahlen (Kopfwinkel und -lage).
+nicht gespeichert. Wird ein Handy als Kamera genutzt, geht dessen Bild verschlüsselt (WebRTC) direkt an den eigenen PC;
+der Vermittlungsserver sieht nur die Verbindungsdaten. An OpenTrack auf demselben PC gehen nur Zahlen (Kopfwinkel und -lage).

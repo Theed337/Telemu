@@ -5,6 +5,7 @@
  */
 import { DurableObject } from 'cloudflare:workers';
 export { Hub } from './hub.js';
+import { PHONE_HTML } from './phone.js';
 
 const LIMIT = { cam: 1, host: 3, view: 5 };
 
@@ -12,6 +13,8 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/api' && request.method === 'POST') return env.HUB.get(env.HUB.idFromName('hub')).fetch(request);
+    // Handy als Kamera; der Kopplungscode steht hinter # und kommt nie beim Server-Aufruf an
+    if (url.pathname === '/phone') return new Response(PHONE_HTML, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' ws://localhost:* ws://127.0.0.1:*; media-src blob: mediastream:" } });
     const room = /^\/room\/([A-Z0-9]{8,16})$/.exec(url.pathname);
     if (!room) return new Response(url.pathname === '/' ? 'Telemu-Vermittler läuft.' : 'Not found', { status: url.pathname === '/' ? 200 : 404 });
     if (request.headers.get('Upgrade') !== 'websocket') return new Response('WebSocket erwartet', { status: 426 });

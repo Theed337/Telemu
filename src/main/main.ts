@@ -560,7 +560,7 @@ async function start() {
 
   ipcMain.handle('api', (e, name: string, ...args: unknown[]) => {
     // Das Kamerafenster darf ausschließlich seine Werte melden
-    if (name === 'trackFrame' && tracking.isCamera(e.sender)) return { ...tracking.frame(args[0] as TrackStatus, args[1] as Pose | null), lang: settings.lang };
+    if (name === 'trackFrame' && tracking.isCamera(e.sender)) return { ...tracking.frame(args[0] as TrackStatus, args[1] as Pose | null), lang: settings.lang, relay: settings.relay };
     const fromEditor = !!editor && e.sender === editor.webContents && EDITOR_CALLS.test(name);
     if ((e.sender !== win?.webContents && !fromEditor) || !Object.hasOwn(api, name)) throw new Error('forbidden');
     return api[name](...args);

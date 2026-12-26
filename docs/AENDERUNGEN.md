@@ -1,5 +1,8 @@
 # Änderungen
 
+**Neu in 0.34:**
+- **Handy als Kamera:** QR-Code scannen, Seite im Handy-Browser öffnen, fertig. Keine App, kostenlos. Das Bild geht direkt zum PC.
+
 **Neu in 0.33:**
 - **Kamera & Tracking ohne Download:** Die Erkennungsdatei steckt jetzt im Installer.
 - **Neues Overlay „Fahr-HUD“:** Verlauf von Gas und Bremse, Drehzahl-LEDs, Gang, Tempo, Delta und Lenkung.

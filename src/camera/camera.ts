@@ -2,11 +2,16 @@
 import { FaceLandmarker, FilesetResolver } from '@mediapipe/tasks-vision';
 import { FovAdvisor, HeadFilter, distanceFor, gaze, poseFromMatrix, screenSize, TRACK_DEFAULTS, TRACK_IDLE, ZERO, type Pose, type TrackSettings, type TrackStatus } from '../core/tracking';
 
+import { ICE } from '../core/relay/protocol';
+import { relaySocket } from '../core/relay/socket';
+
 const api = (window as any).telemu as { call(name: string, ...args: unknown[]): Promise<any> };
 const $ = (id: string) => document.getElementById(id)!;
 const video = $('video') as HTMLVideoElement, canvas = $('draw') as HTMLCanvasElement;
 
-let s: TrackSettings = TRACK_DEFAULTS, lang = 'de';
+let s: TrackSettings = TRACK_DEFAULTS, lang = 'de', relay = '';
+let stopPhone = () => {};
+const source = () => (s.camera === 'phone' ? `phone:${relay}:${s.phoneCode}` : s.camera);
 let landmarker: FaceLandmarker | null = null, stream: MediaStream | null = null, opened = '', gpu = false;
 let centerSeq = -1, cameras: TrackStatus['cameras'] = [], error = '', modelError = '', fps = 0, lastFrame = 0, lastVideo = -1;
 const head = new HeadFilter(), advisor = new FovAdvisor();
@@ -14,6 +19,7 @@ let last: TrackStatus = { ...TRACK_IDLE, state: 'loading' };
 const L = (de: string, en: string) => (lang === 'de' ? de : en);
 
 function release() {
+  stopPhone(); stopPhone = () => {};
   stream?.getTracks().forEach((t) => t.stop());
   stream = null; video.srcObject = null;
 }
@@ -25,10 +31,33 @@ const CAMERA_ERRORS: Record<string, [string, string]> = {
   OverconstrainedError: ['Die gewählte Kamera ist nicht angeschlossen.', 'The selected camera is not connected.'],
 };
 
+/** Das Handy sendet (role=cam), dieses Fenster empfängt (role=view). */
+function openPhone() {
+  let pc: RTCPeerConnection | null = null;
+  const reset = () => { pc?.close(); pc = null; stream = null; video.srcObject = null; };
+  const socket = relaySocket({ code: s.phoneCode, host: relay }, 'view', async (m) => {
+    try {
+      if (m.type === 'offer') {
+        reset();
+        pc = new RTCPeerConnection({ iceServers: ICE });
+        pc.ontrack = (e) => { stream = e.streams[0]; video.srcObject = stream; error = ''; void video.play().catch(() => {}); };
+        pc.onicecandidate = (e) => { if (e.candidate) socket.send({ type: 'ice', candidate: e.candidate }); };
+        pc.onconnectionstatechange = () => { if (pc?.connectionState === 'failed') error = L('Keine direkte Verbindung zum Handy. Sind beide im selben WLAN?', 'No direct connection to the phone. Same Wi-Fi?'); };
+        await pc.setRemoteDescription({ type: 'offer', sdp: m.sdp });
+        await pc.setLocalDescription(await pc.createAnswer());
+        socket.send({ type: 'answer', sdp: pc.localDescription!.sdp });
+      } else if (m.type === 'ice') await pc?.addIceCandidate(m.candidate);
+      else if (m.type === 'cam' && !m.on) reset();
+    } catch (e) { error = String((e as Error)?.message ?? e); }
+  }, () => {});
+  stopPhone = () => { socket.close(); reset(); };
+}
+
 async function openCamera() {
-  opened = s.camera;
+  opened = source();
   release();
   error = '';
+  if (s.camera === 'phone') { openPhone(); return; }
   try {
     const size = { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } };
     stream = await navigator.mediaDevices.getUserMedia({ video: s.camera ? { ...size, deviceId: { exact: s.camera } } : size });
@@ -63,7 +92,7 @@ function draw(points: { x: number; y: number }[] | undefined) {
 
 function show(st: TrackStatus) {
   $('dot').className = st.face ? 'on' : '';
-  $('state').textContent = st.error || (st.state === 'loading' ? L('Lädt …', 'Loading …') : st.face ? L(`Gesicht erkannt · ${st.fps} Bilder/s`, `Face found · ${st.fps} fps`) : L('Kein Gesicht zu sehen', 'No face visible'));
+  $('state').textContent = st.error || (st.waiting ? L('Warte auf das Handy …', 'Waiting for the phone …') : '') || (st.state === 'loading' ? L('Lädt …', 'Loading …') : st.face ? L(`Gesicht erkannt · ${st.fps} Bilder/s`, `Face found · ${st.fps} fps`) : L('Kein Gesicht zu sehen', 'No face visible'));
   $('big').textContent = s.fov && st.fovV ? `FOV ${st.fovV}°` : '';
   let hint = '';
   if (s.fov && s.gameFov > 0 && st.distance) {
@@ -94,22 +123,27 @@ async function step() {
     if (fov?.changed && s.voice && fov.vertical) speechSynthesis.speak(new SpeechSynthesisUtterance(`F O V ${fov.vertical}`));
     last = { state: 'running', face, fps, head: pose ?? ZERO, out, gaze: g, raw, distance: fov?.distance ?? 0, fovV: fov?.vertical ?? 0, fovH: fov?.horizontal ?? 0, cameras };
     send = true;
+  } else if (now - lastFrame > 700) {
+    // keine neuen Bilder mehr (Handy weg, Kamera hängt): wie „kein Gesicht“
+    draw(undefined); fps = 0;
+    last = { ...last, face: false, fps: 0, out: s.head ? head.update(null, s, now) : ZERO, gaze: null, cameras };
+    send = true;
   }
   const problem = modelError || error;
-  const status: TrackStatus = problem ? { ...last, state: 'error', error: problem, face: false, cameras } : last;
+  const status: TrackStatus = problem ? { ...last, state: 'error', error: problem, face: false, cameras } : { ...last, waiting: s.camera === 'phone' && !stream };
   const reply = await api.call('trackFrame', status, send && s.head ? status.out : null);
-  s = reply.settings; lang = reply.lang;
+  s = reply.settings; lang = reply.lang; relay = reply.relay;
   if (reply.center !== centerSeq) { centerSeq = reply.center; head.recenter(); }
   show(status);
   if (!s.head && !s.fov) { release(); window.close(); return false; }
-  if (s.camera !== opened) await openCamera();
+  if (source() !== opened) await openCamera();
   if (s.gpu !== gpu) await loadModel();
   return true;
 }
 
 async function run() {
   const first = await api.call('trackFrame', last, null);
-  s = first.settings; lang = first.lang; centerSeq = first.center;
+  s = first.settings; lang = first.lang; relay = first.relay; centerSeq = first.center;
   $('center').onclick = () => head.recenter();
   addEventListener('beforeunload', release);
   try { await loadModel(); } catch (e) { modelError = L('Die Gesichtserkennung konnte nicht starten: ', 'Face detection could not start: ') + String((e as Error)?.message ?? e).split('\n')[0]; }

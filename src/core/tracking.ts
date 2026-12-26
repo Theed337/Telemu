@@ -1,7 +1,8 @@
 /** Kopf-Tracking und Sitzabstand/FOV: reine Rechenlogik ohne Kamera und ohne Fenster. */
 export interface TrackSettings {
   head: boolean; eyes: boolean; fov: boolean; autostart: boolean; gpu: boolean;
-  camera: string; port: number;
+  /** '' = Standardkamera, 'phone' = Handy über den Vermittler, sonst Geräte-ID */
+  camera: string; phoneCode: string; port: number;
   /** Grad Spielkamera je Grad Kopfdrehung */
   sensYaw: number; sensPitch: number; maxYaw: number; maxPitch: number;
   smooth: number; deadzone: number; invertYaw: boolean; invertPitch: boolean; roll: boolean; lean: boolean;
@@ -15,7 +16,7 @@ export interface TrackSettings {
 }
 
 export const TRACK_DEFAULTS: TrackSettings = {
-  head: false, eyes: false, fov: false, autostart: false, gpu: false, camera: '', port: 4242,
+  head: false, eyes: false, fov: false, autostart: false, gpu: false, camera: '', phoneCode: '', port: 4242,
   sensYaw: 3, sensPitch: 2, maxYaw: 90, maxPitch: 45, smooth: 0.4, deadzone: 2, invertYaw: false, invertPitch: false, roll: false, lean: false,
   inches: 27, aspect: '16:9', resW: 2560, resH: 1440, distFactor: 1, calibrated: false, distMode: 'camera', manualCm: 70,
   autoUpdate: true, interval: 3, minChange: 2, fovMin: 20, fovMax: 90, fovManual: 0, gameFov: 0, voice: false,
@@ -131,6 +132,8 @@ export function gaze(shapes: { categoryName: string; score: number }[]) {
 export interface TrackStatus {
   state: 'off' | 'loading' | 'running' | 'error'; error?: string;
   face: boolean; fps: number;
+  /** Handy noch nicht verbunden */
+  waiting?: boolean;
   head: Pose; out: Pose; gaze: { h: number; v: number } | null;
   /** unkalibriert gemessener Abstand in cm (für die Kalibrierung) */
   raw: number;
@@ -138,3 +141,6 @@ export interface TrackStatus {
   cameras: { id: string; label: string }[];
 }
 export const TRACK_IDLE: TrackStatus = { state: 'off', face: false, fps: 0, head: ZERO, out: ZERO, gaze: null, raw: 0, distance: 0, fovV: 0, fovH: 0, cameras: [] };
+
+/** Adresse der Handy-Seite; der Code steht hinter # und wird nicht an den Server übertragen. */
+export const phoneUrl = (relay: string, code: string) => `${/^(127\.0\.0\.1|localhost)/.test(relay) ? 'http' : 'https'}://${relay}/phone#${code}`;

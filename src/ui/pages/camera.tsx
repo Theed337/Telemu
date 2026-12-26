@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
+import QRCode from 'qrcode';
+import { makeCode } from '../../core/relay/protocol';
 import { call, type PageProps } from '../bridge';
 import { Card, Stat } from './common';
-import { TRACK_DEFAULTS, TRACK_IDLE, distanceFor, screenSize, type TrackSettings, type TrackStatus } from '../../core/tracking';
+import { TRACK_DEFAULTS, TRACK_IDLE, distanceFor, phoneUrl, screenSize, type TrackSettings, type TrackStatus } from '../../core/tracking';
 
 type Status = TrackStatus & { model: boolean };
 
@@ -15,6 +17,10 @@ export function CameraPage({ state, lang, refresh }: PageProps) {
     const id = setInterval(() => { void call<Status>('trackStatus').then(setSt); }, 250);
     return () => clearInterval(id);
   }, []);
+  const [qr, setQr] = useState('');
+  const phone = s.camera === 'phone' && s.phoneCode && state.settings.relay ? phoneUrl(state.settings.relay, s.phoneCode) : '';
+  useEffect(() => { if (phone) void QRCode.toDataURL(phone, { margin: 2, width: 220 }).then(setQr); else setQr(''); }, [phone]);
+  const newCode = () => makeCode((b) => crypto.getRandomValues(b));
   const set = (patch: Partial<TrackSettings>) => call('setSettings', { track: { ...s, ...patch } }).then(refresh);
   const running = st.state !== 'off';
   const fail = (e: unknown) => setError(String(e).includes('model-missing') ? L('Die Erkennungsdatei fehlt. Bitte Telemu neu installieren.', 'The detection file is missing. Please reinstall Telemu.') : String(e));
@@ -32,14 +38,24 @@ export function CameraPage({ state, lang, refresh }: PageProps) {
         {check('head', L('Head-Tracking', 'Head tracking'))}
         {check('fov', L('Sitzabstand und FOV', 'Seat distance and FOV'))}
         {check('autostart', L('Beim Programmstart automatisch starten', 'Start automatically with the program'))}
-        <label>{L('Kamera', 'Camera')}<select value={s.camera} onChange={(e) => set({ camera: e.target.value })}>
+        <label>{L('Kamera', 'Camera')}<select value={s.camera} onChange={(e) => set({ camera: e.target.value, ...(e.target.value === 'phone' && !s.phoneCode ? { phoneCode: newCode() } : {}) })}>
           <option value="">{L('Standardkamera', 'Default camera')}</option>
+          <option value="phone">{L('Handy (QR-Code, ohne App)', 'Phone (QR code, no app)')}</option>
           {st.cameras.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
         </select></label>
+        {phone && <div className="qr">
+          {qr && <img src={qr} alt="QR" width="220" height="220" />}
+          <div>
+            <p>{L('1. Mit der Handykamera scannen und die Seite öffnen. 2. Auf dem Handy „Kamera starten“. 3. Hier „Kamera starten“.', '1. Scan with your phone and open the page. 2. Tap “Start camera” on the phone. 3. Press “Start camera” here.')}</p>
+            <p><small>{L('Handy fest am Bildschirm befestigen, ans Ladekabel, selbes WLAN. Den QR-Code niemandem zeigen (auch nicht im Stream). Nach dem Wechsel der Kamera neu kalibrieren.', 'Fix the phone to the screen, plug it in, same Wi-Fi. Don’t show this QR code to anyone (not on stream either). Recalibrate after changing cameras.')}</small></p>
+            <p><code>{phone}</code></p>
+            <button onClick={() => set({ phoneCode: newCode() })}>{L('Neuen Code erzeugen', 'New code')}</button>
+          </div>
+        </div>}
         <button className="primary" disabled={!s.head && !s.fov} onClick={start}>{running ? L('Kamerafenster zeigen', 'Show camera window') : L('Kamera starten', 'Start camera')}</button>
         {running && <button onClick={() => call('trackStop')}>{L('Kamera aus', 'Camera off')}</button>}
         {(error || st.error) && <p className="bad">{error || st.error}</p>}
-        <p><small>{L('Die Kameraliste erscheint nach dem ersten Start. Eine Handykamera funktioniert, wenn sie in Windows als Webcam angemeldet ist. Bilder werden nicht gespeichert oder übertragen.', 'The camera list appears after the first start. A phone camera works if Windows sees it as a webcam. Images are never stored or sent.')}</small></p>
+        <p><small>{L('Die Liste der USB-Kameras erscheint nach dem ersten Start. Bilder werden nie gespeichert; das Handybild geht nur direkt an diesen PC.', 'USB cameras are listed after the first start. Images are never stored; the phone video goes only to this PC.')}</small></p>
       </Card>
 
       <Card title="Head-Tracking">

@@ -547,3 +547,9 @@ test('Kopflage aus der Matrix und UDP-Paket für OpenTrack', () => {
   const d = new DataView(udpPacket(p).buffer);
   assert.deepEqual([d.byteLength, d.getFloat64(0, true), d.getFloat64(16, true), Math.round(d.getFloat64(24, true))], [48, 1, 60, 20]);
 });
+
+import { phoneUrl } from '../src/core/tracking.ts';
+test('Handy-Kamera: Code steht hinter # und geht nicht an den Server', () => {
+  assert.equal(phoneUrl('telemu-relay.telemu.workers.dev', 'ABCDEFGH23'), 'https://telemu-relay.telemu.workers.dev/phone#ABCDEFGH23');
+  assert.ok(phoneUrl('localhost:8787', 'X').startsWith('http://'));
+});
