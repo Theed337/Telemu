@@ -1,5 +1,12 @@
 # Änderungen
 
+**Neu in 0.35:**
+- **Bremspunkt-Overlay:** Pfeil, Gang, drei Lampen und Balken bis zum Bremspunkt, dann „BREMSEN“. Keine Meterangaben.
+- **Pieptöne** bis zum Bremspunkt (abschaltbar), Kurvenansagen früher (4, 6 oder 8 Sekunden vorher, Standard 6) und etwas schneller gesprochen.
+- **Hinweise in Worten:** „etwas“ oder „deutlich später bremsen“ statt Metern.
+- **Box-Ansage** eine Runde vorher und in der Runde selbst, mit Grund (Kraftstoff, virtuelle Energie, Reifen).
+- **Delta** zählt gegen deine beste gespeicherte Runde auf der Strecke, nicht nur gegen die der Sitzung.
+
 **Neu in 0.34.1:**
 - **Boxenlimiter (LMU):** Die Anzeige folgt jetzt dem Schalter. Vorher ging sie in der Boxengasse kurz nach dem Einschalten wieder aus und konnte „Limiter AUS!“ melden, obwohl er an war.
 

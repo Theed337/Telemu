@@ -24,3 +24,5 @@
 .hud .bar{width:10px;height:100%;background:#2a2f36;display:flex;align-items:flex-end}.hud .bar span{width:100%}.hud .bar .g{background:#3ddc84}.hud .bar .r{background:#ff3b30}
 .hud .gear{font-size:40px;font-weight:700;min-width:28px;text-align:center;line-height:1}.hud .kmh{min-width:46px;text-align:center}.hud .kmh b{display:block;font-size:20px}.hud .kmh small{font-size:10px;color:#9aa3ad}
 .hud .wheel{width:38px;height:38px;border:5px solid #cfd6de;border-radius:50%!important;border-top-color:var(--accent,#2fd9bd)}
+
+.bp{display:flex;flex-direction:column;gap:6px;text-align:center}.bp-head{display:flex;justify-content:center;gap:18px;font-size:44px;line-height:1}.bp-lamps{display:flex;justify-content:center;gap:14px}.bp-lamps i{width:26px;height:26px;border-radius:50%;background:#333}.bp-lamps i.on{background:#facc15}.bp-bar{height:16px;background:#222;border-radius:4px;overflow:hidden}.bp-bar i{display:block;height:100%;background:#35e0c2}.bp-text{font-size:20px;font-weight:700;min-height:1.3em}.bp.now .bp-lamps i{background:#ef4444}.bp.now .bp-bar i{background:#ef4444}.bp.now .bp-text{background:#ef4444;color:#fff;border-radius:6px;font-size:32px}

@@ -57,9 +57,17 @@ export function paceNotes(ref: Sample[], lap: Sample[], tips: Tip[]): Note[] {
   });
 }
 
-/** Welche Bremszone jetzt angesagt werden soll: rund vier Sekunden vor dem Bremspunkt. */
-export function dueNote(notes: Note[], lapDist: number, speedKmh: number, trackLength: number): Note | null {
-  const lead = Math.max(80, (speedKmh / 3.6) * 4);
+/** Nächste Bremszone samt Metern bis zum Bremspunkt; bleibt bis 40 m danach stehen. */
+export function nextNote(notes: Note[], lapDist: number, trackLength: number): { note: Note; metres: number } | null {
+  const ahead = (n: Note) => { const d = n.d - lapDist; return d >= -40 ? d : d + trackLength; };
+  if (!notes.length) return null;
+  const note = notes.reduce((a, b) => (ahead(b) < ahead(a) ? b : a));
+  return { note, metres: ahead(note) };
+}
+
+/** Welche Bremszone jetzt angesagt werden soll: leadS Sekunden vor dem Bremspunkt. */
+export function dueNote(notes: Note[], lapDist: number, speedKmh: number, trackLength: number, leadS = 6): Note | null {
+  const lead = Math.max(120, (speedKmh / 3.6) * leadS);
   return notes.find((n) => {
     const ahead = n.d >= lapDist ? n.d - lapDist : n.d - lapDist + trackLength;
     return ahead > 0 && ahead <= lead;

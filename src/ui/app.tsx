@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import { EditorWindow } from './editor';
-import { dueNote } from '../core/engine/coach';
+import { dueNote, nextNote } from '../core/engine/coach';
 import { noteText } from './widgets';
 import { Fragment, useEffect, useState, useRef } from 'react';
 import { call, onSnapshot, type AppState } from './bridge';
@@ -62,7 +62,7 @@ function App() {
     if (!state) return;
     const u = new SpeechSynthesisUtterance(plain ? key : t(state.settings.lang, key));
     u.lang = state.settings.lang === 'de' ? 'de-DE' : 'en-US';
-    u.rate = 1.2;
+    u.rate = 1.3;
     if (urgent) speechSynthesis.cancel();
     speechSynthesis.speak(u);
   };
@@ -70,18 +70,43 @@ function App() {
   const boxNow = snap?.box?.lapsLeft === 0;
   useEffect(() => { if (state?.settings.spotter) { if (side) say('s_' + side, true); else if (clear) say('s_clear', true); } }, [side, clear]);
   useEffect(() => { if (state?.settings.spotter && hazard) say('s_hazard', true); }, [hazard]);
-  useEffect(() => { if (state?.settings.speech && boxNow) say('s_box', false); }, [boxNow]);
+  // Box-Ansage: eine Runde vorher und in der Runde selbst, jeweils mit Grund
+  const box = snap?.box, boxKey = box && box.lapsLeft <= 1 ? `${box.lap}:${box.lapsLeft}` : '';
+  useEffect(() => {
+    if (!state || !box || !boxKey || !(state.settings.speech || state.settings.coachVoice)) return;
+    say(t(state.settings.lang, box.lapsLeft ? 'say_boxNext' : 'say_boxThis', [t(state.settings.lang, 'r_' + box.reason)]), false, true);
+  }, [boxKey]);
   // Kurvenansagen vom Coach: jede Bremszone einmal je Runde
   const called = useRef('');
   const me = snap?.frame.player, notes = snap?.coach?.notes;
   useEffect(() => {
     if (!state?.settings.coachVoice || !me || !notes || me.inPits || me.speedKmh < 40) return;
     const length = snap!.frame.session?.trackLength ?? 0;
-    const note = length ? dueNote(notes, me.lapDist, me.speedKmh, length) : null;
+    const note = length ? dueNote(notes, me.lapDist, me.speedKmh, length, state.settings.coachLead) : null;
     const key = note ? `${me.lap}:${note.n}` : '';
     if (!note || key === called.current || (state.settings.coachVoiceLossOnly && !note.tip)) return;
+    // Läuft noch eine Ansage, beim nächsten Messwert erneut versuchen statt die Kurve zu verschlucken
+    if (speechSynthesis.speaking) return;
     called.current = key;
-    if (!speechSynthesis.speaking) say(noteText(state.settings.lang, note), false, true);
+    say(noteText(state.settings.lang, note), false, true);
+  }, [me?.lapDist]);
+  // Pieptöne bis zum Bremspunkt: vorab auf die Tonuhr gelegt, damit sie nicht ruckeln
+  const audio = useRef<AudioContext | null>(null), beeped = useRef('');
+  useEffect(() => {
+    if (!state?.settings.coachBeep || !me || !notes || me.inPits || me.speedKmh < 80) return;
+    const length = snap!.frame.session?.trackLength ?? 0;
+    const next = length ? nextNote(notes, me.lapDist, length) : null;
+    if (!next) return;
+    const sec = next.metres / (me.speedKmh / 3.6), key = `${me.lap}:${next.note.n}`;
+    if (sec > 2 || sec < 0.1 || key === beeped.current) return;
+    beeped.current = key;
+    const ctx = (audio.current ??= new AudioContext());
+    for (const [before, hz, len] of [[1.5, 660, 0.09], [1, 660, 0.09], [0.5, 660, 0.09], [0, 1320, 0.3]]) {
+      if (sec - before < 0) continue;
+      const osc = ctx.createOscillator(), gain = ctx.createGain(), at = ctx.currentTime + sec - before;
+      osc.frequency.value = hz; gain.gain.value = 0.25;
+      osc.connect(gain).connect(ctx.destination); osc.start(at); osc.stop(at + len);
+    }
   }, [me?.lapDist]);
   // App-Farbe folgt dem Spiel, das gerade Daten liefert (abschaltbar unter Einstellungen)
   const game = !state?.settings.demo && snap?.frame.source === 'live' ? snap.frame.game ?? null : null;

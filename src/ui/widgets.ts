@@ -5,12 +5,16 @@ import { t, fmt, fmtTime, fmtClock, type Lang } from './i18n';
 import { boxText, changeText } from './tyreText';
 import { lineChart, WHEEL_COLORS } from './chart';
 import { DASH_PRESETS, fitDesign, type DashDesign } from '../core/dash';
-import { nextTip, type Note, type Tip } from '../core/engine/coach';
+import { nextNote, nextTip, type Note, type Tip } from '../core/engine/coach';
 import { gapSeconds } from '../core/engine/insights';
 import { MIN_SECONDS } from '../core/engine/tyres';
 
 /** Ein Hinweis des Coachs als Satz. */
-export const tipText = (l: Lang, x: Tip) => t(l, 'tip_' + x.code, [x.value]);
+/** Hinweis in Worten statt Metern: beim Fahren lässt sich „15 m“ nicht schätzen. */
+export const tipText = (l: Lang, x: Tip) => {
+  const big = x.code === 'slowApex' ? x.value >= 12 : x.code !== 'line' && x.value >= 25;
+  return t(l, 'tip_' + x.code + (big ? 'Big' : ''), [x.value]);
+};
 /** Gesprochene Ansage vor einer Bremszone. */
 export const noteText = (l: Lang, n: Note) => [n.dir ? t(l, 'say_' + n.dir) : t(l, 'say_corner'), n.gear > 0 ? t(l, 'say_gear', [n.gear]) : '', n.tip ? tipText(l, n.tip) : ''].filter(Boolean).join(', ');
 const esc = (s: unknown) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -193,9 +197,20 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     if (!c.tips.length) return `<div class="msg">${esc(t(l, 'coachBest'))}</div>`;
     const length = s.frame.session?.trackLength || Math.max(...c.tips.map((x) => x.d)) + 500;
     const next = s.frame.player ? nextTip(c.tips, s.frame.player.lapDist, length) : null;
-    const head = next ? `<div class="coach-next"><small>${esc(t(l, 'coachIn', [next.tip.n, Math.round(next.metres / 10) * 10]))}</small><b>${esc(tipText(l, next.tip))}</b></div>` : '';
+    const head = next ? `<div class="coach-next"><small>${esc(t(l, 'coachIn', [next.tip.n]))}</small><b>${esc(tipText(l, next.tip))}</b></div>` : '';
     return head + `<table><tbody>${c.tips.slice(0, 3).map((x) => row([t(l, 'corner') + ' ' + x.n, tipText(l, x), '+' + x.loss.toFixed(2)])).join('')}</tbody></table>`
       + `<small>${esc(t(l, 'coachVs', [fmtTime(c.lapTime), fmtTime(c.refTime)]))}</small>`;
+  },
+  brake: (s, l) => {
+    const p = s.frame.player!, notes = s.coach?.notes;
+    if (!notes?.length) return `<div class="msg">${esc(t(l, 'coachWait'))}</div>`;
+    const length = s.frame.session?.trackLength || Math.max(...notes.map((x) => x.d)) + 500;
+    const { note, metres } = nextNote(notes, p.lapDist, length)!;
+    const sec = metres / Math.max(20, p.speedKmh / 3.6), now = sec <= 0.05;
+    const lamps = [1.5, 1, 0.5].map((at) => `<i class="${now || sec <= at ? 'on' : ''}"></i>`).join('');
+    const arrow = note.dir === 'left' ? '←' : note.dir === 'right' ? '→' : '↑';
+    const fill = now ? 100 : Math.max(0, Math.min(100, (1 - sec / 5) * 100));
+    return `<div class="bp${now ? ' now' : ''}"><div class="bp-head"><span>${arrow}</span><b>${note.gear > 0 ? note.gear : ''}</b></div><div class="bp-lamps">${lamps}</div><div class="bp-bar"><i style="width:${fill.toFixed(0)}%"></i></div><div class="bp-text">${esc(now ? t(l, 'brakeNow') : note.tip ? tipText(l, note.tip) : '')}</div></div>`;
   },
   engineer: (s, l) => s.advice.map((a) => `<div class="msg ${a.level}">${esc(t(l, 'a_' + a.id, a.values))}</div>`).join(''),
   spotter: (s, l) => {

@@ -74,6 +74,10 @@ export class Core {
       if (key !== this.key || s.currentET < this.lastET - 5) {
         this.reset(); this.key = key;
         this.pb = this.storage.personalBest(s.track, p.className);
+        // Delta gegen die beste Runde, die je auf dieser Strecke gefahren wurde, nicht nur gegen die von heute
+        const ref = frame.source === 'demo' ? undefined : this.storage.coachLaps(s.track, p.className, false)?.ref;
+        const samples = ref ? this.storage.trace(ref.id) : [];
+        if (ref && samples.length > 50) this.best = { time: ref.time, samples } as LapRecord;
       }
       this.lastET = s.currentET;
       // iRacing gibt Reifenwerte nur in der Box frei: daraus lässt sich nichts empfehlen

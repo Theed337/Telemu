@@ -74,6 +74,7 @@ export function Analysis({ lang, state, refresh }: PageProps) {
         </>}
         <p>
           <button className="primary" onClick={() => call('popout', 'coach')}>{t(lang, 'coachOverlay')}</button>{' '}
+          <button className="primary" onClick={() => call('popout', 'brake')}>{t(lang, 'brakeOverlay')}</button>{' '}
           <button onClick={importLap}>{t(lang, 'lapImport')}</button>{' '}
           <button disabled={!cmp} onClick={() => { const s = sessions.find((x) => picked.includes(x.id)); if (s) void call('lapExport', cmp, s.id); }}>{t(lang, 'lapExport')}</button>
         </p>
@@ -81,6 +82,8 @@ export function Analysis({ lang, state, refresh }: PageProps) {
         <p>
           <label className="row"><input type="checkbox" checked={state.settings.coachVoice} onChange={(e) => void call('setSettings', { coachVoice: e.target.checked }).then(refresh)} />{t(lang, 'voiceOn')}</label>
           <label className="row"><input type="checkbox" checked={state.settings.coachVoiceLossOnly} disabled={!state.settings.coachVoice} onChange={(e) => void call('setSettings', { coachVoiceLossOnly: e.target.checked }).then(refresh)} />{t(lang, 'voiceLoss')}</label>
+          <label className="row">{t(lang, 'coachLead')} <select value={state.settings.coachLead} onChange={(e) => void call('setSettings', { coachLead: Number(e.target.value) }).then(refresh)}>{[4, 6, 8].map((n) => <option key={n} value={n}>{t(lang, 'lead_' + n)}</option>)}</select></label>
+          <label className="row"><input type="checkbox" checked={state.settings.coachBeep} onChange={(e) => void call('setSettings', { coachBeep: e.target.checked }).then(refresh)} />{t(lang, 'coachBeep')}</label>
           <button onClick={() => { const u = new SpeechSynthesisUtterance(noteText(lang, { n: 1, d: 0, dir: 'left', gear: 2 })); u.lang = lang === 'de' ? 'de-DE' : 'en-US'; speechSynthesis.cancel(); speechSynthesis.speak(u); }}>{t(lang, 'voiceTest')}</button>
         </p>
         <p><small>{t(lang, 'coachNote')}</small></p>
