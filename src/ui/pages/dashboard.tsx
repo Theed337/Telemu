@@ -53,6 +53,12 @@ export function Dashboard({ state, snap, lang, refresh }: PageProps) {
   const [edit, setEdit] = useState(false);
   const store = (next: Box[]) => { setLayout(next); try { localStorage.setItem('layout', JSON.stringify(next)); } catch { /* nicht gespeichert */ } };
   const [info, setInfo] = useState('');
+  // Einrasten nur auf Wunsch: sonst folgt die Kachel stufenlos der Maus und lässt die anderen stehen
+  const [snapOn, setSnapOn] = useState(() => { try { return localStorage.getItem('dashSnap') === 'on'; } catch { return false; } });
+  const [preset, setPreset] = useState(() => { try { const k = localStorage.getItem('dashPreset') ?? ''; return PRESETS[k] ? k : 'race'; } catch { return 'race'; } });
+  const [sure, setSure] = useState(false);
+  const choose = (k: string) => { setPreset(k); try { localStorage.setItem('dashPreset', k); } catch { /* nur bis zum Neustart */ } store(PRESETS[k]); };
+  const reset = () => { if (!sure) { setSure(true); setTimeout(() => setSure(false), 4000); return; } setSure(false); choose(preset); };
   const grid = useRef<HTMLDivElement>(null);
   const drag = useRef<{ box: Box; before: Box[]; next: Box[]; px: number; py: number; size: boolean } | null>(null);
   // Ziehen am Titel verschiebt, Ziehen an der Ecke ändert die Größe
@@ -64,12 +70,21 @@ export function Dashboard({ state, snap, lang, refresh }: PageProps) {
   const move = (e: PointerEvent<HTMLElement>) => {
     const d = drag.current;
     if (!d || !grid.current) return;
-    const dx = Math.round((e.clientX - d.px) / ((grid.current.clientWidth + 10) / 12)), dy = Math.round((e.clientY - d.py) / 30);
+    let dx = (e.clientX - d.px) / ((grid.current.clientWidth + 10) / 12), dy = (e.clientY - d.py) / 30;
+    if (snapOn) { dx = Math.round(d.box.x + dx) - d.box.x; dy = Math.round(d.box.y + dy) - d.box.y; }
     const box = clamp(d.size ? { ...d.box, w: Math.min(d.box.w + dx, 12 - d.box.x), h: d.box.h + dy } : { ...d.box, x: d.box.x + dx, y: d.box.y + dy });
-    d.next = arrange(d.before.map((x) => (x.id === box.id ? box : x)), box.id);
+    const moved = d.before.map((x) => (x.id === box.id ? box : x));
+    d.next = snapOn ? arrange(moved, box.id) : moved;
     setLayout(d.next);
   };
-  const up = () => { if (drag.current) { store([...drag.current.next].sort((a, b) => a.y - b.y || a.x - b.x)); drag.current = null; } };
+  const up = () => {
+    const d = drag.current;
+    if (!d) return;
+    drag.current = null;
+    if (d.next === d.before) return;
+    // frei: die bewegte Kachel liegt danach obenauf; eingerastet: Reihenfolge von oben nach unten
+    store(snapOn ? [...d.next].sort((a, b) => a.y - b.y || a.x - b.x) : [...d.next.filter((x) => x.id !== d.box.id), ...d.next.filter((x) => x.id === d.box.id)]);
+  };
   // Ohne Live-Daten bleiben die letzten Werte stehen: leere Kacheln würden die Seite zusammenschieben
   // und die Ansicht nach oben springen lassen
   const last = useRef<typeof snap>(null);
@@ -117,19 +132,21 @@ export function Dashboard({ state, snap, lang, refresh }: PageProps) {
   return (
     <>
       <div className="toolbar">
-        {Object.keys(PRESETS).map((k) => <button key={k} onClick={() => store(PRESETS[k])}>{t(lang, 'preset_' + k)}</button>)}
+        {Object.keys(PRESETS).map((k) => <button key={k} onClick={() => choose(k)}>{t(lang, 'preset_' + k)}</button>)}
         <span>{!live && data && <small>{t(lang, 'stale')}</small>}</span>
         {Object.values(overlays).some((o) => o.on) && <button className={state.edit ? 'primary' : ''} onClick={() => call('setEdit', !state.edit).then(refresh)}>{t(lang, 'editMode')}</button>}
         {edit && <select value="" onChange={(e) => e.target.value && store([...layout, { ...sized(e.target.value, 4), x: 0, y: Math.max(0, ...layout.map((x) => x.y + x.h)) }])}>
           <option value="">{t(lang, 'addTile')}</option>{free.map((id) => <option key={id} value={id}>{t(lang, TITLES[id])}</option>)}</select>}
+        {edit && <label className="row"><input type="checkbox" checked={snapOn} onChange={(e) => { setSnapOn(e.target.checked); try { localStorage.setItem('dashSnap', e.target.checked ? 'on' : ''); } catch { /* gilt bis zum Neustart */ } }} />{t(lang, 'snapGrid')}</label>}
+        <button className={sure ? 'danger' : ''} onClick={reset}>{t(lang, sure ? 'dashResetSure' : 'dashReset')}</button>
         <button className={edit ? 'primary' : ''} onClick={() => setEdit(!edit)}>{t(lang, edit ? 'done' : 'customize')}</button>
       </div>
       {edit && <p><small>{t(lang, 'layoutHint')}</small></p>}
       {snap?.box && snap.box.lapsLeft <= 5 && <div className={'boxcall' + (snap.box.lapsLeft ? '' : ' now')}>{boxText(lang, snap.box)}</div>}
       {info && <HelpDialog lang={lang} title={t(lang, TITLES[info])} body={TILES[info] ?? []} close={() => setInfo('')} />}
-      <div ref={grid} className={'tiles' + (edit ? ' edit' : '')}>
+      <div ref={grid} className={'tiles' + (edit ? ' edit' : '')} style={{ '--rows': Math.max(0, ...layout.map((x) => x.y + x.h)) } as CSSProperties}>
         {layout.map((tile) => (
-          <section key={tile.id} data-tile={tile.id} data-title={t(lang, TITLES[tile.id])} className={`card t-${tile.id}`} style={{ '--x': tile.x + 1, '--y': tile.y + 1, '--w': tile.w, '--h': tile.h } as CSSProperties}>
+          <section key={tile.id} data-tile={tile.id} data-title={t(lang, TITLES[tile.id])} className={`card t-${tile.id}`} style={{ '--x': tile.x, '--y': tile.y, '--w': tile.w, '--h': tile.h } as CSSProperties}>
             <h2 onPointerDown={(e) => down(e, tile, false)} onPointerMove={move} onPointerUp={up}>{t(lang, TITLES[tile.id])}
               <button className="pop info" title={t(lang, 'whatIs')} onClick={() => setInfo(tile.id)}>?</button>
               <button className={'pop' + (overlays[WINDOW[tile.id] ?? tile.id]?.on ? ' primary' : '')} title={t(lang, 'popout')} onClick={() => call('popout', WINDOW[tile.id] ?? tile.id).then(refresh)}>⧉</button>{edit && <span className="tools">

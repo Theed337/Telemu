@@ -1,5 +1,9 @@
 # Änderungen
 
+**Neu in 0.37:**
+- **Dashboard:** Kacheln lassen sich stufenlos verschieben und vergrößern; „Einrasten“ ist jetzt ein Haken (standardmäßig aus, auch in den Dash-Editoren).
+- **Standard wiederherstellen:** setzt das Dashboard auf das zuletzt gewählte Layout zurück (Rennen, Training oder Boxenmauer).
+
 **Neu in 0.36.1:**
 - **Anleitung Kopftracking** im Tab „Kamera & Tracking“: vom Handy über OpenTrack bis zur Einstellung in LMU, mit Fehlerhilfe.
 

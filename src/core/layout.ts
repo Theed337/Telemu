@@ -1,12 +1,12 @@
-/** Kachel-Layout auf einem Raster mit 12 Spalten: frei platzierbar, ohne Überlappungen. */
+/** Kachel-Layout: Maße in Rastereinheiten (12 Spalten), frei auch zwischen den Linien; eingerastet ohne Überlappungen. */
 export interface Box { id: string; x: number; y: number; w: number; h: number }
 export const COLS = 12, MIN_W = 2, MIN_H = 3, MAX_H = 40;
 
 const hits = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-const int = (v: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(v) || 0));
+const num = (v: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(v * 1000) / 1000 || 0));
 export const clamp = (b: Box): Box => {
-  const w = int(b.w, MIN_W, COLS);
-  return { id: b.id, w, h: int(b.h, MIN_H, MAX_H), x: int(b.x, 0, COLS - w), y: int(b.y, 0, 10_000) };
+  const w = num(b.w, MIN_W, COLS);
+  return { id: b.id, w, h: num(b.h, MIN_H, MAX_H), x: num(b.x, 0, COLS - w), y: num(b.y, 0, 10_000) };
 };
 
 /** Reiht Kacheln zeilenweise auf; alle einer Zeile werden gleich hoch. */

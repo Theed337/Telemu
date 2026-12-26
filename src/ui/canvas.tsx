@@ -30,7 +30,7 @@ async function smallImage(file: File): Promise<string> {
 export const fieldName = (lang: Lang, field: string) => (field === 'leds' ? t(lang, 'dashLeds') : field === 'tyres' ? t(lang, 'dashTyres') : (SHAPES as readonly string[]).includes(field) ? t(lang, 'el_' + field) : t(lang, FIELDS[field]?.label ?? field));
 
 export function CanvasEditor({ design, page: no, images, snap, lang, selected, select, onChange, extra }: Props) {
-  const [snapOn, setSnapOn] = useState(true);
+  const [snapOn, setSnapOn] = useState(false);
   const [draft, setDraft] = useState<DashDesign | null>(null);
   const [own, setOwn] = useState<Record<string, string>>({});
   const past = useRef<DashDesign[]>([]), future = useRef<DashDesign[]>([]), lastPush = useRef(0);
@@ -76,7 +76,7 @@ export function CanvasEditor({ design, page: no, images, snap, lang, selected, s
   const move = (e: PointerEvent<HTMLElement>) => {
     const d = drag.current, el = box.current;
     if (!d || !el) return;
-    const r = el.getBoundingClientRect(), step = snapOn ? 0.5 : 0.05;
+    const r = el.getBoundingClientRect(), step = snapOn ? 0.5 : 0.01;
     const to = (v: number) => Math.round(v / step) * step;
     const dx = ((e.clientX - d.px) / r.width) * DASH_COLS, dy = ((e.clientY - d.py) / r.height) * DASH_ROWS;
     let p: Partial<DashItem>;
