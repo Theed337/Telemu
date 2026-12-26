@@ -206,3 +206,6 @@ h2 .ico{margin-right:10px;color:var(--accent)}.card h2:has(.ico):before{display:
 .toolbar button.active{border-color:var(--accent,#35e0c2);background:var(--accent,#35e0c2);color:#08110f}
 details summary{cursor:pointer;margin:6px 0}
 .biasbar .bar{display:block;width:100%;max-width:none;margin-top:4px}
+.mfd-head{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--sub,#1c2027);border-bottom:3px solid var(--accent,#35e0c2);margin-bottom:8px}
+.mfd-head svg{color:var(--accent,#35e0c2)}.mfd-head b{flex:1}.mfd-head span{display:flex;gap:4px}.mfd-head span i{width:8px;height:8px;background:#3a414b}.mfd-head span i.on{background:var(--accent,#35e0c2)}
+.mfd-list .toolbar b{min-width:220px}

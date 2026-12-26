@@ -93,6 +93,9 @@ function pip(s: Snapshot & { pip?: { on: boolean; car: number; source: string; c
   box.querySelector('span')!.textContent = car.driver;
 }
 
+// MFD: Antippen (im Bearbeiten-Modus oder am Handy) blättert weiter
+let mfdLocal = 0;
+if (id === 'mfd') root.addEventListener('pointerdown', () => { mfdLocal++; if (last) es.onmessage?.(last); });
 // Lenkrad-Dash: Antippen blättert, Verstellen an TC/ABS/Bremsbalance wird groß eingeblendet
 let wheelLocal = Number((() => { try { return localStorage.getItem('wheelPage'); } catch { return 0; } })()) || 0;
 let wheelRemote: number | null = null, aidsBefore: Record<string, string> | null = null, last: MessageEvent | null = null;
@@ -145,6 +148,8 @@ es.onmessage = (e) => {
   last = e;
   const s = JSON.parse(e.data) as Snapshot & { lang: Lang };
   const l = s.lang;
+  const m = (s as { mfd?: { index: number } }).mfd;
+  if (m) m.index += mfdLocal;
   if (id === 'phonecam') {
     // das Handybild als eigene Quelle für OBS
     const code = (s as { phone?: string }).phone ?? '';

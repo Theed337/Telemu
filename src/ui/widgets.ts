@@ -1,4 +1,5 @@
-import { iconSvg } from './icons';
+import { iconSvg, TILE_ICON } from './icons';
+import { fitPages, pageAt } from '../core/mfd';
 /** HTML-Widgets für Overlays und Dashboard-Kacheln. Alle Texte werden maskiert. */
 import type { Snapshot } from '../core/core';
 import type { Car } from '../core/types';
@@ -363,6 +364,13 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     const best = Math.min(...s.laps.filter((x) => x.valid && x.time).map((x) => x.time!));
     const sec = (v: number | null) => (v === null ? '–' : fmt(v, 3));
     return `<table>${row([t(l, 'lap'), 'S1', 'S2', 'S3', t(l, 'time'), 'Δ'])}${s.laps.slice(-10).reverse().map((x) => row([x.lap, sec(x.s1), sec(x.s2), sec(x.s3), x.time ? fmtTime(x.time) : t(l, 'invalid'), x.time && Number.isFinite(best) ? '+' + (x.time - best).toFixed(3) : '–'], x.pit || !x.valid ? 'dim' : '')).join('')}</table>`;
+  },
+  mfd: (s, l) => {
+    const cfg = (s as { mfd?: { pages: string[]; index: number } }).mfd;
+    const pages = fitPages(cfg?.pages), n = pageAt(cfg?.index ?? 0, pages.length), id = pages[n];
+    const dots = pages.map((_, i) => `<i class="${i === n ? 'on' : ''}"></i>`).join('');
+    // die Klasse der Seite bleibt erhalten, damit ihr eigenes Aussehen auch hier gilt
+    return `<div class="mfd-head">${iconSvg(TILE_ICON[id] ?? 'dashboard', 18)}<b>${esc(t(l, 'w_' + id))}</b><span>${dots}</span></div><div class="mfd-body t-${id}">${widgets[id](s, l)}</div>`;
   },
   car: (s, l) => {
     const p = s.frame.player!, x = p.extra;

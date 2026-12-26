@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { t } from '../i18n';
 import { Rig } from './rig';
+import { Mfd } from './mfd';
 import { call, type PageProps } from '../bridge';
 import { Card, Table } from './common';
 
@@ -14,7 +15,7 @@ export function Overlays(props: PageProps) {
   );
 }
 
-function OverlayList({ state, lang, refresh }: PageProps) {
+function OverlayList({ state, lang, refresh, ...rest }: PageProps) {
   const { settings } = state;
   const toggle = (id: string) => call('setSettings', { overlays: { ...settings.overlays, [id]: { ...settings.overlays[id], on: !settings.overlays[id]?.on } } }).then(refresh);
   const change = (id: string, patch: object) => call('setSettings', { overlays: { ...settings.overlays, [id]: { ...settings.overlays[id], ...patch, on: !!settings.overlays[id]?.on } } }).then(refresh);
@@ -36,6 +37,7 @@ function OverlayList({ state, lang, refresh }: PageProps) {
           pick(id, 'scale', [0.75, 1, 1.25, 1.5, 2]), pick(id, 'opacity', [0.4, 0.6, 0.8, 1]), pick(id, 'bg', [0, 0.4, 0.78, 1])])} />
         {state.lanUrls.map((u) => <p key={u}><code>{u}</code></p>)}
       </Card>
+      <Mfd state={state} lang={lang} refresh={refresh} {...rest} />
     </div>
   );
 }

@@ -68,3 +68,6 @@ body.w-phonecam{margin:0;height:100vh;overflow:hidden}body.w-phonecam #root{widt
 .biasbar{display:flex;align-items:center;gap:10px;margin-top:10px}.biasbar>div{flex:1}.biasbar svg{color:var(--accent,#35e0c2)}.biasbar .bar{height:8px;background:#ffb020}.biasbar .bar i{display:block;height:100%;background:var(--accent,#35e0c2)}
 .msg.warn,.stat.warn b{color:#ffb020}
 .biasbar .bar{display:block;width:100%;max-width:none;margin-top:4px}
+.mfd-head{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--sub,#1c2027);border-bottom:3px solid var(--accent,#35e0c2);margin-bottom:8px}
+.mfd-head svg{color:var(--accent,#35e0c2)}.mfd-head b{flex:1}.mfd-head span{display:flex;gap:4px}.mfd-head span i{width:8px;height:8px;background:#3a414b}.mfd-head span i.on{background:var(--accent,#35e0c2)}
+.mfd-list .toolbar b{min-width:220px}

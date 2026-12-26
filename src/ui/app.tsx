@@ -119,7 +119,8 @@ function App() {
     beeps(sec, state.settings.beepVolume, state.settings.beepStyle);
   }, [me?.lapDist]);
   // Virtuelles Lenkrad: Gerätewerte an das Overlay weiterreichen, solange es gebraucht wird
-  const rigOn = !!state?.settings.overlays.rig?.on || page === 'overlays';
+  const rigOn = !!state?.settings.overlays.rig?.on || page === 'overlays'
+    || (!!state?.settings.overlays.mfd?.on && !!(state.settings.mfdNext || state.settings.mfdPrev));
   useEffect(() => {
     if (!rigOn || !state) return;
     const map = { ...RIG_MAP, ...state.settings.rigMap };

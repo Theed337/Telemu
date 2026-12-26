@@ -1,3 +1,4 @@
+import { MFD_DEFAULT, fitPages, pageAt } from '../src/core/mfd';
 import { coach, dueNote, nextTip, paceNotes, parseReference } from '../src/core/engine/coach.ts';
 import { hexToHsv, hsvToHex } from '../src/core/livery/color';
 import { FrameHold } from '../src/core/sources/hold';
@@ -685,4 +686,11 @@ test('Rundenwerte: Temperaturen und ABS-Anteil', () => {
   assert.equal(s.abs, 0.25);
   assert.equal(s.counter, 0);
   assert.equal(c.take({ time: 100, valid: true, pit: false }), null);
+});
+
+test('MFD: Seitenauswahl bereinigen und im Kreis blättern', () => {
+  assert.deepEqual(fitPages(['car', 'car', 'gibtsnicht']), ['car']);
+  assert.deepEqual(fitPages(null), MFD_DEFAULT);
+  assert.equal(pageAt(-1, 3), 2);
+  assert.equal(pageAt(7, 3), 1);
 });
