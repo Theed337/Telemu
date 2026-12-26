@@ -9,9 +9,17 @@ export function Archive({ lang }: PageProps) {
   const [sessions, setSessions] = useState<SessionRow[]>([]);
   const [open, setOpen] = useState<SessionRow | null>(null);
   const [laps, setLaps] = useState<LapRow[]>([]);
+  const [marked, setMarked] = useState<number[]>([]);
   const load = () => call<SessionRow[]>('sessions').then(setSessions);
   useEffect(() => { void load(); }, []);
   const show = (s: SessionRow) => { setOpen(s); void call<LapRow[]>('laps', s.id).then(setLaps); };
+  const remove = async (ids: number[]) => {
+    if (!ids.length || !confirm(t(lang, 'confirmDeleteN', [ids.length]))) return;
+    for (const id of ids) await call('deleteSession', id);
+    if (open && ids.includes(open.id)) setOpen(null);
+    setMarked([]); await load();
+  };
+  const mark = (id: number) => setMarked((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id]));
   const clean = laps.filter((l) => l.valid && !l.pit && l.time).map((l) => l.time!);
   const mean = clean.reduce((a, b) => a + b, 0) / (clean.length || 1);
   const spread = Math.sqrt(clean.reduce((a, b) => a + (b - mean) ** 2, 0) / (clean.length || 1));
@@ -24,8 +32,15 @@ export function Archive({ lang }: PageProps) {
   return (
     <div className="cards">
       <Card title={t(lang, 'archive')} wide>
-        {sessions.length ? <Table head={[t(lang, 'date'), t(lang, 'track'), t(lang, 'session'), t(lang, 'vehicle'), t(lang, 'source'), t(lang, 'laps'), t(lang, 'best'), '']}
-          rows={sessions.map((s) => [fmtDate(lang, s.started), s.track, t(lang, 'sess_' + s.type), s.vehicle, s.source, s.laps, fmtTime(s.best), <button onClick={() => show(s)}>▸</button>])} /> : <p>{t(lang, 'empty')}</p>}
+        {sessions.length ? <>
+          <p>
+            <button onClick={() => setMarked(marked.length === sessions.length ? [] : sessions.map((s) => s.id))}>{t(lang, marked.length === sessions.length ? 'markNone' : 'markAll')}</button>{' '}
+            <button className="danger" disabled={!marked.length} onClick={() => void remove(marked)}>{t(lang, 'deleteMarked', [marked.length])}</button>
+          </p>
+          <Table head={['', t(lang, 'date'), t(lang, 'track'), t(lang, 'session'), t(lang, 'vehicle'), t(lang, 'source'), t(lang, 'laps'), t(lang, 'best'), '']}
+            rows={sessions.map((s) => [<input type="checkbox" checked={marked.includes(s.id)} onChange={() => mark(s.id)} />, fmtDate(lang, s.started), s.track, t(lang, 'sess_' + s.type), s.vehicle, s.source, s.laps, fmtTime(s.best),
+              <span className="row-actions"><button onClick={() => show(s)}>▸</button><button className="danger" title={t(lang, 'delete')} onClick={() => void remove([s.id])}>✕</button></span>])} />
+        </> : <p>{t(lang, 'empty')}</p>}
       </Card>
       {open && <Card title={`#${open.id} ${open.track}`} wide>
         <div className="grid">
@@ -37,7 +52,7 @@ export function Archive({ lang }: PageProps) {
         <Table head={[t(lang, 'lap'), t(lang, 'lapTime'), 'S1', 'S2', 'S3', 'l', t(lang, 'valid'), t(lang, 'pit')]}
           rows={laps.map((l) => [l.lap, fmtTime(l.time), fmt(l.s1, 3), fmt(l.s2, 3), fmt(l.s3, 3), fmt(l.fuelUsed, 2), l.valid ? '✓' : '✗', l.pit ? 'PIT' : ''])} />
         {(['csv', 'json', 'pdf'] as const).map((f) => <button key={f} onClick={() => call('exportSession', open.id, f)}>{f.toUpperCase()}</button>)}
-        <button className="danger" onClick={() => { if (confirm(t(lang, 'confirmDelete'))) void call('deleteSession', open.id).then(() => { setOpen(null); void load(); }); }}>{t(lang, 'delete')}</button>
+        <button className="danger" onClick={() => void remove([open.id])}>{t(lang, 'delete')}</button>
       </Card>}
     </div>
   );

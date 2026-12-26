@@ -1,6 +1,8 @@
 /** Alles, was Telemu sagt oder piept, an einer Stelle. */
 import { t } from '../i18n';
-import { beeps } from '../sound';
+import { useEffect, useState } from 'react';
+import { beeps, BEEP_STYLES } from '../sound';
+import { utterance, voicesFor } from '../speech';
 import { noteText } from '../widgets';
 import { call, type PageProps } from '../bridge';
 import { Card } from './common';
@@ -10,19 +12,37 @@ export function Sound({ lang, state, refresh }: PageProps) {
   const set = (patch: object) => void call('setSettings', patch).then(refresh);
   const check = (k: 'speech' | 'spotter' | 'spotterSwap' | 'coachVoice' | 'coachVoiceLossOnly' | 'coachBeep' | 'pitRemind', label: string = k, disabled = false) =>
     <label className="row"><input type="checkbox" checked={s[k]} disabled={disabled} onChange={(e) => set({ [k]: e.target.checked })} />{t(lang, label)}</label>;
-  const say = (text: string) => {
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = lang === 'de' ? 'de-DE' : 'en-US'; u.volume = s.voiceVolume / 100;
-    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  // Windows liefert die Stimmenliste erst kurz nach dem Start
+  const [voices, setVoices] = useState(() => voicesFor(lang));
+  useEffect(() => {
+    const load = () => setVoices(voicesFor(lang));
+    load(); speechSynthesis.addEventListener('voiceschanged', load);
+    return () => speechSynthesis.removeEventListener('voiceschanged', load);
+  }, [lang]);
+  const say = (patch: Partial<typeof s> = {}) => {
+    speechSynthesis.cancel();
+    speechSynthesis.speak(utterance(noteText(lang, { n: 1, d: 0, dir: 'left', gear: 2, kmh: 85 }, s.callParts), { ...s, lang, ...patch }, 1.3));
   };
+  const change = (patch: Partial<typeof s>) => { set(patch); say(patch); };
+  const PRESETS = { normal: [1, 1], calm: [0.85, 0.95], engineer: [1.05, 0.85], fast: [1.3, 1], deep: [0.95, 0.7] } as const;
   return (
     <div className="cards stack">
       <Card title={t(lang, 'soundVolume')} wide>
         {(['voiceVolume', 'beepVolume'] as const).map((k) => <label key={k} className="row">{t(lang, k)} <input type="range" min={0} max={100} step={5} value={s[k]} onChange={(e) => set({ [k]: Number(e.target.value) })} /> {s[k]} %</label>)}
-        <div className="toolbar">
-          <button onClick={() => say(noteText(lang, { n: 1, d: 0, dir: 'left', gear: 2, kmh: 85 }, s.callParts))}>{t(lang, 'voiceTest')}</button>
-          <button onClick={() => beeps(1.6, s.beepVolume)}>{t(lang, 'beepTest')}</button>
-        </div>
+      </Card>
+      <Card title={t(lang, 'voicePick')}>
+        <label className="row">{t(lang, 'voicePick')} <select value={s.voiceName} onChange={(e) => change({ voiceName: e.target.value })}>
+          <option value="">{t(lang, 'voiceAuto')}</option>{voices.map((v) => <option key={v.name} value={v.name}>{v.name.replace(/^Microsoft /, '').replace(/ - .*$/, '')}</option>)}</select></label>
+        <small>{t(lang, 'voiceStyle')}</small>
+        <div className="toolbar">{Object.entries(PRESETS).map(([k, [voiceRate, voicePitch]]) => <button key={k} className={s.voiceRate === voiceRate && s.voicePitch === voicePitch ? 'active' : ''} onClick={() => change({ voiceRate, voicePitch })}>{t(lang, 'vs_' + k)}</button>)}</div>
+        <label className="row">{t(lang, 'voiceRate')} <input type="range" min={0.7} max={1.5} step={0.05} value={s.voiceRate} onChange={(e) => set({ voiceRate: Number(e.target.value) })} /> {s.voiceRate.toFixed(2)}×</label>
+        <label className="row">{t(lang, 'voicePitch')} <input type="range" min={0.6} max={1.4} step={0.05} value={s.voicePitch} onChange={(e) => set({ voicePitch: Number(e.target.value) })} /> {s.voicePitch.toFixed(2)}</label>
+        <div className="toolbar"><button className="primary" onClick={() => say()}>{t(lang, 'voiceTest')}</button><button onClick={() => call('openExternal', 'voices')}>{t(lang, 'voiceMore')}</button></div>
+        <p><small>{t(lang, 'voiceHint', [voices.length])}</small></p>
+      </Card>
+      <Card title={t(lang, 'beepStyle')}>
+        <div className="toolbar">{Object.keys(BEEP_STYLES).map((k) => <button key={k} className={s.beepStyle === k ? 'active' : ''} onClick={() => { set({ beepStyle: k }); beeps(1.6, s.beepVolume, k); }}>{t(lang, 'bs_' + k)}</button>)}</div>
+        <div className="toolbar"><button className="primary" onClick={() => beeps(1.6, s.beepVolume, s.beepStyle)}>{t(lang, 'beepTest')}</button></div>
       </Card>
       <Card title={t(lang, 'soundCorner')}>
         {check('coachVoice', 'voiceOn')}

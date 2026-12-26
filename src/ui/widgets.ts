@@ -1,3 +1,4 @@
+import { iconSvg } from './icons';
 /** HTML-Widgets für Overlays und Dashboard-Kacheln. Alle Texte werden maskiert. */
 import type { Snapshot } from '../core/core';
 import type { Car } from '../core/types';
@@ -363,10 +364,84 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     const sec = (v: number | null) => (v === null ? '–' : fmt(v, 3));
     return `<table>${row([t(l, 'lap'), 'S1', 'S2', 'S3', t(l, 'time'), 'Δ'])}${s.laps.slice(-10).reverse().map((x) => row([x.lap, sec(x.s1), sec(x.s2), sec(x.s3), x.time ? fmtTime(x.time) : t(l, 'invalid'), x.time && Number.isFinite(best) ? '+' + (x.time - best).toFixed(3) : '–'], x.pit || !x.valid ? 'dim' : '')).join('')}</table>`;
   },
+  car: (s, l) => {
+    const p = s.frame.player!, x = p.extra;
+    const name = l === 'de' ? ['VL', 'VR', 'HL', 'HR'] : ['FL', 'FR', 'RL', 'RR'];
+    const state = (k: number) => {
+      const w = p.wheels[k], core = w.coreC ?? w.tempC;
+      return w.flat || w.detached ? 'bad' : w.optimalC && core > w.optimalC + 15 ? 'hot' : w.optimalC && core < w.optimalC - 15 ? 'cold' : 'ok';
+    };
+    const corner = (k: number) => {
+      const w = p.wheels[k], core = w.coreC ?? w.tempC;
+      const line = (icon: string, v: string) => `<span>${iconSvg(icon, 18)}${esc(v)}</span>`;
+      // Oberfläche links / Mitte / rechts, so wie das Spiel sie liefert
+      const bars = w.tempsC.map((c) => `<i style="--c:${w.optimalC && c > w.optimalC + 15 ? 'var(--red,#ff5468)' : w.optimalC && c < w.optimalC - 15 ? '#4aa8ff' : 'var(--accent,#35e0c2)'}">${fmt(c, 0)}</i>`).join('');
+      return `<div class="wheelbox ${state(k)}"><small>${name[k]}${w.flat ? ' · ' + esc(t(l, 'flatTyre')) : ''}${w.detached ? ' · ' + esc(t(l, 'wheelLost')) : ''}</small><b>${fmt(core, 0)}°</b><div class="temps">${bars}</div>${line('tyres', fmt(w.pressureKPa, 0) + ' kPa')}${line('timing', fmt(w.treadLeft * 100, 0) + ' %')}${line('abs', fmt(w.brakeC, 0) + ' °C')}</div>`;
+    };
+    // Pixel-Auto von oben: eigene Zeichnung, ein Zeichen = ein Kästchen
+    const art = ['....#####....', '..#########..', '..##.....##..', 'WW#########WW', 'WW#########WW', 'WW#.......#WW', '..#..###..#..', '..#.#####.#..', '..#.#...#.#..', '..#.#...#.#..', '..##.....##..', '..##.###.##..', '..##.....##..', '...#######...', '..#########..', 'VV#########VV', 'VV##.....##VV', 'VV#########VV', '..#########..', '.###########.', '.#.........#.'];
+    const colour = { ok: 'var(--accent,#35e0c2)', hot: 'var(--red,#ff5468)', cold: '#4aa8ff', bad: '#ff2d2d' };
+    let px = '';
+    art.forEach((row, y) => [...row].forEach((c, cx) => {
+      if (c === '.') return;
+      const wheel = c === 'W' ? (cx < 6 ? 0 : 1) : c === 'V' ? (cx < 6 ? 2 : 3) : -1;
+      px += `<rect x="${cx + 2}" y="${y + 2}" width="1.02" height="1.02" fill="${wheel < 0 ? '#5d6875' : colour[state(wheel)]}"/>`;
+    }));
+    // Schäden: 8 Zonen, vorne Mitte beginnend, gegen den Uhrzeigersinn
+    const zones = [[6, 0, 5, 1], [2, 1, 3, 1], [0, 10, 1, 5], [2, 23, 3, 1], [6, 24, 5, 1], [12, 23, 3, 1], [16, 10, 1, 5], [12, 1, 3, 1]];
+    const dents = (x?.dents ?? []).map((v, k) => (v && zones[k] ? `<rect x="${zones[k][0]}" y="${zones[k][1]}" width="${zones[k][2]}" height="${zones[k][3]}" fill="${v > 1 ? '#ff5468' : '#ffb020'}"/>` : '')).join('');
+    const front = (1 - p.brakeBiasRear) * 100;
+    const damaged = x ? x.dents.some((v) => v > 0) || x.partsLost : p.damage > 0;
+    const compound = x && (x.compoundF || x.compoundR) ? `<small>${esc(x.compoundF === x.compoundR ? x.compoundF : `${x.compoundF} / ${x.compoundR}`)}</small>` : '';
+    return `<div class="carview">${corner(0)}<div class="carmid"><svg viewBox="0 0 17 25" shape-rendering="crispEdges">${px}${dents}</svg>${compound}</div>${corner(1)}${corner(2)}${corner(3)}</div>`
+      + `<div class="biasbar">${iconSvg('bias', 27)}<div><small>${esc(t(l, 'brakeBias'))}</small><div class="bar"><i style="width:${front.toFixed(1)}%"></i></div></div><b>${fmt(front)} : ${fmt(100 - front)}</b></div>`
+      + `<div class="msg ${damaged ? 'warn' : ''}">${esc(t(l, x?.partsLost ? 'partsLost' : damaged ? 'hasDamage' : 'noDamage'))}</div>`;
+  },
+  engine: (s, l) => {
+    const p = s.frame.player!, x = p.extra;
+    const tile = (icon: string, k: string, v: string, cls = '') => `<div class="stat ctl ${cls}">${iconSvg(icon, 27)}<div><small>${esc(k)}</small><b>${esc(v)}</b></div></div>`;
+    let out = tile('wheel', t(l, 'gear'), p.gear < 0 ? 'R' : p.gear === 0 ? 'N' : String(p.gear)) + tile('timing', t(l, 'rpm'), fmt(p.rpm, 0));
+    if (p.waterC) out += tile('water', t(l, 'water'), fmt(p.waterC, 0) + ' °C', x?.overheating ? 'warn' : '');
+    if (p.oilC) out += tile('oil', t(l, 'oil'), fmt(p.oilC, 0) + ' °C', x?.overheating ? 'warn' : '');
+    if (x) out += tile('motorMap', t(l, 'torque'), fmt(x.torqueNm, 0) + ' Nm');
+    if (p.soc !== null) out += tile('battery', t(l, 'battery'), fmt(p.soc * 100, 0) + ' %');
+    if (p.virtualEnergy !== null) out += tile('fuel', 'Virtual Energy', fmt(p.virtualEnergy * 100, 1) + ' %');
+    // 0 = kein E-Motor verbaut
+    if (x && x.emotor.state > 0) {
+      const m = x.emotor;
+      out += tile('regen', t(l, 'hybrid'), t(l, m.state === 3 ? 'hybridRegen' : m.state === 2 ? 'hybridBoost' : 'hybridIdle'))
+        + tile('motorMap', t(l, 'emotorTorque'), fmt(m.torqueNm, 0) + ' Nm') + tile('timing', t(l, 'emotorRpm'), fmt(m.rpm, 0))
+        + tile('water', t(l, 'emotorTemp'), fmt(m.tempC, 0) + ' °C') + tile('water', t(l, 'emotorWater'), fmt(m.waterC, 0) + ' °C');
+    }
+    return `<div class="grid">${out}</div>`;
+  },
+  chassis: (s, l) => {
+    const p = s.frame.player!, x = p.extra;
+    if (!x) return `<div class="msg">${esc(t(l, 'onlyLmu'))}</div>`;
+    const tile = (icon: string, k: string, v: string) => `<div class="stat ctl">${iconSvg(icon, 27)}<div><small>${esc(k)}</small><b>${esc(v)}</b></div></div>`;
+    const head = ['', ...(l === 'de' ? ['VL', 'VR', 'HL', 'HR'] : ['FL', 'FR', 'RL', 'RR'])];
+    const line = (k: string, key: 'rideMm' | 'suspMm' | 'camberDeg' | 'toeDeg' | 'loadN', d: number) => row([t(l, k), ...p.wheels.map((w) => fmt(w[key] ?? 0, d))]);
+    return `<div class="grid">${tile('bias', t(l, 'rideFR'), `${fmt(x.rideF, 0)} / ${fmt(x.rideR, 0)} mm`)}${tile('flag', t(l, 'wingHeight'), fmt(x.wingMm, 0) + ' mm')}${tile('camera', t(l, 'downforceFR'), `${fmt(x.downF, 0)} / ${fmt(x.downR, 0)} N`)}${tile('weather', t(l, 'drag'), fmt(Math.abs(x.drag), 0) + ' N')}</div>`
+      + `<table><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${line('rideMm', 'rideMm', 0)}${line('suspMm', 'suspMm', 0)}${line('camber', 'camberDeg', 1)}${line('toe', 'toeDeg', 2)}${line('tyreLoad', 'loadN', 0)}</tbody></table>`;
+  },
+  live: (s, l) => {
+    const p = s.frame.player!, x = p.extra;
+    if (!x) return `<div class="msg">${esc(t(l, 'onlyLmu'))}</div>`;
+    const tile = (icon: string, k: string, v: string, cls = '') => `<div class="stat ctl ${cls}">${iconSvg(icon, 27)}<div><small>${esc(k)}</small><b>${esc(v)}</b></div></div>`;
+    const gap = (v: number) => (v > 0 ? fmt(v, 1) + ' s' : '–');
+    const [steps, per] = x.trackLimits;
+    return `<div class="grid">${tile('team', t(l, 'gapAhead'), gap(x.gapAhead))}${tile('team', t(l, 'gapBehind'), gap(x.gapBehind))}${tile('timing', t(l, 'deltaBest'), p.bestLap ? (x.deltaBest > 0 ? '+' : '') + fmt(x.deltaBest, 2) + ' s' : '–')}`
+      + `${tile('flag', t(l, 'trackLimits'), per > 0 ? `${steps} / ${per}` : String(steps))}${tile('strategy', t(l, 'pitstopsN'), String(p.pitstops))}${tile('flag', t(l, 'penaltiesN'), String(p.penalties), p.penalties ? 'warn' : '')}`
+      + `${tile('weather', t(l, 'wind'), fmt(x.windKmh, 0) + ' km/h')}${tile('broadcast', t(l, 'headlights'), t(l, x.headlights ? 'on' : 'off'))}${tile('weather', t(l, 'wiper'), t(l, x.wiper ? 'on' : 'off'))}</div>`;
+  },
   controls: (s, l) => {
     const p = s.frame.player!;
-    const aid = (k: string, [v, max]: [number, number]) => stat(k, max > 0 ? `${v} / ${max}` : aidText([v, max]));
-    return `<div class="grid">${aid('TC', p.aids.tc)}${aid('TC Slip', p.aids.tcSlip)}${aid('TC Cut', p.aids.tcCut)}${aid('ABS', p.aids.abs)}${aid(t(l, 'motorMap'), p.aids.motorMap)}${stat(t(l, 'brakeBias'), fmt((1 - p.brakeBiasRear) * 100) + ' %')}</div>`;
+    const tile = (icon: string, k: string, v: string) => `<div class="stat ctl">${iconSvg(icon, 27)}<div><small>${esc(k)}</small><b>${esc(v)}</b></div></div>`;
+    // nur zeigen, was das Auto und das Spiel wirklich liefern
+    const aid = (icon: string, k: string, v?: [number, number]) => (v && v[0] >= 0 && v[1] !== 0 ? tile(icon, k, v[1] > 0 ? `${v[0]} / ${v[1]}` : String(v[0])) : '');
+    const temp = (icon: string, k: string, v?: number) => (v && v > 0 ? tile(icon, k, fmt(v, 0) + ' °C') : '');
+    const a = p.aids;
+    return `<div class="grid">${aid('tc', 'TC', a.tc)}${aid('tcSlip', 'TC Slip', a.tcSlip)}${aid('tcCut', 'TC Cut', a.tcCut)}${aid('abs', 'ABS', a.abs)}${tile('bias', t(l, 'brakeBias'), fmt((1 - p.brakeBiasRear) * 100) + ' %')}${aid('motorMap', t(l, 'motorMap'), a.motorMap)}${aid('migration', t(l, 'migration'), a.migration)}${p.regen ? tile('regen', t(l, 'regenLevel'), fmt(p.regen, 0)) : ''}${aid('swayF', t(l, 'swayF'), a.swayF)}${aid('swayR', t(l, 'swayR'), a.swayR)}${temp('water', t(l, 'water'), p.waterC)}${temp('oil', t(l, 'oil'), p.oilC)}</div>`;
   },
   recommend: (s, l) => {
     const p = s.frame.player!, f = s.plan!, x = s.frame.session!;

@@ -7,29 +7,30 @@ import { widgets } from '../widgets';
 import { HelpDialog } from '../help';
 import { TILES } from '../helptext';
 import { TyreAdviceView, boxText } from './tyres';
-import { Card, Stat, Table } from './common';
+import { Card, Icon, Stat, Table } from './common';
+import { TILE_ICON } from '../icons';
 
 // Standardhöhen in Rasterzeilen (30 px)
-const HEIGHTS: Record<string, number> = { status: 6, spotter: 5, timing: 12, map: 12, live_tyres: 13, dash: 12, fuel: 12, lap: 6, inputs: 6, weather: 7, saving: 5, duel: 7, tyres: 11, relative: 9, trend: 8, chart_tyres: 8, chart_pressure: 8, chart_brakes: 8, chart_env: 8, chart_fuel: 8, standings: 12, recommend: 9, wear: 11, energy: 11, coast: 10, sectors: 7, classbest: 9 };
-const NEW = ['recommend', 'energy', 'wear', 'sectors', 'coast', 'classbest'];
+const HEIGHTS: Record<string, number> = { controls: 14, car: 18, engine: 16, chassis: 14, live: 11, status: 6, spotter: 5, timing: 12, map: 12, live_tyres: 13, dash: 12, fuel: 12, lap: 6, inputs: 6, weather: 7, saving: 5, duel: 7, tyres: 11, relative: 9, trend: 8, chart_tyres: 8, chart_pressure: 8, chart_brakes: 8, chart_env: 8, chart_fuel: 8, standings: 12, recommend: 9, wear: 11, energy: 11, coast: 10, sectors: 7, classbest: 9 };
+const NEW = ['car', 'engine', 'live', 'chassis'];
 const sized = (id: string, w: number) => ({ id, w, h: HEIGHTS[id] ?? 10 });
 const tiles = (s: string): Box[] => flow(s.split(' ').map((x) => { const [id, w] = x.split(':'); return sized(id, Number(w)); }));
 const PRESETS: Record<string, Box[]> = {
-  race: tiles('status:12 timing:4 map:4 live_tyres:4 spotter:12 recommend:4 energy:4 wear:4 sectors:4 coast:4 classbest:4 dash:4 fuel:4 engineer:4 laps:8 controls:4 tyres:6 relative:6 duel:6 trend:6 chart_tyres:6 chart_pressure:6 chart_brakes:4 chart_env:4 chart_fuel:4 weather:4 standings:8'),
-  practice: tiles('status:12 timing:4 laps:8 controls:4 sectors:4 coast:4 wear:4 energy:4 inputs:4 live_tyres:4 chart_tyres:6 chart_pressure:6 chart_brakes:6 chart_fuel:6 tyres:8 fuel:4 map:6 engineer:6'),
+  race: tiles('status:12 timing:4 map:4 live_tyres:4 car:6 engine:6 controls:6 live:6 spotter:12 recommend:4 energy:4 wear:4 sectors:4 coast:4 classbest:4 dash:4 fuel:4 engineer:4 laps:8 chassis:4 tyres:6 relative:6 duel:6 trend:6 chart_tyres:6 chart_pressure:6 chart_brakes:4 chart_env:4 chart_fuel:4 weather:4 standings:8'),
+  practice: tiles('status:12 timing:4 laps:8 car:6 chassis:6 engine:6 live:6 controls:4 sectors:4 coast:4 wear:4 energy:4 inputs:4 live_tyres:4 chart_tyres:6 chart_pressure:6 chart_brakes:6 chart_fuel:6 tyres:8 fuel:4 map:6 engineer:6'),
   wall: tiles('standings:8 map:4 session:4 fuel:4 saving:4 recommend:4 classbest:4 energy:4 trend:6 weather:6'),
 };
 // Kacheln, die aus den Overlay-Widgets stammen
-const HTML: Record<string, string> = { dash: 'dash', inputs: 'inputs', relative: 'relative', map: 'map', radar: 'radar', chart_tyres: 'chart_tyres', chart_pressure: 'chart_pressure', chart_brakes: 'chart_brakes', chart_env: 'chart_env', chart_fuel: 'chart_fuel', status: 'status', timing: 'timing', laps: 'laps', controls: 'controls', live_tyres: 'tyres', spotter: 'spotter', duel: 'duel', recommend: 'recommend', wear: 'wear', energy: 'energy', coast: 'coast', sectors: 'sectors', classbest: 'classbest' };
+const HTML: Record<string, string> = { dash: 'dash', inputs: 'inputs', relative: 'relative', map: 'map', radar: 'radar', chart_tyres: 'chart_tyres', chart_pressure: 'chart_pressure', chart_brakes: 'chart_brakes', chart_env: 'chart_env', chart_fuel: 'chart_fuel', status: 'status', timing: 'timing', laps: 'laps', controls: 'controls', live_tyres: 'tyres', spotter: 'spotter', duel: 'duel', recommend: 'recommend', wear: 'wear', energy: 'energy', coast: 'coast', sectors: 'sectors', classbest: 'classbest', car: 'car', engine: 'engine', chassis: 'chassis', live: 'live' };
 // Kachel -> Fenster über dem Spiel (Name im Overlay, falls er abweicht)
 const WINDOW: Record<string, string> = { live_tyres: 'tyres', tyres: 'pressure' };
-const TITLES: Record<string, string> = { chart_tyres: 'w_chart_tyres', chart_pressure: 'w_chart_pressure', chart_brakes: 'w_chart_brakes', chart_env: 'w_chart_env', chart_fuel: 'w_chart_fuel', status: 'w_status', timing: 'w_timing', laps: 'w_laps', controls: 'w_controls', dash: 'w_dash', inputs: 'w_inputs', relative: 'w_relative', map: 'w_map', radar: 'w_radar', live_tyres: 'w_tyres', session: 'session', lap: 'lap', fuel: 'fuel', tyres: 'pressure', weather: 'weather', engineer: 'engineer', standings: 'w_standings', saving: 'saving', trend: 'gapTrend', spotter: 'w_spotter', duel: 'duel', recommend: 'w_recommend', wear: 'w_wear', energy: 'w_energy', coast: 'w_coast', sectors: 'w_sectors', classbest: 'w_classbest' };
+const TITLES: Record<string, string> = { car: 'w_car', engine: 'w_engine', chassis: 'w_chassis', live: 'w_live', chart_tyres: 'w_chart_tyres', chart_pressure: 'w_chart_pressure', chart_brakes: 'w_chart_brakes', chart_env: 'w_chart_env', chart_fuel: 'w_chart_fuel', status: 'w_status', timing: 'w_timing', laps: 'w_laps', controls: 'w_controls', dash: 'w_dash', inputs: 'w_inputs', relative: 'w_relative', map: 'w_map', radar: 'w_radar', live_tyres: 'w_tyres', session: 'session', lap: 'lap', fuel: 'fuel', tyres: 'pressure', weather: 'weather', engineer: 'engineer', standings: 'w_standings', saving: 'saving', trend: 'gapTrend', spotter: 'w_spotter', duel: 'duel', recommend: 'w_recommend', wear: 'w_wear', energy: 'w_energy', coast: 'w_coast', sectors: 'w_sectors', classbest: 'w_classbest' };
 
 /** Neue Kacheln einmalig unten an ein gespeichertes Layout anhängen. */
 function withNew(layout: Box[]): Box[] {
   try {
-    if (localStorage.getItem('layoutVersion') === '2') return layout;
-    localStorage.setItem('layoutVersion', '2');
+    if (localStorage.getItem('layoutVersion') === '3') return layout;
+    localStorage.setItem('layoutVersion', '3');
   } catch { return layout; }
   const bottom = Math.max(0, ...layout.map((x) => x.y + x.h));
   const added = flow(NEW.filter((id) => !layout.some((x) => x.id === id)).map((id) => sized(id, 4))).map((x) => ({ ...x, y: x.y + bottom }));
@@ -43,7 +44,7 @@ function load(): Box[] {
     // Layout aus älteren Versionen (nur Reihenfolge und Breite) übernehmen
     const old = JSON.parse(localStorage.getItem('tiles') ?? 'null') as { id: string; w: number }[] | null;
     if (old) return withNew(flow(old.filter((x) => TITLES[x.id] && x.w > 0 && x.w <= 12).map((x) => sized(x.id, x.w))));
-    localStorage.setItem('layoutVersion', '2');
+    localStorage.setItem('layoutVersion', '3');
   } catch { /* Standardlayout */ }
   return PRESETS.race;
 }
@@ -147,7 +148,7 @@ export function Dashboard({ state, snap, lang, refresh }: PageProps) {
       <div ref={grid} className={'tiles' + (edit ? ' edit' : '')} style={{ '--rows': Math.max(0, ...layout.map((x) => x.y + x.h)) } as CSSProperties}>
         {layout.map((tile) => (
           <section key={tile.id} data-tile={tile.id} data-title={t(lang, TITLES[tile.id])} className={`card t-${tile.id}`} style={{ '--x': tile.x, '--y': tile.y, '--w': tile.w, '--h': tile.h } as CSSProperties}>
-            <h2 onPointerDown={(e) => down(e, tile, false)} onPointerMove={move} onPointerUp={up}>{t(lang, TITLES[tile.id])}
+            <h2 onPointerDown={(e) => down(e, tile, false)} onPointerMove={move} onPointerUp={up}><Icon name={TILE_ICON[tile.id]} />{t(lang, TITLES[tile.id])}
               <button className="pop info" title={t(lang, 'whatIs')} onClick={() => setInfo(tile.id)}>?</button>
               <button className={'pop' + (overlays[WINDOW[tile.id] ?? tile.id]?.on ? ' primary' : '')} title={t(lang, 'popout')} onClick={() => call('popout', WINDOW[tile.id] ?? tile.id).then(refresh)}>⧉</button>{edit && <span className="tools">
               <button title={t(lang, 'delete')} onClick={() => store(layout.filter((x) => x.id !== tile.id))}>✕</button></span>}</h2>

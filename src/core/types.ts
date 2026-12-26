@@ -2,7 +2,18 @@
 export type SourceKind = 'live' | 'demo' | 'none';
 export interface Wheel {
   /** Kerntemperatur der Karkasse; träge und damit aussagekräftiger als die Oberfläche */
-  coreC: number | null; tempC: number; tempsC: number[]; optimalC: number; pressureKPa: number; treadLeft: number; brakeC: number; flat: boolean }
+  coreC: number | null; tempC: number; tempsC: number[]; optimalC: number; pressureKPa: number; treadLeft: number; brakeC: number; flat: boolean;
+  /** nur LMU */
+  loadN?: number; camberDeg?: number; toeDeg?: number; rideMm?: number; suspMm?: number; detached?: boolean }
+/** Zusatzwerte, die nur LMU liefert; bei anderen Spielen fehlt das Feld */
+export interface Extra {
+  /** 8 Zonen rund ums Auto: 0 heil, 1 beschädigt, 2 stark */
+  dents: number[]; partsLost: boolean; overheating: boolean;
+  torqueNm: number; emotor: { state: number; torqueNm: number; rpm: number; tempC: number; waterC: number };
+  rideF: number; rideR: number; wingMm: number; downF: number; downR: number; drag: number;
+  compoundF: string; compoundR: string; gapAhead: number; gapBehind: number; deltaBest: number;
+  trackLimits: [number, number]; headlights: boolean; wiper: number; windKmh: number;
+}
 export interface Car {
   id: number; driver: string; vehicle: string; className: string; place: number; classPlace: number;
   lapDist: number; laps: number; lastLap: number | null; bestLap: number | null; inPits: boolean; inGarage?: boolean;
@@ -18,8 +29,11 @@ export interface Player {
   lastS1: number | null; lastS2: number | null;
   curS1: number | null; curS2: number | null; // curS2 = Zeit bis Ende Sektor 2
   /** Fahrhilfen als [Stufe, höchste Stufe]; höchste 0 = nicht vorhanden */
-  aids: Record<'tc' | 'tcSlip' | 'tcCut' | 'abs' | 'motorMap', [number, number]>; pitstops: number; penalties: number; damage: number;
+  aids: Record<'tc' | 'tcSlip' | 'tcCut' | 'abs' | 'motorMap', [number, number]> & Partial<Record<'migration' | 'swayF' | 'swayR', [number, number]>>;
+  /** nur LMU */
+  regen?: number; waterC?: number; oilC?: number; pitstops: number; penalties: number; damage: number;
   x: number; z: number; heading: number; wheels: Wheel[];
+  extra?: Extra;
   /** nicht jede Quelle liefert das */
   limiter?: boolean; tcActive?: boolean; absActive?: boolean; flag?: 'red' | 'fcy' | 'yellow' | 'blue' | null;
   /** Auto neben mir, wenn das Spiel es selbst meldet (statt aus Positionen) */

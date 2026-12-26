@@ -85,7 +85,8 @@ export function rawDiag(buf: Buffer): Record<string, number | number[]> | null {
     for (const k of ['mFlag', 'mUnderYellow', 'mCountLapFlag', 'mSector', 'mInPits', 'mPitState', 'mCurSector1', 'mCurSector2', 'mLastSector1', 'mLastSector2', 'mLastLapTime']) out[k] = v.num(k);
   }
   for (const k of ['mLapNumber', 'mCurrentSector', 'mSpeedLimiter', 'mSpeedLimiterActive', 'mSpeedLimiterAvailable', 'mStateOfCharge', 'mBatteryChargeFraction', 'mVirtualEnergy', 'mFuel', 'mRearBrakeBias',
-    'mTC', 'mTCMax', 'mTCSlip', 'mTCSlipMax', 'mTCCut', 'mTCCutMax', 'mABS', 'mABSMax', 'mMotorMap', 'mMotorMapMax', 'mTCActive', 'mABSActive', 'mLiftAndCoastProgress', 'mTrackLimitsSteps']) out[k] = t.num(k);
+    'mTC', 'mTCMax', 'mTCSlip', 'mTCSlipMax', 'mTCCut', 'mTCCutMax', 'mABS', 'mABSMax', 'mMotorMap', 'mMotorMapMax', 'mTCActive', 'mABSActive', 'mLiftAndCoastProgress', 'mTrackLimitsSteps',
+    'mMigration', 'mMigrationMax', 'mRegen', 'mFrontAntiSway', 'mFrontAntiSwayMax', 'mRearAntiSway', 'mRearAntiSwayMax', 'mEngineWaterTemp', 'mEngineOilTemp']) out[k] = t.num(k);
   const wheels = [0, 1, 2, 3].map((i) => t.sub('mWheels', i));
   for (const k of ['mPressure', 'mWear', 'mBrakeTemp', 'mTireCarcassTemperature']) out[k] = wheels.map((w) => Math.round(w.num(k) * 1000) / 1000);
   return out;
@@ -149,7 +150,7 @@ export function parseFrame(buf: Buffer): Frame | null {
       steering: t.num('mUnfilteredSteering'), gLat: acc.num('x') / 9.81, gLong: acc.num('z') / 9.81,
       fuel: t.num('mFuel'), fuelCapacity: t.num('mFuelCapacity'),
       virtualEnergy: ve > 0 && ve <= 1.001 ? ve : null, soc: soc > 0 ? (soc > 1.001 ? soc / 100 : soc) : null,
-      brakeBiasRear: t.num('mRearBrakeBias'),
+      brakeBiasRear: t.num('mRearBrakeBias'), regen: t.num('mRegen'), waterC: t.num('mEngineWaterTemp'), oilC: t.num('mEngineOilTemp'),
       lap: t.num('mLapNumber'), lapStartET: t.num('mLapStartET'), elapsed: t.num('mElapsedTime'),
       lapDist: car.lapDist, sector: maxSector === 0 ? 3 : maxSector === 2 ? 2 : 1,
       inGarage: car.inGarage, inPits: car.inPits, lapInvalid: t.bool('mLapInvalidated'),
@@ -159,6 +160,7 @@ export function parseFrame(buf: Buffer): Frame | null {
       aids: {
         tc: [t.num('mTC'), t.num('mTCMax')], tcSlip: [t.num('mTCSlip'), t.num('mTCSlipMax')], tcCut: [t.num('mTCCut'), t.num('mTCCutMax')],
         abs: [t.num('mABS'), t.num('mABSMax')], motorMap: [t.num('mMotorMap'), t.num('mMotorMapMax')],
+        migration: [t.num('mMigration'), t.num('mMigrationMax')], swayF: [t.num('mFrontAntiSway'), t.num('mFrontAntiSwayMax')], swayR: [t.num('mRearAntiSway'), t.num('mRearAntiSwayMax')],
       },
       limiter: t.bool('mSpeedLimiter'), tcActive: t.bool('mTCActive'), absActive: t.bool('mABSActive'), flag: flagFor(info.num('mGamePhase'), sc.bool('mUnderYellow'), sc.num('mFlag')),
       pitstops: sc.num('mNumPitstops'), penalties: sc.num('mNumPenalties'),
@@ -173,8 +175,24 @@ export function parseFrame(buf: Buffer): Frame | null {
           tempC: (temps[0] + temps[1] + temps[2]) / 3, tempsC: temps,
           coreC: w.num('mTireCarcassTemperature') > 200 ? w.num('mTireCarcassTemperature') - 273.15 : null, optimalC: w.num('mOptimalTemp'),
           pressureKPa: w.num('mPressure'), treadLeft: w.num('mWear'), brakeC: w.num('mBrakeTemp'), flat: w.bool('mFlat'),
+          loadN: w.num('mTireLoad'), camberDeg: (w.num('mCamber') * 180) / Math.PI, toeDeg: (w.num('mToe') * 180) / Math.PI,
+          rideMm: w.num('mRideHeight') * 1000, suspMm: w.num('mSuspensionDeflection') * 1000, detached: w.bool('mDetached'),
         };
       }),
+      extra: {
+        dents: t.list('mDentSeverity'), partsLost: t.bool('mDetached'), overheating: t.bool('mOverheating'), torqueNm: t.num('mEngineTorque'),
+        emotor: {
+          state: t.num('mElectricBoostMotorState'), torqueNm: t.num('mElectricBoostMotorTorque'), rpm: t.num('mElectricBoostMotorRPM'),
+          tempC: t.num('mElectricBoostMotorTemperature'), waterC: t.num('mElectricBoostWaterTemperature'),
+        },
+        rideF: t.num('mFrontRideHeight') * 1000, rideR: t.num('mRearRideHeight') * 1000, wingMm: t.num('mFrontWingHeight') * 1000,
+        downF: t.num('mFrontDownforce'), downR: t.num('mRearDownforce'), drag: t.num('mDrag'),
+        compoundF: t.str('mFrontTireCompoundName'), compoundR: t.str('mRearTireCompoundName'),
+        gapAhead: t.num('mTimeGapCarAhead'), gapBehind: t.num('mTimeGapCarBehind'), deltaBest: t.num('mDeltaBest'),
+        trackLimits: [t.num('mTrackLimitsSteps'), info.num('mTrackLimitsStepsPerPenalty')],
+        headlights: t.bool('mHeadlights'), wiper: t.num('mWiperState'),
+        windKmh: Math.hypot(info.sub('mWind').num('x'), info.sub('mWind').num('y'), info.sub('mWind').num('z')) * 3.6,
+      },
     };
   }
   return { source: 'live', session, player, cars };

@@ -67,3 +67,6 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 - 0.44: Telemu-Setups je Strecke/Auto. Mit den echten Setup-Dateien (Spa) und simulierten Runden getestet. Nicht im Spiel geprüft: Fahrzeugname aus mVehicleModel (Zuordnung Auto), Streckennamen außer Spa, Laden der Dateien in LMU.
 
 - 0.45: Annahme „neue Datei ist nach Verlassen der Garage geladen“ (mInGarageStall) und Standard-Datei über in der Box gespeichertes Setup nur simuliert getestet. LMU-REST-API (localhost:6397, getPlayerGarageData) noch nicht auf dem PC geprüft.
+
+- 0.47: Migration, Rekuperation (Einheit unbekannt), Stabis, Wasser\/Öl aus dem LMU-Speicher gelesen, nur mit Demo-Daten geprüft.
+- 0.47: Zusatzwerte (Fahrwerk, Aero, E-Motor, Schäden, Abstände) nur mit Demo-Daten geprüft. Einheiten und Reihenfolge der 8 Schadenszonen im Spiel noch nicht bestätigt. Stimmenauswahl unter Windows nicht getestet.

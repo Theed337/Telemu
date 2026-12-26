@@ -38,6 +38,12 @@ export function Analysis({ lang, state }: PageProps) {
     if (!sessionId) return;
     void call<Help | null>('coachFor', sessionId).then((h) => { setHelp(h); if (h && h.refId !== h.lapId) { setPicked((now) => (now.includes(h.lapSession) ? now : [...now, h.lapSession])); setRef(h.refId); setCmp(h.lapId); } });
   }, [sessionId, sessions]);
+  const removePicked = async () => {
+    if (!confirm(t(lang, 'confirmDeleteN', [picked.length]))) return;
+    for (const id of picked) await call('deleteSession', id);
+    setPicked([]); setRef(0); setCmp(0); setData(null); setHelp(null); setSessionId(0);
+    await load();
+  };
   const importLap = () => call<string | null>('lapImport').then((track) => { if (track) { setMsg(t(lang, 'lapLoaded', [track])); void load(); } })
     .catch((e) => setMsg(t(lang, /err_\w+/.exec(String(e?.message ?? e))?.[0] ?? 'err_lapfile')));
   useEffect(() => {
@@ -89,6 +95,7 @@ export function Analysis({ lang, state }: PageProps) {
             {sessions.map((s) => <option key={s.id} value={s.id}>{fmtDate(lang, s.started)} · {s.track} · {s.className} · {t(lang, 'sess_' + s.type)} · {t(lang, 'lapsN', [s.laps])}{s.best ? ` · ${fmtTime(s.best)}` : ''}{s.source !== 'live' ? ` · ${t(lang, 'src_' + s.source)}` : ''}</option>)}</select></label>
           {select(ref, setRef, 'refLap')}{select(cmp, setCmp, 'cmpLap')}
         </div>
+        {!!picked.length && <p><button className="danger" onClick={() => void removePicked()}>{t(lang, 'deleteMarked', [picked.length])}</button></p>}
       </Card>
       {data && data.ref.length > 1 && data.cmp.length > 1 && <>
         <Card title={t(lang, 'w_map')}>

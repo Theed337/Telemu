@@ -1,5 +1,7 @@
 # Änderungen
 
+**Neu in 0.47:** Neue Kacheln „Fahrzeug · Reifen · Bremsen“ (Pixel-Auto mit Schadenszonen), „Motor · Hybrid“, „Fahrwerk · Aero“ und „Renndaten“, auch als Fenster über dem Spiel. Eigene Pixel-Icons. Bedienstand mit Migration, Rekuperation, Stabis, Wasser und Öl. Sessions löschen in Rundenanalyse und Rennarchiv. Stimme, Sprechtempo und Tonhöhe wählbar, zehn Pieptöne. Der Hinweis „Kein Spiel erkannt“ ist kürzer; „Enable Plugins“ steht nur noch als Tipp dabei.
+
 **Neu in 0.46.1:** Kacheln in „Einstellungen“ und „Ansagen“ liegen ohne große Lücken untereinander.
 
 **Neu in 0.46:** Neue Seite „Ansagen“ für alles, was man hört. Reifen- und Reserve-Grenzwerte stehen bei „Strategie“, der Server-Port bei „Overlays & OBS“, der Demo-Modus unter „Testen & Fehlersuche“. Sessions zeigen Datum, Uhrzeit, Art, Runden und Bestzeit.

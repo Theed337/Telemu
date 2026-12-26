@@ -1,5 +1,6 @@
 import { pitStage } from '../core/engine/pitReminder';
 import { beeps } from './sound';
+import { utterance } from './speech';
 import { createRoot } from 'react-dom/client';
 import { EditorWindow } from './editor';
 import { dueNote, nextNote } from '../core/engine/coach';
@@ -11,6 +12,7 @@ import { call, onSnapshot, type AppState } from './bridge';
 import { t } from './i18n';
 import { HelpDialog, Intro, IracingRisk, Welcome } from './help';
 import { PAGES } from './helptext';
+import { Icon } from './pages/common';
 import { modules } from './modules';
 import type { Snapshot } from '../core/core';
 
@@ -53,10 +55,7 @@ function App() {
     if (!state?.settings.speech || !snap) return;
     const known = new Set(spoken.split(','));
     for (const a of snap.advice) if (a.level !== 'info' && !known.has(a.id)) {
-      const u = new SpeechSynthesisUtterance(t(state.settings.lang, 'a_' + a.id, a.values));
-      u.lang = state.settings.lang === 'de' ? 'de-DE' : 'en-US';
-      u.volume = state.settings.voiceVolume / 100;
-      speechSynthesis.speak(u);
+      speechSynthesis.speak(utterance(t(state.settings.lang, 'a_' + a.id, a.values), state.settings));
     }
     setSpoken(speak);
   }, [speak, state?.settings.speech]);
@@ -65,10 +64,8 @@ function App() {
   // Spotter hat Vorrang: laufende Ansagen werden abgebrochen
   const say = (key: string, urgent: boolean, plain = false) => {
     if (!state) return;
-    const u = new SpeechSynthesisUtterance(plain ? key : t(state.settings.lang, key));
-    u.lang = state.settings.lang === 'de' ? 'de-DE' : 'en-US';
-    u.rate = 1.3;
-    u.volume = state.settings.voiceVolume / 100;
+    // Kurvenansagen und Spotter etwas schneller, damit sie rechtzeitig fertig sind
+    const u = utterance(plain ? key : t(state.settings.lang, key), state.settings, 1.3);
     if (urgent) speechSynthesis.cancel();
     speechSynthesis.speak(u);
   };
@@ -119,7 +116,7 @@ function App() {
     const sec = next.metres / (me.speedKmh / 3.6), key = `${me.lap}:${next.note.n}`;
     if (sec > 2 || sec < 0.1 || key === beeped.current) return;
     beeped.current = key;
-    beeps(sec, state.settings.beepVolume);
+    beeps(sec, state.settings.beepVolume, state.settings.beepStyle);
   }, [me?.lapDist]);
   // Virtuelles Lenkrad: Gerätewerte an das Overlay weiterreichen, solange es gebraucht wird
   const rigOn = !!state?.settings.overlays.rig?.on || page === 'overlays';
@@ -153,6 +150,7 @@ function App() {
   const Page = (modules.find((m) => m.id === page) ?? modules[0]).page;
   const link = state.settings.demo ? null : snap?.link ?? null;
   const connected = !!snap?.frame.session || link?.state === 'noSession';
+  const diag = link && state ? `${t(state.settings.lang, 'l_diag')}: ${link.state} · code ${link.code ?? '–'} · game ${link.gameVersion ?? '–'} · cars ${link.vehicles ?? '–'} · v${state.version}${link.error ? ' · ' + link.error : ''}` : '';
   return (
     <div className="app">
       <UpdateDialog state={state} live={!state.settings.demo && !!snap?.frame.session} />
@@ -167,7 +165,7 @@ function App() {
         {modules.map((m, i) => (
           <Fragment key={m.id}>
             {m.group !== modules[i - 1]?.group && <h3>{t(lang, m.group)}</h3>}
-            <button className={m.id === page ? 'active' : ''} onClick={() => setPage(m.id)}>{t(lang, m.id)}</button>
+            <button className={m.id === page ? 'active' : ''} onClick={() => setPage(m.id)}><Icon name={m.id} />{t(lang, m.id)}</button>
           </Fragment>
         ))}
         <div className={'status ' + (connected ? 'on' : '')}>{t(lang, connected ? 'connected' : snap?.gameRunning ? 'gameStarting' : 'disconnected')}</div>
@@ -193,8 +191,9 @@ function App() {
         {link && link.state !== 'ok' && link.state !== 'noSession' && (
           <div className="banner help">
             <b>{t(lang, 'l_' + link.state)}</b>
-            {link.state === 'notFound' && <ol>{[1, 2, 3].map((n) => <li key={n}>{t(lang, 'l_step' + n)}</li>)}</ol>}
-            <small>{t(lang, 'l_diag')}: {link.state} · code {link.code ?? '–'} · game {link.gameVersion ?? '–'} · cars {link.vehicles ?? '–'} · v{state.version}{link.error ? ' · ' + link.error : ''}</small>
+            {link.state === 'notFound'
+              ? <details><summary>{t(lang, 'l_stillNot')}</summary><p>{t(lang, 'l_plugin')}</p><small>{diag}</small></details>
+              : <small>{diag}</small>}
           </div>
         )}
         <Page state={state} snap={snap} lang={lang} refresh={refresh} />
