@@ -93,6 +93,7 @@ function App() {
     reminded.current = key;
     say(t(state.settings.lang, stage === 1 ? 'say_pitSoon' : 'say_pitNow'), false, true);
   }, [snap?.frame.player?.lapDist]);
+  useEffect(() => { if (state && snap?.learn) say(t(state.settings.lang, 'say_setup_' + snap.learn.event), false); }, [snap?.learn?.at]);
   // Kurvenansagen vom Coach: jede Bremszone einmal je Runde
   const called = useRef('');
   const me = snap?.frame.player, notes = snap?.coach?.notes;

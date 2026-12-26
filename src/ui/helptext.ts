@@ -75,6 +75,8 @@ export const PAGES: Record<string, Text2[]> = {
 // das Stream-Lenkrad gehört zum selben Tab
 PAGES.overlays.push(...PAGES.rig);
 
+PAGES.setups.push(['„Telemu-Setup“ lernt aus deinen Runden: Vorlage wählen, Lernen starten, neue Datei in der Garage laden und bestätigen. „So lassen“ friert den Stand ein.', '“Telemu setup” learns from your laps: pick a base, start, load the new file in the garage and confirm. “Keep as it is” locks it.']);
+
 export const TILES: Record<string, Text2[]> = {
   status: [['Die Kopfzeile deiner Session: Restzeit, Runde (mit geschätzter Gesamtzahl), Grip, Platz gesamt und in der Klasse, Luft- und Streckentemperatur, Regen und Nässe.', 'Your session at a glance: time left, lap (with estimated total), grip, overall and class position, air and track temperature, rain and wetness.'], ['Werte mit „–“ liefert das Spiel nicht.', 'Values shown as “–” are not provided by the game.']],
   timing: [['Oben läuft die aktuelle Runde. Daneben das Delta zu deiner besten gespeicherten Runde: grün heißt schneller, rot langsamer.', 'The current lap runs at the top. Next to it the delta to your best stored lap: green is faster, red slower.'], ['Darunter die Sektoren, letzte und beste Runde, Schnitt im Stint und die voraussichtliche Rundenzeit.', 'Below: sectors, last and best lap, stint average and the predicted lap time.']],

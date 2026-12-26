@@ -21,7 +21,7 @@ export interface Player {
   aids: Record<'tc' | 'tcSlip' | 'tcCut' | 'abs' | 'motorMap', [number, number]>; pitstops: number; penalties: number; damage: number;
   x: number; z: number; heading: number; wheels: Wheel[];
   /** nicht jede Quelle liefert das */
-  limiter?: boolean; flag?: 'red' | 'fcy' | 'yellow' | 'blue' | null;
+  limiter?: boolean; tcActive?: boolean; absActive?: boolean; flag?: 'red' | 'fcy' | 'yellow' | 'blue' | null;
   /** Auto neben mir, wenn das Spiel es selbst meldet (statt aus Positionen) */
   sides?: { left: boolean; right: boolean };
 }

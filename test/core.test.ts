@@ -632,3 +632,57 @@ test('Box-Erinnerung: Einfahrt merken und zweimal davor erinnern', () => {
   assert.equal(pitStage(6700, 7000, undefined, []), 2);
   assert.equal(pitStage(6950, 7000, 100, []), 2, 'Einfahrt hinter Start/Ziel');
 });
+
+import { LapStatsCollector, camberDirection, learn, propose, readParams, summary, writeSetup, type LapStats, type Project } from '../src/core/engine/setupCoach.ts';
+
+const SVM = ['[REARWING]', 'RWSetting=5//0.8 deg', '[SUSPENSION]', 'FrontAntiSwaySetting=2//P2', 'RearAntiSwaySetting=1//P1', 'FrontWheelTrackSetting=0//Non-adjustable', '[FRONTLEFT]', 'CamberSetting=32//-1.80 deg', 'PressureSetting=5//141 kPa', '[FRONTRIGHT]', 'CamberSetting=32//-1.80 deg', 'PressureSetting=5//141 kPa', '[REARLEFT]', 'CamberSetting=28//-1.20 deg', 'PressureSetting=5//141 kPa', '[REARRIGHT]', 'CamberSetting=28//-1.20 deg', 'PressureSetting=5//141 kPa', '[GENERAL]', 'Notes=""'].join('\r\n');
+const lapOf = (time: number, mid = 90, more: Partial<LapStats> = {}): LapStats => ({ time, valid: true, pit: false, temps: [[80, mid, 89], [89, mid, 80], [80, 84, 89], [89, 84, 80]], abs: 0.1, tc: 0.1, counter: 0.02, wet: 0, trackC: 25, fuel: 50, ...more });
+const project = (): Project => ({ id: '1', name: 'b', base: 'b.svm', folder: 'Spa', out: 'Telemu b Rennen.svm', purpose: 'race', weather: 'dry', track: '', className: '', status: 'measure', offsets: {}, change: null, baseLaps: [], testLaps: [], blocked: [], history: [], note: '' });
+
+test('Setup-Datei: nur verstellbare Werte, Rest bleibt', () => {
+  const p = readParams(SVM);
+  assert.equal(p['SUSPENSION.FrontWheelTrackSetting'], undefined);
+  assert.equal(camberDirection(p), 1);
+  const out = writeSetup(SVM, { 'FRONTLEFT.PressureSetting': -1 });
+  assert.match(out, /\[FRONTLEFT\]\r\nCamberSetting=32\/\/-1.80 deg\r\nPressureSetting=4\/\/Telemu/);
+  assert.match(out, /\[FRONTRIGHT\]\r\nCamberSetting=32\/\/-1.80 deg\r\nPressureSetting=5\/\/141 kPa/);
+  assert.match(out, /Notes="Telemu"/);
+});
+
+test('Setup lernt: messen, ändern, vergleichen, behalten oder zurück', () => {
+  const params = readParams(SVM), p = project();
+  for (let i = 0; i < 3; i++) assert.equal(learn(p, lapOf(140, 92), params), false);
+  assert.equal(learn(p, lapOf(140, 92), params), true);
+  assert.equal(p.status, 'ready');
+  assert.equal(p.change?.id, 'pressF-');
+  assert.equal(learn(p, lapOf(139, 92), params), false, 'vor dem Laden zählt nichts');
+  p.status = 'testing';
+  for (let i = 0; i < 4; i++) learn(p, lapOf(139.5, 88), params);
+  assert.equal(p.history[0].kept, true);
+  assert.equal(p.offsets['FRONTLEFT.PressureSetting'], -1);
+  const tried = p.change!.id;
+  p.status = 'testing';
+  for (let i = 0; i < 4; i++) learn(p, lapOf(141, 88), params);
+  assert.equal(p.history[1].kept, false);
+  assert.ok(p.blocked.includes(tried));
+  assert.notEqual(p.change?.id, tried);
+});
+
+test('Setup: Fahrgefühl geht vor, Regenrunden zählen nicht fürs trockene Setup', () => {
+  const sum = summary([lapOf(140)]);
+  assert.equal(propose(sum, readParams(SVM), {}, [], 'push')?.id, 'frontBar-');
+  assert.equal(propose(sum, readParams(SVM), {}, [], 'loose')?.id, 'rearBar-');
+  const p = project();
+  learn(p, lapOf(150, 90, { wet: 0.5 }), readParams(SVM));
+  assert.equal(p.baseLaps.length, 0);
+});
+
+test('Rundenwerte: Temperaturen und ABS-Anteil', () => {
+  const c = new LapStatsCollector();
+  for (let i = 0; i < 100; i++) c.add({ source: 'live', session: { wetness: 0, trackC: 20 } as any, cars: [], player: { inPits: false, heading: i * 0.02, elapsed: i * 0.1, speedKmh: 150, steering: 0.2, brake: 0.5, throttle: 0, absActive: i < 25, fuel: 40, wheels: [0, 1, 2, 3].map(() => ({ tempsC: [80, 85, 90] })) } as any });
+  const s = c.take({ time: 100, valid: true, pit: false })!;
+  assert.deepEqual(s.temps[0], [80, 85, 90]);
+  assert.equal(s.abs, 0.25);
+  assert.equal(s.counter, 0);
+  assert.equal(c.take({ time: 100, valid: true, pit: false }), null);
+});

@@ -1,3 +1,4 @@
+import { createSetupLearn } from './setupLearn';
 import { PitEntryFinder } from '../core/engine/pitReminder';
 import { parseLmuControls } from '../core/lmuControls';
 import { openTrackProfile } from '../core/opentrack';
@@ -266,6 +267,8 @@ function setupPath(name: string) {
   return join(setupDir(), name);
 }
 
+let learnNotice: { at: number; event: 'ready' | 'done' } | undefined;
+let setupLearn: ReturnType<typeof createSetupLearn>;
 let coachCache: { key: string; info: CoachInfo | null } = { key: '', info: null };
 let coachChecked = 0;
 /** Runden-Coach: höchstens alle 2 s nachsehen, neu rechnen nur bei neuer Runde oder Referenz. */
@@ -335,6 +338,10 @@ const api: Record<string, (...a: any[]) => unknown> = {
     return setupFiles;
   },
   setupRead: (name: string) => readFileSync(setupPath(name), 'latin1'),
+  learnList: () => setupLearn.list(),
+  learnCreate(name: string, purpose: string) { setupPath(name); setupLearn.create(name, purpose === 'quali' ? 'quali' : 'race'); },
+  learnAction(id: string, what: 'loaded' | 'lock' | 'unlock' | 'use' | 'push' | 'loose' | 'ok') { setupLearn.action(id, what); },
+  learnRemove(id: string) { setupLearn.remove(id); },
   setupBackup(name: string) {
     const target = join(dataDir(), 'setup-backups', `${new Date().toISOString().replace(/[:.]/g, '-')}-${basename(name)}`);
     mkdirSync(join(dataDir(), 'setup-backups'), { recursive: true });
@@ -589,6 +596,11 @@ async function start() {
   storage = new Storage(join(dataDir(), 'telemu.sqlite'));
   try { backup(); } catch (e) { log(e); }
   core = new Core(storage);
+  setupLearn = createSetupLearn(join(dataDir(), 'setup-learn.json'), setupDir, log);
+  core.onLapStats = (track, className, stats, session) => {
+    const event = setupLearn.lap(track, className, stats, session);
+    if (event) learnNotice = { at: Date.now(), event };
+  };
   configureCore();
   setSource();
   community = new Community(() => settings, save, () => snapshot, join(dataDir(), 'bests.json'), log, () => storage.shareLaps().map((l) => ({
@@ -647,6 +659,7 @@ async function start() {
       else if (!settings.diag) diag.stop();
       snapshot.coach = coachFor(snapshot);
       snapshot.lmu = lmu;
+      snapshot.learn = learnNotice;
       snapshot.gameRunning = gameRunning;
       snapshot.mapNames = settings.mapNames;
       snapshot.inputs = Date.now() - inputsAt < 1000 ? inputs : null;

@@ -1,3 +1,4 @@
+import { LapStatsCollector, type LapStats } from './engine/setupCoach';
 import type { CoachInfo } from './engine/coach';
 /** Zentrale Datenpipeline: Quelle -> Rundenerkennung -> Speicher -> Strategie/Ingenieur -> Anzeigen. */
 import type { Frame, LapRecord, TelemetrySource, LinkInfo } from './types';
@@ -31,6 +32,8 @@ export interface Snapshot {
   mapNames?: boolean;
   /** iRacing läuft, das Restrisiko wurde aber noch nicht akzeptiert */
   iracingAsk?: boolean;
+  /** Telemu-Setup hat etwas Neues (neue Datei oder fertig) */
+  learn?: { at: number; event: 'ready' | 'done' };
 }
 
 /** Meter ohne Gas und ohne Bremse ("Segeln") in einer Runde. */
@@ -44,6 +47,9 @@ export function coasted(samples: LapRecord['samples']): number {
 }
 
 export class Core {
+  private stats = new LapStatsCollector();
+  /** nach jeder Runde im Spiel LMU: Werte fürs Setup-Lernen */
+  onLapStats?: (track: string, className: string, stats: LapStats, session: string) => void;
   private history = new History();
   private recorder = new LapRecorder();
   private distance = new DistanceClock();
@@ -59,7 +65,7 @@ export class Core {
   private storage: Storage;
   constructor(storage: Storage) { this.storage = storage; }
 
-  reset() { this.key = ''; this.sessionId = null; this.laps = []; this.best = null; this.pb = null; this.recorder.reset(); this.distance.reset(); this.tyres.reset(); this.trend = []; this.spotter.reset(); this.history.reset(); }
+  reset() { this.key = ''; this.sessionId = null; this.laps = []; this.best = null; this.pb = null; this.recorder.reset(); this.distance.reset(); this.tyres.reset(); this.trend = []; this.spotter.reset(); this.history.reset(); this.stats = new LapStatsCollector(); }
 
   /** Nach dem Löschen im Archiv: die nächste Runde legt eine neue Session an. */
   forget(sessionId: number) { if (this.sessionId === sessionId) this.sessionId = null; }
@@ -84,6 +90,8 @@ export class Core {
       if (frame.game !== 'iracing') this.tyres.update(frame);
       this.history.update(frame);
       const lap = this.recorder.update(frame);
+      if (lap) { const st = this.stats.take(lap); if (st && frame.source === 'live' && frame.game === 'lmu') this.onLapStats?.(s.track, p.className, st, s.type); }
+      this.stats.add(frame);
       if (lap) {
         this.sessionId ??= this.storage.createSession({ track: s.track, type: s.type, vehicle: p.vehicle, className: p.className, source: frame.source, trackLength: s.trackLength });
         this.storage.addLap(this.sessionId, lap);

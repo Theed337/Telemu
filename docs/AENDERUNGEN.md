@@ -1,5 +1,8 @@
 # Änderungen
 
+**Neu in 0.43:**
+- **Telemu-Setup:** Unter „Setups“ eine Vorlage wählen. Telemu wertet deine Runden aus, schreibt eine eigene Setup-Datei, testet Änderungen gegen deine bisherigen Runden, behält was hilft und lernt weiter. Regen bekommt ein eigenes Setup.
+
 **Neu in 0.42:**
 - **Stream-Lenkrad** ist jetzt unter „Overlays & OBS“.
 - **Flüssige Bewegung:** Lenkrad, Pedale und Knöpfe werden rund 60-mal je Sekunde übertragen statt 15-mal, und nur Geändertes wird neu gezeichnet.

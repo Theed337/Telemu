@@ -3,13 +3,15 @@ import { t } from '../i18n';
 import { call, type PageProps } from '../bridge';
 import { diffSetups, parseSetup, type SetupValue } from '../../core/engine/setup';
 import { Card, Table } from './common';
+import { SetupLearn } from './learn';
 
 export function Setups({ lang }: PageProps) {
   const [files, setFiles] = useState<string[]>([]);
   const [names, setNames] = useState(['', '']);
   const [values, setValues] = useState<SetupValue[][]>([[], []]);
   const [msg, setMsg] = useState('');
-  useEffect(() => { void call<string[]>('setups').then(setFiles); }, []);
+  // neue Telemu-Dateien sollen ohne Neustart in der Liste stehen
+  useEffect(() => { const load = () => void call<string[]>('setups').then(setFiles); load(); const timer = setInterval(load, 5000); return () => clearInterval(timer); }, []);
   const pick = async (i: number, name: string) => {
     setNames((n) => n.map((x, k) => (k === i ? name : x)));
     const v = name ? parseSetup(await call<string>('setupRead', name)) : [];
@@ -18,6 +20,7 @@ export function Setups({ lang }: PageProps) {
   const [a, b] = values;
   return (
     <div className="cards">
+      <SetupLearn lang={lang} files={files} />
       <Card title={t(lang, 'setups')} wide>
         {!files.length && <p>{t(lang, 'noSetups')}</p>}
         <div className="form">{[0, 1].map((i) => (
