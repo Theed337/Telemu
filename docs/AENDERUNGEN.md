@@ -1,5 +1,8 @@
 # Änderungen
 
+**Neu in 0.37.1:**
+- **Anleitung Kopftracking** klarer: was einmal nötig ist und was vor jeder Fahrt.
+
 **Neu in 0.37:**
 - **Dashboard:** Kacheln lassen sich stufenlos verschieben und vergrößern; „Einrasten“ ist jetzt ein Haken (standardmäßig aus, auch in den Dash-Editoren).
 - **Standard wiederherstellen:** setzt das Dashboard auf das zuletzt gewählte Layout zurück (Rennen, Training oder Boxenmauer).
