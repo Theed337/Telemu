@@ -1,3 +1,4 @@
+import { beeps } from '../sound';
 import { useEffect, useState } from 'react';
 import { t, fmt, fmtTime } from '../i18n';
 import { call, type PageProps } from '../bridge';
@@ -84,7 +85,12 @@ export function Analysis({ lang, state, refresh }: PageProps) {
           <label className="row"><input type="checkbox" checked={state.settings.coachVoiceLossOnly} disabled={!state.settings.coachVoice} onChange={(e) => void call('setSettings', { coachVoiceLossOnly: e.target.checked }).then(refresh)} />{t(lang, 'voiceLoss')}</label>
           <label className="row">{t(lang, 'coachLead')} <select value={state.settings.coachLead} onChange={(e) => void call('setSettings', { coachLead: Number(e.target.value) }).then(refresh)}>{[4, 6, 8].map((n) => <option key={n} value={n}>{t(lang, 'lead_' + n)}</option>)}</select></label>
           <label className="row"><input type="checkbox" checked={state.settings.coachBeep} onChange={(e) => void call('setSettings', { coachBeep: e.target.checked }).then(refresh)} />{t(lang, 'coachBeep')}</label>
-          <button onClick={() => { const u = new SpeechSynthesisUtterance(noteText(lang, { n: 1, d: 0, dir: 'left', gear: 2 })); u.lang = lang === 'de' ? 'de-DE' : 'en-US'; speechSynthesis.cancel(); speechSynthesis.speak(u); }}>{t(lang, 'voiceTest')}</button>
+          <button onClick={() => { const u = new SpeechSynthesisUtterance(noteText(lang, { n: 1, d: 0, dir: 'left', gear: 2, kmh: 85 }, state.settings.callParts)); u.lang = lang === 'de' ? 'de-DE' : 'en-US'; speechSynthesis.cancel(); speechSynthesis.speak(u); }}>{t(lang, 'voiceTest')}</button>
+          <button onClick={() => beeps(1.6)}>{t(lang, 'beepTest')}</button>
+        </p>
+        <p>
+          <small>{t(lang, 'callSays')}</small>
+          {(['dir', 'gear', 'kmh', 'tip'] as const).map((k) => <label key={k} className="row"><input type="checkbox" checked={state.settings.callParts[k]} disabled={!state.settings.coachVoice} onChange={(e) => void call('setSettings', { callParts: { ...state.settings.callParts, [k]: e.target.checked } }).then(refresh)} />{t(lang, 'call_' + k)}</label>)}
         </p>
         <p><small>{t(lang, 'coachNote')}</small></p>
       </Card>

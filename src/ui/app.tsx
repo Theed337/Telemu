@@ -1,3 +1,4 @@
+import { beeps } from './sound';
 import { createRoot } from 'react-dom/client';
 import { EditorWindow } from './editor';
 import { dueNote, nextNote } from '../core/engine/coach';
@@ -90,10 +91,11 @@ function App() {
     // Läuft noch eine Ansage, beim nächsten Messwert erneut versuchen statt die Kurve zu verschlucken
     if (speechSynthesis.speaking) return;
     called.current = key;
-    say(noteText(state.settings.lang, note), false, true);
+    const text = noteText(state.settings.lang, note, state.settings.callParts);
+    if (text) say(text, false, true);
   }, [me?.lapDist]);
   // Pieptöne bis zum Bremspunkt: vorab auf die Tonuhr gelegt, damit sie nicht ruckeln
-  const audio = useRef<AudioContext | null>(null), beeped = useRef('');
+  const beeped = useRef('');
   useEffect(() => {
     if (!state?.settings.coachBeep || !me || !notes || me.inPits || me.speedKmh < 80) return;
     const length = snap!.frame.session?.trackLength ?? 0;
@@ -102,13 +104,7 @@ function App() {
     const sec = next.metres / (me.speedKmh / 3.6), key = `${me.lap}:${next.note.n}`;
     if (sec > 2 || sec < 0.1 || key === beeped.current) return;
     beeped.current = key;
-    const ctx = (audio.current ??= new AudioContext());
-    for (const [before, hz, len] of [[1.5, 660, 0.09], [1, 660, 0.09], [0.5, 660, 0.09], [0, 1320, 0.3]]) {
-      if (sec - before < 0) continue;
-      const osc = ctx.createOscillator(), gain = ctx.createGain(), at = ctx.currentTime + sec - before;
-      osc.frequency.value = hz; gain.gain.value = 0.25;
-      osc.connect(gain).connect(ctx.destination); osc.start(at); osc.stop(at + len);
-    }
+    beeps(sec);
   }, [me?.lapDist]);
   // Virtuelles Lenkrad: Gerätewerte an das Overlay weiterreichen, solange es gebraucht wird
   const rigOn = !!state?.settings.overlays.rig?.on || page === 'rig';

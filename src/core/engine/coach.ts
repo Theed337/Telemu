@@ -6,7 +6,7 @@ export type TipCode = 'brakeEarly' | 'brakeLate' | 'slowApex' | 'throttleLate' |
 /** value: Meter (Bremsen/Gas) bzw. km/h (Kurvenspeed); d = Bremspunkt der Referenz in Metern ab Start/Ziel */
 export interface Tip { n: number; d: number; loss: number; code: TipCode; value: number; x: number; z: number }
 /** Ansage je Bremszone der Vergleichsrunde: Richtung, Gang und gegebenenfalls der Hinweis dazu. */
-export interface Note { n: number; d: number; dir: 'left' | 'right' | ''; gear: number; tip?: Tip }
+export interface Note { n: number; d: number; dir: 'left' | 'right' | ''; gear: number; kmh?: number; tip?: Tip }
 export interface CoachInfo { notes: Note[]; tips: Tip[]; refTime: number; lapTime: number; refName: string }
 
 export function coach(ref: Sample[], lap: Sample[]): Tip[] {
@@ -53,7 +53,7 @@ export function paceNotes(ref: Sample[], lap: Sample[], tips: Tip[]): Note[] {
     const apex = zone.reduce((a, b) => (b.v < a.v ? b : a), zone[0]);
     // erste deutliche Lenkbewegung: bei Schikanen zählt die Einfahrt. LMU: negativ = links
     const turn = zone.find((s) => Math.abs(s.st) > 0.08)?.st ?? 0;
-    return { n: c.n, d, dir: turn < 0 ? 'left' as const : turn > 0 ? 'right' as const : '' as const, gear: apex?.g ?? 0, tip: tips.find((t) => t.n === c.n) };
+    return { n: c.n, d, dir: turn < 0 ? 'left' as const : turn > 0 ? 'right' as const : '' as const, gear: apex?.g ?? 0, kmh: apex ? Math.round(apex.v) : 0, tip: tips.find((t) => t.n === c.n) };
   });
 }
 

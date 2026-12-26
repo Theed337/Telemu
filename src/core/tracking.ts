@@ -17,7 +17,7 @@ export interface TrackSettings {
 
 export const TRACK_DEFAULTS: TrackSettings = {
   head: false, eyes: false, fov: false, autostart: false, gpu: false, camera: '', phoneCode: '', port: 4242,
-  sensYaw: 3, sensPitch: 2, maxYaw: 90, maxPitch: 45, smooth: 0.4, deadzone: 2, invertYaw: false, invertPitch: false, roll: false, lean: false,
+  sensYaw: 3, sensPitch: 2, maxYaw: 90, maxPitch: 45, smooth: 0.2, deadzone: 2, invertYaw: false, invertPitch: false, roll: false, lean: false,
   inches: 27, aspect: '16:9', resW: 2560, resH: 1440, distFactor: 1, calibrated: false, distMode: 'camera', manualCm: 70,
   autoUpdate: true, interval: 3, minChange: 2, fovMin: 20, fovMax: 90, fovManual: 0, gameFov: 0, voice: false,
 };
@@ -66,7 +66,9 @@ export class HeadFilter {
       x: s.lean ? clamp(pose.x - c.x, -20, 20) : 0, y: s.lean ? clamp(pose.y - c.y, -15, 15) : 0, z: s.lean ? clamp(pose.z - c.z, -20, 20) : 0,
     };
     // Glättung als Zeitkonstante, damit sie bei jeder Bildrate gleich wirkt
-    this.approach(target, 1 - Math.exp(-dt / (0.01 + clamp(s.smooth, 0, 1) * 0.3)));
+    // Ruhig bei kleinem Zittern, aber fast ohne Verzögerung, wenn der Kopf sich wirklich dreht
+    const step = Math.max(Math.abs(target.yaw - this.out.yaw), Math.abs(target.pitch - this.out.pitch));
+    this.approach(target, 1 - Math.exp(-dt / ((0.005 + clamp(s.smooth, 0, 1) * 0.2) / (1 + step / 3))));
     return { ...this.out };
   }
 

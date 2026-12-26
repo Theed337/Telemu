@@ -12,6 +12,7 @@ export function setIni(text: string, section: string, key: string, value: string
   return [...lines, ''].join('\r\n');
 }
 
-/** Eingabe „UDP über Netzwerk“ mit Telemus Port, Ausgabe „freetrack 2.0 Enhanced“. */
+/** Eingabe „UDP über Netzwerk“ mit Telemus Port, Ausgabe „freetrack 2.0 Enhanced“,
+ *  kein zusätzlicher Filter: Telemu glättet schon selbst, zweimal Glätten macht träge. */
 export const openTrackProfile = (text: string, port: number) =>
-  setIni(setIni(setIni(text, 'modules', 'tracker-dll', 'udp'), 'modules', 'protocol-dll', 'freetrack'), 'udp-tracker', 'port', String(port));
+  setIni(setIni(setIni(setIni(text, 'modules', 'tracker-dll', 'udp'), 'modules', 'protocol-dll', 'freetrack'), 'modules', 'filter-dll', ''), 'udp-tracker', 'port', String(port));

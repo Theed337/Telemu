@@ -40,7 +40,10 @@ function openPhone() {
       if (m.type === 'offer') {
         reset();
         pc = new RTCPeerConnection({ iceServers: ICE });
-        pc.ontrack = (e) => { stream = e.streams[0]; video.srcObject = stream; error = ''; void video.play().catch(() => {}); };
+        pc.ontrack = (e) => {
+          // kein Puffer: lieber ein Bild auslassen als verspätet lenken
+          Object.assign(e.receiver, { jitterBufferTarget: 0, playoutDelayHint: 0 });
+          stream = e.streams[0]; video.srcObject = stream; error = ''; void video.play().catch(() => {}); };
         pc.onicecandidate = (e) => { if (e.candidate) socket.send({ type: 'ice', candidate: e.candidate }); };
         pc.onconnectionstatechange = () => { if (pc?.connectionState === 'failed') error = L('Keine direkte Verbindung zum Handy. Sind beide im selben WLAN?', 'No direct connection to the phone. Same Wi-Fi?'); };
         await pc.setRemoteDescription({ type: 'offer', sdp: m.sdp });
@@ -152,9 +155,11 @@ async function run() {
   const tick = async () => {
     const t0 = performance.now();
     let again = true;
+    // auf das nächste Kamerabild warten und es sofort verarbeiten, statt im festen Takt nachzusehen
+    if (s.head && stream && video.currentTime === lastVideo && t0 - lastFrame < 700) { setTimeout(tick, 4); return; }
     try { again = await step(); } catch (e) { error = String(e); }
     // ohne Head-Tracking reichen wenige Bilder für den Abstand
-    if (again) setTimeout(tick, Math.max(0, (s.head ? 33 : 200) - (performance.now() - t0)));
+    if (again) setTimeout(tick, s.head ? 4 : Math.max(0, 200 - (performance.now() - t0)));
   };
   void tick();
 }

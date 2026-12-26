@@ -576,9 +576,9 @@ import { openTrackProfile } from '../src/core/opentrack.ts';
 
 test('OpenTrack-Profil: nur Eingabe, Ausgabe und Port ändern, Rest behalten', () => {
   const out = openTrackProfile('[migrations]\r\nlast=1\r\n\r\n[modules]\r\nprotocol-dll=vjoystick\r\n\r\n[other]\r\nport=1\r\n', 4242);
-  assert.equal(out, '[migrations]\r\nlast=1\r\n\r\n[modules]\r\nprotocol-dll=freetrack\r\ntracker-dll=udp\r\n\r\n[other]\r\nport=1\r\n\r\n[udp-tracker]\r\nport=4242\r\n');
+  assert.equal(out, '[migrations]\r\nlast=1\r\n\r\n[modules]\r\nprotocol-dll=freetrack\r\ntracker-dll=udp\r\nfilter-dll=\r\n\r\n[other]\r\nport=1\r\n\r\n[udp-tracker]\r\nport=4242\r\n');
   assert.equal(openTrackProfile(out, 4242), out);
-  assert.match(openTrackProfile('', 5000), /\[modules\]\r\ntracker-dll=udp\r\nprotocol-dll=freetrack\r\n\r\n\[udp-tracker\]\r\nport=5000/);
+  assert.match(openTrackProfile('', 5000), /\[modules\]\r\ntracker-dll=udp\r\nprotocol-dll=freetrack\r\nfilter-dll=\r\n\r\n\[udp-tracker\]\r\nport=5000/);
 });
 
 import { parseLmuControls } from '../src/core/lmuControls.ts';

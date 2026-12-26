@@ -1,5 +1,10 @@
 # Änderungen
 
+**Neu in 0.40:**
+- **Kurvenansage wählbar:** Links/Rechts, Gang, Kurvenspeed in km/h und Tipp einzeln an- und ausschaltbar.
+- **Piepton testen:** Knopf in der Rundenanalyse.
+- **Head-Tracking direkter:** Bilder werden sofort verarbeitet, kein Videopuffer, Glättung nur noch bei Zittern, kein zweiter Filter in OpenTrack (dafür „OpenTrack für mich einrichten“ erneut klicken).
+
 **Neu in 0.39:**
 - **Aus LMU übernehmen:** Telemu liest die Belegung aus LMU (nur lesen) und baut daraus Lenkrad, Wippen, beschriftete Knöpfe und Pedale.
 - **Alle Knöpfe:** Lenkrad und Pedale werden direkt per HID gelesen (bis 128 Knöpfe statt 32).
