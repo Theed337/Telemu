@@ -24,7 +24,8 @@ jobs:
           mkdir -p assets
           curl -fsSL --retry 3 -o assets/face_landmarker.task https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
           test "$(wc -c < assets/face_landmarker.task)" -gt 1000000
-          test "$(head -c 2 assets/face_landmarker.task)" = "PK"
+          od -An -tx1 -N8 assets/face_landmarker.task
+          (unzip -l assets/face_landmarker.task || true) | tee /dev/stderr | grep -q face_landmarks_detector
           sha256sum assets/face_landmarker.task
       - run: npm run build
       - name: Kamera-Tracking mit simulierter Kamera prüfen
