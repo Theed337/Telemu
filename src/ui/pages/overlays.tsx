@@ -16,6 +16,7 @@ export function Overlays({ state, lang, refresh }: PageProps) {
         <p>{t(lang, 'overlayHelp')}</p>
         {state.serverError && <p className="bad">{state.serverError}</p>}
         <button className={state.edit ? 'primary' : ''} onClick={() => call('setEdit', !state.edit).then(refresh)}>{t(lang, 'editMode')}</button>
+        <label className="row"><input type="checkbox" checked={settings.mapNames} onChange={(e) => call('setSettings', { mapNames: e.target.checked }).then(refresh)} />{t(lang, 'mapNames')}</label>
         <Table head={['', 'Overlay', t(lang, 'obsUrl'), '', t(lang, 'size'), t(lang, 'opacity'), t(lang, 'o_bg')]} rows={state.widgets.map((id) => [
           <input type="checkbox" checked={!!settings.overlays[id]?.on} onChange={() => toggle(id)} />, t(lang, 'w_' + id), <code>{url(id)}</code>,
           <button onClick={() => navigator.clipboard.writeText(url(id))}>{t(lang, 'copy')}</button>,

@@ -18,6 +18,23 @@ const row = (cells: unknown[], cls = '') => `<tr class="${cls}">${cells.map((c) 
 const stat = (k: string, v: string, cls = '') => `<div class="stat ${cls}"><small>${esc(k)}</small><b>${esc(v)}</b></div>`;
 const mapPoints = new Map<number, [number, number]>();
 let mapTrack = '';
+/** Verlauf von Gas und Bremse für das Fahr-HUD: die letzten sechs Sekunden Spielzeit */
+let trace: { at: number; th: number; br: number }[] = [];
+const TRACE_S = 6;
+function traceSvg(at: number, th: number, br: number): string {
+  const last = trace.at(-1);
+  if (last && (at < last.at || at - last.at > 2)) trace = []; // neue Session oder lange Pause
+  if (!last || at > last.at) trace.push({ at, th, br });
+  while (trace.length && at - trace[0].at > TRACE_S) trace.shift();
+  const line = (k: 'th' | 'br', color: string) => `<polyline points="${trace.map((x) => `${(300 - ((at - x.at) / TRACE_S) * 300).toFixed(1)},${(58 - x[k] * 56).toFixed(1)}`).join(' ')}" fill="none" stroke="${color}" stroke-width="2"/>`;
+  return `<svg class="trace" viewBox="0 0 300 60" preserveAspectRatio="none">${line('th', '#3ddc84')}${line('br', '#ff3b30')}</svg>`;
+}
+/** Stern als Vieleck um (x, y) */
+const star = (x: number, y: number, r: number, color: string) =>
+  `<polygon points="${Array.from({ length: 10 }, (_, i) => { const a = (i * Math.PI) / 5 - Math.PI / 2, k = i % 2 ? r * 0.45 : r; return `${x + Math.cos(a) * k},${y + Math.sin(a) * k}`; }).join(' ')}" fill="${color}" stroke="#05090c" stroke-width="${r / 8}"/>`;
+/** Nachname (bzw. Startnummer), kurz genug für die Karte */
+const shortName = (driver: string) => (driver.trim().split(/\s+/).at(-1) ?? '').slice(0, 14);
+const fastestOf = (cars: Car[]) => cars.reduce<Car | null>((best, c) => (c.bestLap && (!best || c.bestLap < best.bestLap!) ? c : best), null);
 
 function gapTo(me: Car, o: Car): number {
   const lap = me.estLap || o.estLap;
@@ -129,6 +146,14 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     const p = s.frame.player!;
     const bar = (v: number, c: string) => `<div class="bar"><span class="${c}" style="height:${Math.round(v * 100)}%"></span></div>`;
     return `<div class="inputs">${bar(p.clutch, 'c')}${bar(p.brake, 'r')}${bar(p.throttle, 'g')}<div class="wheel" style="transform:rotate(${Math.round(p.steering * 180)}deg)"></div></div>`;
+  },
+  hud: (s) => {
+    const p = s.frame.player!;
+    const r = p.maxRpm ? p.rpm / p.maxRpm : 0;
+    // Drehzahl-LEDs laufen von beiden Seiten zur Mitte
+    const side = (flip: boolean) => { const a = Array.from({ length: 6 }, (_, i) => `<i class="${r > 0.7 + i * 0.045 ? (i < 3 ? 'g' : i < 5 ? 'y' : 'r') : ''}"></i>`); return `<div class="side">${(flip ? a.reverse() : a).join('')}</div>`; };
+    const delta = s.delta === null ? '–' : (s.delta > 0 ? '+' : '') + s.delta.toFixed(3);
+    return `<div class="hud"><div class="delta ${s.delta === null ? '' : s.delta > 0 ? 'bad' : 'good'}">${delta}</div><div class="revs">${side(false)}${side(true)}</div><div class="drive">${traceSvg(p.elapsed, p.throttle, p.brake)}<div class="bar"><span class="r" style="height:${Math.round(p.brake * 100)}%"></span></div><div class="bar"><span class="g" style="height:${Math.round(p.throttle * 100)}%"></span></div><div class="gear">${p.gear < 0 ? 'R' : p.gear || 'N'}</div><div class="kmh"><b>${fmt(p.speedKmh, 0)}</b><small>km/h</small></div><div class="wheel" style="transform:rotate(${Math.round(p.steering * 180)}deg)"></div></div></div>`;
   },
   relative: (s) => {
     const me = s.frame.cars.find((c) => c.isPlayer);
@@ -318,7 +343,7 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     const max = Math.max(...laps.map((x) => x.fuelUsed!));
     return `<div class="bars">${laps.slice(-15).map((x) => `<div><i style="height:${Math.round((x.fuelUsed! / max) * 100)}%"></i><small>${x.lap}</small></div>`).join('')}</div><div class="grid">${stat(t(l, 'perLap'), fmt(s.plan!.fuel.avg5, 2) + ' l')}${stat(t(l, 've'), ve.length ? fmt(ve[ve.length - 1].veUsed! * 100, 2) + ' %' : '–')}</div>`;
   },
-  map: (s) => {
+  map: (s, l) => {
     const track = s.frame.session!.track;
     const line = s.trackLine?.track === track ? s.trackLine : null;
     let pts: [number, number][], pit: [number, number][] = [];
@@ -336,7 +361,17 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     const xy = (p: [number, number]) => `${p[0]},${-p[1]}`;
     const xs = pts.map((p) => p[0]), ys = pts.map((p) => -p[1]);
     const x0 = Math.min(...xs), w = Math.max(...xs) - x0, y0 = Math.min(...ys), h = Math.max(...ys) - y0, r = Math.max(w, h) / 45;
-    return `<svg viewBox="${x0 - r * 2} ${y0 - r * 2} ${w + r * 4} ${h + r * 4}">${pit.length > 1 ? `<polyline points="${pit.map(xy).join(' ')}" class="line" stroke-width="${r / 5}" opacity="0.6"/>` : ''}<polyline points="${pts.map(xy).join(' ')}" class="line" stroke-width="${r / 2}"/>${[...s.frame.cars].sort((c) => (c.isPlayer ? 1 : -1)).map((c) => `<circle cx="${c.x}" cy="${-c.z}" r="${r * (c.isPlayer ? 1.8 : 1.5)}" class="${c.isPlayer ? 'self' : 'car'}"/><text x="${c.x}" y="${-c.z}" font-size="${r * 1.7}" text-anchor="middle" dominant-baseline="central">${c.classPlace | 0}</text>`).join('')}</svg>`;
+    const me = s.frame.cars.find((c) => c.isPlayer);
+    const fastest = fastestOf(s.frame.cars), classFastest = me ? fastestOf(s.frame.cars.filter((c) => c.className === me.className)) : null;
+    const label = (c: Car, text: string, cls: string, up: number) => `<text class="${cls}" x="${c.x}" y="${-c.z - r * up}" font-size="${r * 2}" text-anchor="middle" stroke-width="${r / 2.5}">${esc(text)}</text>`;
+    const car = (c: Car) => {
+      const mine = c.isPlayer, size = r * (mine ? 2.1 : 1.5);
+      // Gold = schnellste Runde insgesamt, Silber = schnellste in meiner Klasse
+      const color = fastest && c.id === fastest.id ? '#ffd23f' : classFastest && c.id === classFastest.id ? '#dfe6ee' : '';
+      const name = mine ? (l === 'de' ? 'DU' : 'YOU') : s.mapNames ? shortName(c.driver) : '';
+      return `${mine ? `<circle cx="${c.x}" cy="${-c.z}" r="${r * 3}" class="halo" stroke-width="${r / 2.5}"/>` : ''}<circle cx="${c.x}" cy="${-c.z}" r="${size}" class="${mine ? 'self' : 'car'}"/><text x="${c.x}" y="${-c.z}" font-size="${r * 1.7}" text-anchor="middle" dominant-baseline="central">${c.classPlace | 0}</text>${color ? star(c.x, -c.z - size - r * 1.3, r * 1.5, color) : ''}${name ? label(c, name, mine ? 'tag me' : 'tag', (mine ? 3.6 : 2) + (color ? 2.6 : 0)) : ''}`;
+    };
+    return `<svg viewBox="${x0 - r * 6} ${y0 - r * 7} ${w + r * 12} ${h + r * 11}">${pit.length > 1 ? `<polyline points="${pit.map(xy).join(' ')}" class="line" stroke-width="${r / 5}" opacity="0.6"/>` : ''}<polyline points="${pts.map(xy).join(' ')}" class="line" stroke-width="${r / 2}"/>${[...s.frame.cars].sort((a, b) => Number(a.isPlayer) - Number(b.isPlayer)).map(car).join('')}</svg>`;
   },
 };
 export { esc };

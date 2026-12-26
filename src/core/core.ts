@@ -27,6 +27,8 @@ export interface Snapshot {
   treadLimit?: number;
   /** Spielprozess läuft, auch wenn noch keine Daten kommen */
   gameRunning?: boolean;
+  /** Fahrernamen an der Karte zeigen */
+  mapNames?: boolean;
   /** iRacing läuft, das Restrisiko wurde aber noch nicht akzeptiert */
   iracingAsk?: boolean;
 }
