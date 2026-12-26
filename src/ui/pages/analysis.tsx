@@ -1,6 +1,5 @@
-import { beeps } from '../sound';
 import { useEffect, useState } from 'react';
-import { t, fmt, fmtTime } from '../i18n';
+import { t, fmt, fmtTime, fmtDate } from '../i18n';
 import { call, type PageProps } from '../bridge';
 import type { LapRow, SessionRow } from '../../core/storage';
 import { segmentTimes } from '../../core/engine/segments';
@@ -9,7 +8,7 @@ import type { Corner } from '../../core/engine/analysis';
 import type { Sample } from '../../core/types';
 import { Card, Table } from './common';
 import { Chart } from './chart';
-import { noteText, tipText } from '../widgets';
+import { tipText } from '../widgets';
 import { CommunityLaps } from './shared';
 import type { Tip } from '../../core/engine/coach';
 
@@ -18,7 +17,7 @@ type Opt = { id: number; label: string };
 interface Help { refId: number; lapId: number; lapSession: number; refTime: number; lapTime: number; refName: string; tips: Tip[] }
 const REF = '#35e0c2', CMP = '#ffb020';
 
-export function Analysis({ lang, state, refresh }: PageProps) {
+export function Analysis({ lang, state }: PageProps) {
   const [options, setOptions] = useState<Opt[]>([]);
   const [sessions, setSessions] = useState<SessionRow[]>([]);
   const [ref, setRef] = useState(0), [cmp, setCmp] = useState(0);
@@ -42,7 +41,7 @@ export function Analysis({ lang, state, refresh }: PageProps) {
   const importLap = () => call<string | null>('lapImport').then((track) => { if (track) { setMsg(t(lang, 'lapLoaded', [track])); void load(); } })
     .catch((e) => setMsg(t(lang, /err_\w+/.exec(String(e?.message ?? e))?.[0] ?? 'err_lapfile')));
   useEffect(() => {
-    void Promise.all(picked.map((id) => call<LapRow[]>('laps', id).then((l) => l.filter((x) => x.time).map((x) => ({ id: x.id, label: `#${id} · ${t(lang, 'lap')} ${x.lap} · ${fmtTime(x.time)}` })))))
+    void Promise.all(picked.map((id) => call<LapRow[]>('laps', id).then((l) => l.filter((x) => x.time).map((x) => ({ id: x.id, label: `${fmtDate(lang, sessions.find((v) => v.id === id)?.started)} · ${t(lang, 'lap')} ${x.lap} · ${fmtTime(x.time)}` })))))
       .then(async (r) => {
         // Referenzrunden anderer stehen immer mit zur Wahl
         const extra = await Promise.all(sessions.filter((s) => s.source === 'reference' && !picked.includes(s.id)).map((s) => call<LapRow[]>('laps', s.id).then((l) => l.map((x) => ({ id: x.id, label: `${s.vehicle} · ${fmtTime(x.time)}` })))));
@@ -80,30 +79,14 @@ export function Analysis({ lang, state, refresh }: PageProps) {
           <button disabled={!cmp} onClick={() => { const s = sessions.find((x) => picked.includes(x.id)); if (s) void call('lapExport', cmp, s.id); }}>{t(lang, 'lapExport')}</button>
         </p>
         {msg && <p>{msg}</p>}
-        <p>
-          <label className="row"><input type="checkbox" checked={state.settings.coachVoice} onChange={(e) => void call('setSettings', { coachVoice: e.target.checked }).then(refresh)} />{t(lang, 'voiceOn')}</label>
-          <label className="row"><input type="checkbox" checked={state.settings.coachVoiceLossOnly} disabled={!state.settings.coachVoice} onChange={(e) => void call('setSettings', { coachVoiceLossOnly: e.target.checked }).then(refresh)} />{t(lang, 'voiceLoss')}</label>
-          <label className="row">{t(lang, 'coachLead')} <select value={state.settings.coachLead} onChange={(e) => void call('setSettings', { coachLead: Number(e.target.value) }).then(refresh)}>{[4, 6, 8].map((n) => <option key={n} value={n}>{t(lang, 'lead_' + n)}</option>)}</select></label>
-          <label className="row"><input type="checkbox" checked={state.settings.coachBeep} onChange={(e) => void call('setSettings', { coachBeep: e.target.checked }).then(refresh)} />{t(lang, 'coachBeep')}</label>
-          <button onClick={() => { const u = new SpeechSynthesisUtterance(noteText(lang, { n: 1, d: 0, dir: 'left', gear: 2, kmh: 85 }, state.settings.callParts)); u.lang = lang === 'de' ? 'de-DE' : 'en-US'; u.volume = state.settings.voiceVolume / 100; speechSynthesis.cancel(); speechSynthesis.speak(u); }}>{t(lang, 'voiceTest')}</button>
-          <label className="row"><input type="checkbox" checked={state.settings.pitRemind} onChange={(e) => void call('setSettings', { pitRemind: e.target.checked }).then(refresh)} />{t(lang, 'pitRemind')}</label>
-          <button onClick={() => beeps(1.6, state.settings.beepVolume)}>{t(lang, 'beepTest')}</button>
-        </p>
-        <p>
-          {(['beepVolume', 'voiceVolume'] as const).map((k) => <label key={k} className="row">{t(lang, k)} <input type="range" min={0} max={100} step={5} value={state.settings[k]} onChange={(e) => void call('setSettings', { [k]: Number(e.target.value) }).then(refresh)} /> {state.settings[k]} %</label>)}
-        </p>
-        <p>
-          <small>{t(lang, 'callSays')}</small>
-          {(['dir', 'gear', 'kmh', 'tip'] as const).map((k) => <label key={k} className="row"><input type="checkbox" checked={state.settings.callParts[k]} disabled={!state.settings.coachVoice} onChange={(e) => void call('setSettings', { callParts: { ...state.settings.callParts, [k]: e.target.checked } }).then(refresh)} />{t(lang, 'call_' + k)}</label>)}
-        </p>
-        <p><small>{t(lang, 'coachNote')}</small></p>
+        <p><small>{t(lang, 'soundWhere')}</small></p>
       </Card>
       <CommunityLaps lang={lang} onLoaded={() => void load()} />
       <Card title={t(lang, 'analysis')} tag={t(lang, 'calculated')} wide>
         {!sessions.length && <p>{t(lang, 'empty')}</p>}
         <div className="form">
-          <label>{t(lang, 'pickSession')}<select multiple value={picked.map(String)} onChange={(e) => setPicked([...e.target.selectedOptions].map((o) => Number(o.value)))}>
-            {sessions.map((s) => <option key={s.id} value={s.id}>#{s.id} {s.track} · {s.className} · {s.source}</option>)}</select></label>
+          <label style={{ gridColumn: '1 / -1' }}>{t(lang, 'pickSession')}<select multiple size={8} value={picked.map(String)} onChange={(e) => setPicked([...e.target.selectedOptions].map((o) => Number(o.value)))}>
+            {sessions.map((s) => <option key={s.id} value={s.id}>{fmtDate(lang, s.started)} · {s.track} · {s.className} · {t(lang, 'sess_' + s.type)} · {t(lang, 'lapsN', [s.laps])}{s.best ? ` · ${fmtTime(s.best)}` : ''}{s.source !== 'live' ? ` · ${t(lang, 'src_' + s.source)}` : ''}</option>)}</select></label>
           {select(ref, setRef, 'refLap')}{select(cmp, setCmp, 'cmpLap')}
         </div>
       </Card>

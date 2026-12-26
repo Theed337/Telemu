@@ -9,7 +9,7 @@ const fields: [keyof SimInput, string][] = [['durationMin', 'duration'], ['lapTi
 // Felder, die der Knopf aus dem laufenden Spiel füllen kann; den Rest trägst du selbst ein
 const LIVE: (keyof SimInput)[] = ['durationMin', 'lapTime', 'fuelPerLap', 'tank', 'vePerLapPct'];
 
-export function Strategy({ snap, lang }: PageProps) {
+export function Strategy({ state, snap, lang }: PageProps) {
   const [input, setInput] = useKept<SimInput>('strategyInput', { durationMin: 60, lapTime: 120, fuelPerLap: 3, tank: 90, vePerLapPct: 0, pitLaneSec: 30, refuelPerSec: 2, tyreSec: 25, degPerLap: 0.05, reserveLaps: 1 });
   const [result, setResult] = useKept<SimResult[] | null>('strategyResult', null);
   const [filled, setFilled] = useKept<string[]>('strategyFilled', []);
@@ -29,6 +29,12 @@ export function Strategy({ snap, lang }: PageProps) {
     <div className="cards">
       <Card title={t(lang, 'strategyHow')} wide>
         <ol><li>{t(lang, 'strategyHow1')}</li><li>{t(lang, 'strategyHow2')}</li><li>{t(lang, 'strategyHow3')}</li></ol>
+      </Card>
+      <Card title={t(lang, 'liveLimits')} wide>
+        <p><small>{t(lang, 'liveLimitsHelp')}</small></p>
+        <div className="form">
+          {(['reserveLaps', 'treadLimit', 'tyreFront', 'tyreRear'] as const).map((k) => <label key={k}>{t(lang, k === 'reserveLaps' ? 'reserve' : k)}<input type="number" min="0" step={k === 'reserveLaps' ? 0.5 : 1} defaultValue={state.settings[k]} onBlur={(e) => void call('setSettings', { [k]: Number(e.target.value) })} /></label>)}
+        </div>
       </Card>
       <Card title={t(lang, 'strategy')} tag={t(lang, 'estimated')} wide>
         <button onClick={takeLive}>{t(lang, 'fromLive')}</button>

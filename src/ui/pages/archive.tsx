@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { t, fmt, fmtTime } from '../i18n';
+import { t, fmt, fmtTime, fmtDate } from '../i18n';
 import { call, type PageProps } from '../bridge';
 import type { LapRow, SessionRow } from '../../core/storage';
 import { Card, Stat, Table } from './common';
@@ -25,7 +25,7 @@ export function Archive({ lang }: PageProps) {
     <div className="cards">
       <Card title={t(lang, 'archive')} wide>
         {sessions.length ? <Table head={[t(lang, 'date'), t(lang, 'track'), t(lang, 'session'), t(lang, 'vehicle'), t(lang, 'source'), t(lang, 'laps'), t(lang, 'best'), '']}
-          rows={sessions.map((s) => [new Date(s.started).toLocaleString(lang), s.track, s.type, s.vehicle, s.source, s.laps, fmtTime(s.best), <button onClick={() => show(s)}>▸</button>])} /> : <p>{t(lang, 'empty')}</p>}
+          rows={sessions.map((s) => [fmtDate(lang, s.started), s.track, t(lang, 'sess_' + s.type), s.vehicle, s.source, s.laps, fmtTime(s.best), <button onClick={() => show(s)}>▸</button>])} /> : <p>{t(lang, 'empty')}</p>}
       </Card>
       {open && <Card title={`#${open.id} ${open.track}`} wide>
         <div className="grid">

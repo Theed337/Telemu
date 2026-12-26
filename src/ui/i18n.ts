@@ -161,7 +161,7 @@ const d: Record<string, [string, string]> = {
   import: ['Importieren', 'Import'], chooseDir: ['Ordner wählen', 'Choose folder'], noDir: ['Kein Aufzeichnungsordner gefunden. Im Spiel die Telemetrie-Aufzeichnung aktivieren oder den Ordner wählen.', 'No recording folder found. Enable telemetry recording in the game or choose the folder.'], imported: ['Runden importiert: ', 'Laps imported: '],
   overlayHelp: ['LMU im randlosen Fenstermodus starten, sonst liegen die Fenster hinter dem Spiel. „Overlays verschieben“ oder Strg+Umschalt+E entsperrt alle, Strg+Umschalt+O blendet aus/ein.', 'Run LMU in borderless window mode, otherwise the windows stay behind the game. “Move overlays” or Ctrl+Shift+E unlocks all, Ctrl+Shift+O hides/shows.'],
   editMode: ['Overlays verschieben', 'Move overlays'], obsUrl: ['OBS-Browserquelle', 'OBS browser source'], copy: ['Kopieren', 'Copy'],
-  language: ['Sprache', 'Language'], demo: ['Demo-Modus', 'Demo mode'], port: ['Server-Port', 'Server port'], lan: ['Zugriff aus dem Heimnetz (Tablet/Handy)', 'LAN access (tablet/phone)'], speech: ['Sprachausgabe der Hinweise', 'Speak messages'], dataDir: ['Datenordner öffnen', 'Open data folder'],
+  language: ['Sprache', 'Language'], demo: ['Demo-Modus', 'Demo mode'], port: ['Server-Port', 'Server port'], lan: ['Zugriff aus dem Heimnetz (Tablet/Handy)', 'LAN access (tablet/phone)'], speech: ['Strategie-Hinweise vorlesen (Sprit, Reifen, Boxenstopp)', 'Speak strategy hints (fuel, tyres, pit stop)'], dataDir: ['Datenordner öffnen', 'Open data folder'],
   checkUpdate: ['Nach Updates suchen', 'Check for updates'], installNow: ['Jetzt installieren', 'Install now'],
   up_idle: ['Updates: nur in der installierten App', 'Updates: installed app only'], up_checking: ['Suche Updates …', 'Checking for updates …'], up_current: ['Aktuell', 'Up to date'], up_available: ['Version {0} ist verfügbar', 'Version {0} is available'], downloadNow: ['Update laden', 'Download update'], up_downloading: ['Lade Update {0} ({1} %)', 'Downloading update {0} ({1}%)'], up_ready: ['Update {0} bereit', 'Update {0} ready'], up_error: ['Update-Prüfung fehlgeschlagen', 'Update check failed'],
   team: ['Team-Stints', 'Team stints'], profile: ['Fahrerprofil', 'Driver profile'], size: ['Größe', 'Size'], opacity: ['Deckkraft', 'Opacity'], customize: ['Dashboard anpassen', 'Customize dashboard'], trend: ['Rundenzeiten: Abstand zur Bestzeit (s)', 'Lap times: gap to best (s)'],
@@ -210,6 +210,28 @@ const d: Record<string, [string, string]> = {
   grip: ['Grip', 'Grip'], gripDry: ['Trocken', 'Dry'], gripDamp: ['Feucht', 'Damp'], gripWet: ['Nass', 'Wet'], raceStart: ['Startzeit', 'Race start'], copyDiscord: ['Für Discord kopieren', 'Copy for Discord'], copied: ['Kopiert', 'Copied'],
   beepVolume: ['Lautstärke Piepton', 'Beep volume'], voiceVolume: ['Lautstärke Ansagen', 'Voice volume'],
   pitRemind: ['Vor der Boxeneinfahrt erinnern', 'Remind me before the pit entry'], say_pitSoon: ['Denk dran: diese Runde in die Box.', 'Remember: box this lap.'], say_pitNow: ['Jetzt in die Box fahren!', 'Box now, box!'],
+  'sound': ['Ansagen', 'Voice & sounds'],
+  'soundVolume': ['Lautstärke', 'Volume'],
+  'soundCorner': ['Kurvenansagen', 'Corner calls'],
+  'soundRace': ['Rennen & Boxenstopp', 'Race & pit stop'],
+  'soundSpotter': ['Spotter', 'Spotter'],
+  'soundSpotterNote': ['Sagt an, wenn ein Auto links oder rechts neben dir ist. Sind die Seiten vertauscht, hier tauschen. Nicht verfügbar in AC EVO.', 'Calls cars alongside. If the sides are swapped, swap them here. Not available in AC EVO.'],
+  'soundWhere': ['Kurvenansagen und Pieptöne stellst du unter Fahren → Ansagen ein.', 'Corner calls and beeps are set under Drive → Voice & sounds.'],
+  'liveLimits': ['Grenzwerte fürs laufende Rennen', 'Limits for the live race'],
+  'liveLimitsHelp': ['Danach richten sich die Box-Hinweise und die Reifendruck-Empfehlung während der Fahrt.', 'Pit hints and tyre pressure advice follow these while driving.'],
+  'updatesData': ['Updates & Daten', 'Updates & data'],
+  'testTitle': ['Testen & Fehlersuche', 'Testing & troubleshooting'],
+  'demoHelp': ['Zeigt erfundene Beispielwerte, um Telemu ohne Spiel anzusehen. Zum Fahren ausgeschaltet lassen.', 'Shows made-up sample values to explore Telemu without the game. Leave off for driving.'],
+  'sess_test': ['Testfahrt', 'Test day'],
+  'sess_practice': ['Training', 'Practice'],
+  'sess_qualifying': ['Qualifying', 'Qualifying'],
+  'sess_warmup': ['Warm-up', 'Warm-up'],
+  'sess_race': ['Rennen', 'Race'],
+  'lapsN': ['{0} Runden', '{0} laps'],
+  'src_reference': ['geladene Vergleichsrunde', 'imported reference'],
+  'src_demo': ['Demo', 'Demo'],
+  'src_imported': ['aus Aufzeichnung', 'from recording'],
+  'sess_reference': ['Vergleichsrunde', 'Reference'],
   'learnTitle': ['Telemu-Setup (lernt mit)', 'Telemu setup (learns)'],
   'say_setup_missing': ['Für dieses Auto gibt es hier noch kein Telemu-Setup.', 'There is no Telemu setup for this car here yet.'],
   'say_setup_created': ['Die Telemu-Setups sind angelegt.', 'The Telemu setups have been created.'],
@@ -318,6 +340,7 @@ const d: Record<string, [string, string]> = {
 };
 export const t = (lang: Lang, key: string, values: (string | number)[] = []) =>
   values.reduce<string>((s, v, i) => s.replace(`{${i}}`, String(v)), d[key]?.[lang === 'de' ? 0 : 1] ?? key);
+export const fmtDate = (lang: Lang, iso?: string) => (iso ? new Date(iso).toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '–');
 export const fmtTime = (s: number | null | undefined) => (s == null || s <= 0 ? '–' : `${Math.floor(s / 60)}:${(s % 60).toFixed(3).padStart(6, '0')}`);
 export const fmtClock = (s: number | null | undefined) => (s == null ? '–' : `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`);
 export const fmt = (v: number | null | undefined, digits = 1) => (v == null || !Number.isFinite(v) ? '–' : v.toFixed(digits));

@@ -17,10 +17,12 @@ import { Broadcast } from './pages/broadcast';
 import { LiveryOpen } from './pages/liveryopen';
 import { ProfilePage } from './pages/profile';
 import { Wheel } from './pages/wheel';
+import { Sound } from './pages/sound';
 
 export const modules: { id: string; group: string; page: ComponentType<PageProps> }[] = [
   { id: 'dashboard', group: 'g_drive', page: Dashboard },
   { id: 'overlays', group: 'g_drive', page: Overlays },
+  { id: 'sound', group: 'g_drive', page: Sound },
   { id: 'camera', group: 'g_drive', page: CameraPage },
   { id: 'broadcast', group: 'g_drive', page: Broadcast },
   { id: 'strategy', group: 'g_plan', page: Strategy },

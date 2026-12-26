@@ -1,5 +1,7 @@
 # Änderungen
 
+**Neu in 0.46:** Neue Seite „Ansagen“ für alles, was man hört. Reifen- und Reserve-Grenzwerte stehen bei „Strategie“, der Server-Port bei „Overlays & OBS“, der Demo-Modus unter „Testen & Fehlersuche“. Sessions zeigen Datum, Uhrzeit, Art, Runden und Bestzeit.
+
 **Neu in 0.45:** Telemu-Setup einfacher: Setup im Dropdown wählen, „2× kopieren“ (Sonnig/Regen). „Standard-Datei erstellen“, wenn es noch kein eigenes Setup gibt. Kein Bestätigen mehr: neue Werte gelten nach dem nächsten Garagenbesuch.
 
 **Neu in 0.44:** Telemu-Setups je Strecke und Auto („Telemu_SPA_BMW_Sonnig/Regen“) als Kopie deiner Setups, mit Nachfrage vor dem Anlegen. Gelernt wird nur in diesen Dateien und nur mit dem passenden Auto, bis „Lernen stoppen“.
