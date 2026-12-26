@@ -1,5 +1,8 @@
 # Änderungen
 
+**Neu in 0.34.1:**
+- **Boxenlimiter (LMU):** Die Anzeige folgt jetzt dem Schalter. Vorher ging sie in der Boxengasse kurz nach dem Einschalten wieder aus und konnte „Limiter AUS!“ melden, obwohl er an war.
+
 **Neu in 0.34:**
 - **Handy als Kamera:** QR-Code scannen, Seite im Handy-Browser öffnen, fertig. Keine App, kostenlos. Das Bild geht direkt zum PC.
 

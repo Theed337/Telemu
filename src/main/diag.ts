@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { Snapshot } from '../core/core';
 
 const MAX_BYTES = 20e6, KEEP = 10;
-const WATCH = ['mGamePhase', 'mFlag', 'mUnderYellow', 'mSectorFlag', 'mSpeedLimiterActive', 'mTC', 'mTCSlip', 'mTCCut', 'mABS', 'mMotorMap', 'mRearBrakeBias', 'mInPits', 'SessionFlags', 'EngineWarnings', 'dcBrakeBias', 'dcTractionControl', 'dcABS', 'g_flag', 'g_globalFlag', 'e_tc', 'e_abs', 'e_pitLimiter'];
+const WATCH = ['mGamePhase', 'mFlag', 'mUnderYellow', 'mSectorFlag', 'mSpeedLimiter', 'mSpeedLimiterActive', 'mTC', 'mTCSlip', 'mTCCut', 'mABS', 'mMotorMap', 'mRearBrakeBias', 'mInPits', 'SessionFlags', 'EngineWarnings', 'dcBrakeBias', 'dcTractionControl', 'dcABS', 'g_flag', 'g_globalFlag', 'e_tc', 'e_abs', 'e_pitLimiter'];
 
 export class DiagRecorder {
   private file = ''; private bytes = 0; private last = 0; private watched = '';
