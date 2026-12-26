@@ -185,3 +185,6 @@ main.solo .gamebar label{width:auto;margin:0 0 0 18px}
 .hits i{position:absolute;display:none;touch-action:none}.hits .sel i{display:block}.hits i.size{right:-7px;bottom:-7px;width:14px;height:14px;background:var(--accent);cursor:nwse-resize}.hits i.turn{left:calc(50% - 7px);top:-20px;width:14px;height:14px;border-radius:50%!important;background:var(--accent);cursor:grab}
 .props{display:flex;flex-wrap:wrap;gap:12px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:10px;margin-top:10px}.props>b{width:100%}.props label{display:flex;gap:6px;align-items:center}
 .filebtn{border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer}.filebtn input{display:none}.axisrow meter{width:160px}.axisrow small{min-width:90px}
+/* Seiten mit unterschiedlich hohen Kacheln: spaltenweise füllen, damit keine Lücken entstehen */
+.cards.stack{display:block;columns:360px 3;column-gap:14px}.cards.stack>.card{break-inside:avoid;margin:0 0 14px}.cards.stack>.wide{column-span:all}
+.card p+h2{margin-top:18px}

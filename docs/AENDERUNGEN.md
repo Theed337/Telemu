@@ -1,5 +1,7 @@
 # Änderungen
 
+**Neu in 0.46.1:** Kacheln in „Einstellungen“ und „Ansagen“ liegen ohne große Lücken untereinander.
+
 **Neu in 0.46:** Neue Seite „Ansagen“ für alles, was man hört. Reifen- und Reserve-Grenzwerte stehen bei „Strategie“, der Server-Port bei „Overlays & OBS“, der Demo-Modus unter „Testen & Fehlersuche“. Sessions zeigen Datum, Uhrzeit, Art, Runden und Bestzeit.
 
 **Neu in 0.45:** Telemu-Setup einfacher: Setup im Dropdown wählen, „2× kopieren“ (Sonnig/Regen). „Standard-Datei erstellen“, wenn es noch kein eigenes Setup gibt. Kein Bestätigen mehr: neue Werte gelten nach dem nächsten Garagenbesuch.

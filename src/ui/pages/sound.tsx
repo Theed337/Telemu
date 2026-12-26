@@ -16,7 +16,7 @@ export function Sound({ lang, state, refresh }: PageProps) {
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   };
   return (
-    <div className="cards">
+    <div className="cards stack">
       <Card title={t(lang, 'soundVolume')} wide>
         {(['voiceVolume', 'beepVolume'] as const).map((k) => <label key={k} className="row">{t(lang, k)} <input type="range" min={0} max={100} step={5} value={s[k]} onChange={(e) => set({ [k]: Number(e.target.value) })} /> {s[k]} %</label>)}
         <div className="toolbar">

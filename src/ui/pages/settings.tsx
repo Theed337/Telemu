@@ -6,7 +6,7 @@ export function Settings({ state, lang, refresh }: PageProps) {
   const s = state.settings;
   const set = (patch: object) => call('setSettings', patch).then(refresh);
   return (
-    <div className="cards">
+    <div className="cards stack">
       <Card title={t(lang, 'settings')}>
         <label>{t(lang, 'language')}<select value={s.lang} onChange={(e) => set({ lang: e.target.value })}><option value="de">Deutsch</option><option value="en">English</option></select></label>
         <label>{t(lang, 'accent')}<select defaultValue={document.documentElement.dataset.accent ?? ''} onChange={(e) => {
