@@ -209,3 +209,5 @@ details summary{cursor:pointer;margin:6px 0}
 .mfd-head{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--sub,#1c2027);border-bottom:3px solid var(--accent,#35e0c2);margin-bottom:8px}
 .mfd-head svg{color:var(--accent,#35e0c2)}.mfd-head b{flex:1}.mfd-head span{display:flex;gap:4px}.mfd-head span i{width:8px;height:8px;background:#3a414b}.mfd-head span i.on{background:var(--accent,#35e0c2)}
 .mfd-list .toolbar b{min-width:220px}
+.dashbox{container-type:inline-size}.dashbox>.wdash.fixed{inset:0;height:100%;width:auto;max-width:100%;margin:auto}
+label.row.sub{margin-left:26px}

@@ -6,7 +6,7 @@ import type { Car } from '../core/types';
 import { t, fmt, fmtTime, fmtClock, type Lang } from './i18n';
 import { boxText, changeText } from './tyreText';
 import { lineChart, WHEEL_COLORS } from './chart';
-import { DASH_COLS, DASH_PRESETS, DASH_ROWS, RIG_PRESETS, fitDesign, type DashDesign, type DashItem } from '../core/dash';
+import { autoDesign, DASH_COLS, DASH_PRESETS, DASH_ROWS, RIG_PRESETS, fitDesign, type DashDesign, type DashItem } from '../core/dash';
 import { nextNote, nextTip, type Note, type Tip } from '../core/engine/coach';
 import { gapSeconds } from '../core/engine/insights';
 import { MIN_SECONDS } from '../core/engine/tyres';
@@ -87,6 +87,12 @@ export const FIELDS: Record<string, { label: string; value: (s: Snapshot) => str
   tcCut: { label: 'aidTcCut', value: (s) => aidText(s.frame.player!.aids.tcCut) },
   abs: { label: 'aidAbs', value: (s) => aidText(s.frame.player!.aids.abs) },
   motorMap: { label: 'motorMap', value: (s) => aidText(s.frame.player!.aids.motorMap) },
+  migration: { label: 'migration', value: (s) => aidText(s.frame.player!.aids.migration ?? [0, 0]) },
+  swayF: { label: 'swayF', value: (s) => aidText(s.frame.player!.aids.swayF ?? [0, 0]) },
+  swayR: { label: 'swayR', value: (s) => aidText(s.frame.player!.aids.swayR ?? [0, 0]) },
+  regen: { label: 'regenLevel', value: (s) => (s.frame.player!.regen ? fmt(s.frame.player!.regen!, 0) : '–') },
+  water: { label: 'water', value: (s) => (s.frame.player!.waterC ? fmt(s.frame.player!.waterC!, 0) + '°' : '–') },
+  oil: { label: 'oil', value: (s) => (s.frame.player!.oilC ? fmt(s.frame.player!.oilC!, 0) + '°' : '–') },
   soc: { label: 'battery', value: (s) => (s.frame.player!.soc === null ? '–' : fmt(s.frame.player!.soc! * 100, 0) + ' %') },
   range: { label: 'range', value: (s) => fmt(Math.min(s.plan!.lapsOnFuel ?? Infinity, s.plan!.lapsOnVe ?? Infinity)) },
   toAdd: { label: 'toAdd', value: (s) => (s.plan!.fuelToAdd === null ? '–' : fmt(s.plan!.fuelToAdd) + ' l') },
@@ -185,10 +191,10 @@ export function dashHtml(design: DashDesign, s: Snapshot | null, l: Lang, page =
   const d = fitDesign(design);
   const shown = d.pages[((page % d.pages.length) + d.pages.length) % d.pages.length];
   const p = s?.frame.player;
-  // Flagge geht vor Boxengasse vor Box-Warnung
-  const note = !p ? null : p.flag ? { cls: ' ' + p.flag, text: t(l, 'flag_' + p.flag) }
-    : p.inPits ? (p.limiter === undefined ? { cls: ' pit', text: t(l, 'inPitLane') } : p.limiter ? { cls: ' pit', text: t(l, 'pitLimiterOn') } : { cls: ' now', text: t(l, 'pitLimiterOff') })
-    : s!.box && s!.box.lapsLeft <= 2 ? { cls: s!.box.lapsLeft ? '' : ' now', text: boxText(l, s!.box) } : null;
+  // Flagge geht vor Boxengasse vor Box-Warnung; jedes Banner einzeln abschaltbar
+  const note = !p ? null : p.flag && d.flagBanner !== false ? { cls: ' ' + p.flag, text: t(l, 'flag_' + p.flag) }
+    : p.inPits && d.pitBanner !== false ? (p.limiter === undefined ? { cls: ' pit', text: t(l, 'inPitLane') } : p.limiter ? { cls: ' pit', text: t(l, 'pitLimiterOn') } : { cls: ' now', text: t(l, 'pitLimiterOff') })
+    : d.boxBanner !== false && s!.box && s!.box.lapsLeft <= 2 ? { cls: s!.box.lapsLeft ? '' : ' now', text: boxText(l, s!.box) } : null;
   const banner = d.banner && note && d.theme !== 'clear' ? `<div class="wb${note.cls}">${esc(note.text)}</div>` : '';
   // Teile auf dem Lenkrad drehen sich um dessen Mitte mit
   const rim = shown.items.find((i) => i.field.startsWith('sw'));
@@ -202,7 +208,11 @@ export function dashHtml(design: DashDesign, s: Snapshot | null, l: Lang, page =
     const inner = i.size ? `<div class="scale" style="transform:scale(${i.size})">${body}</div>` : body;
     return `<div class="f f-${esc(i.field)}${own === null ? '' : ' shape'}${pressed ? ' pressed' : ''}" style="${style}">${inner}</div>`;
   }).join('');
-  return `<div class="wdash th-${d.theme} st-${d.style}"${d.bg ? ` style="background:${d.bg}"` : ''}>${items}${banner}${d.pages.length > 1 ? `<div class="wp">${d.pages.map((x) => `<i class="${x === shown ? 'on' : ''}"></i>`).join('')}</div>` : ''}</div>`;
+  const flash = d.revFlash && p?.maxRpm && p.rpm / p.maxRpm > 0.965 ? ' flash' : '';
+  const [rw, rh] = (d.ratio ?? '').split(':').map(Number);
+  // festes Verhältnis: so groß wie möglich im Fenster, Rest bleibt frei
+  const look = [d.bg ? `background:${d.bg}` : '', rw && rh ? `--r:${(rw / rh).toFixed(4)}` : ''].filter(Boolean).join(';');
+  return `<div class="wdash th-${d.theme} st-${d.style}${flash}${rw && rh ? ' fixed' : ''}"${look ? ` style="${look}"` : ''}>${items}${banner}${d.pages.length > 1 ? `<div class="wp">${d.pages.map((x) => `<i class="${x === shown ? 'on' : ''}"></i>`).join('')}</div>` : ''}</div>`;
 }
 
 export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
@@ -313,7 +323,7 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     return `<div class="ticker"><b>${esc(x.track)}</b><span>${esc(t(l, 'remaining'))} ${left === null ? '–' : fmtClock(left)}</span><span>${fmt(x.ambientC, 0)} °C / ${fmt(x.trackC, 0)} °C</span><span>${esc(t(l, 'rainNow'))} ${fmt(x.rain * 100, 0)} %</span></div>`;
   },
   rig: (s, l) => dashHtml((s as Snapshot & { rig?: DashDesign }).rig ?? RIG_PRESETS.full, s, l),
-  wheel: (s, l) => dashHtml((s as Snapshot & { wheel?: DashDesign }).wheel ?? DASH_PRESETS.classic, s, l, (s as Snapshot & { wheelLocal?: number }).wheelLocal),
+  wheel: (s, l) => dashHtml(autoDesign(fitDesign((s as Snapshot & { wheel?: DashDesign }).wheel), s.frame.player?.className), s, l, (s as Snapshot & { wheelLocal?: number }).wheelLocal),
   custom: (s, l) => {
     const cfg = (s as Snapshot & { custom?: { fields: string[]; columns: number } }).custom;
     if (!cfg) return '';

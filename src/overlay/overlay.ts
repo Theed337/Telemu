@@ -4,6 +4,7 @@ import { relaySocket } from '../core/relay/socket';
 import type { Snapshot } from '../core/core';
 import { t, type Lang } from '../ui/i18n';
 import { widgets, esc, FIELDS } from '../ui/widgets';
+import { POPUP_DEFAULT } from '../core/dash';
 
 const q = new URLSearchParams(location.search);
 const id = q.get('w') ?? 'dash';
@@ -104,18 +105,18 @@ if (id === 'wheel') root.addEventListener('pointerdown', () => turn(1));
 const popup = document.createElement('div');
 popup.className = 'wpop';
 let popupTimer = 0;
-function aidPopup(s: Snapshot & { wheel?: { popup?: boolean } }, l: Lang) {
+function aidPopup(s: Snapshot & { wheel?: { popup?: boolean; popupFields?: string[]; popupSecs?: number } }, l: Lang) {
   const p = s.frame.player;
   if (!p || !s.plan) { aidsBefore = null; return; }
   const now: Record<string, string> = {};
-  for (const k of ['tc', 'tcSlip', 'tcCut', 'abs', 'motorMap', 'brakeBias']) now[k] = FIELDS[k].value(s);
+  for (const k of s.wheel?.popupFields ?? POPUP_DEFAULT) now[k] = FIELDS[k].value(s);
   const changed = aidsBefore && Object.keys(now).find((k) => now[k] !== aidsBefore![k]);
   aidsBefore = now;
   if (!changed || s.wheel?.popup === false) return;
   popup.innerHTML = `<small>${esc(t(l, FIELDS[changed].label))}</small><b>${esc(now[changed])}</b>`;
   document.body.append(popup);
   clearTimeout(popupTimer);
-  popupTimer = window.setTimeout(() => popup.remove(), 1500);
+  popupTimer = window.setTimeout(() => popup.remove(), (s.wheel?.popupSecs ?? 1.5) * 1000);
 }
 
 /** Nur Geändertes anfassen: Elemente bleiben erhalten, Bewegungen laufen weich und Bilder flackern nicht. */

@@ -1,3 +1,4 @@
+import { autoDesign, classOf } from '../src/core/dash';
 import { MFD_DEFAULT, fitPages, pageAt } from '../src/core/mfd';
 import { coach, dueNote, nextTip, paceNotes, parseReference } from '../src/core/engine/coach.ts';
 import { hexToHsv, hsvToHex } from '../src/core/livery/color';
@@ -693,4 +694,17 @@ test('MFD: Seitenauswahl bereinigen und im Kreis blättern', () => {
   assert.deepEqual(fitPages(null), MFD_DEFAULT);
   assert.equal(pageAt(-1, 3), 2);
   assert.equal(pageAt(7, 3), 1);
+});
+
+test('Dash: Klassenwahl und neue Schalter bleiben erhalten', () => {
+  assert.equal(classOf('Hyper'), 'hyper');
+  assert.equal(classOf('LMP2_ELMS'), 'lmp2');
+  assert.equal(classOf('GT3'), 'gt3');
+  assert.equal(classOf('DEMO'), null);
+  const d = fitDesign({ ...DASH_PRESETS.classic, classDash: true, popupFields: ['abs', 'unsinn'], flagBanner: false, ratio: '16:9' });
+  assert.deepEqual(d.popupFields, ['abs']);
+  assert.equal(d.flagBanner, false);
+  assert.equal(d.ratio, '16:9');
+  assert.equal(autoDesign(d, 'GT3').pages[0].name, 'GT3');
+  assert.equal(autoDesign(d, 'DEMO'), d);
 });

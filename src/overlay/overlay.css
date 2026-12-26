@@ -71,3 +71,4 @@ body.w-phonecam{margin:0;height:100vh;overflow:hidden}body.w-phonecam #root{widt
 .mfd-head{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--sub,#1c2027);border-bottom:3px solid var(--accent,#35e0c2);margin-bottom:8px}
 .mfd-head svg{color:var(--accent,#35e0c2)}.mfd-head b{flex:1}.mfd-head span{display:flex;gap:4px}.mfd-head span i{width:8px;height:8px;background:#3a414b}.mfd-head span i.on{background:var(--accent,#35e0c2)}
 .mfd-list .toolbar b{min-width:220px}
+body.w-wheel #root{container-type:size;display:flex;align-items:center;justify-content:center}

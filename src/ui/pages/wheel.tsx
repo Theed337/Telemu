@@ -4,7 +4,8 @@ import QRCode from 'qrcode';
 import { t } from '../i18n';
 import { call, type PageProps } from '../bridge';
 import { CanvasEditor } from '../canvas';
-import { DASH_PRESETS, MAX_PAGES, STYLES, THEMES, fitDesign, type DashDesign } from '../../core/dash';
+import { FIELDS } from '../widgets';
+import { DASH_PRESETS, MAX_PAGES, POPUP_DEFAULT, POPUP_FIELDS, RATIOS, STYLES, THEMES, fitDesign, type DashDesign } from '../../core/dash';
 import { Card } from './common';
 
 export function Wheel({ state, snap, lang, refresh }: PageProps) {
@@ -27,14 +28,25 @@ export function Wheel({ state, snap, lang, refresh }: PageProps) {
     <>
       <Card title={t(lang, 'dashLook')}>
         <div className="toolbar"><small>{t(lang, 'dashLayout')}</small>
-          {Object.keys(DASH_PRESETS).map((k) => <button key={k} onClick={() => { goto(0); store({ ...DASH_PRESETS[k], theme: design.theme, style: design.style, popup: design.popup, banner: design.banner }); }}>{t(lang, 'dp_' + k)}</button>)}</div>
+          {Object.keys(DASH_PRESETS).map((k) => <button key={k} onClick={() => { goto(0); store({ ...design, pages: DASH_PRESETS[k].pages }); }}>{t(lang, 'dp_' + k)}</button>)}</div>
         <div className="toolbar"><small>{t(lang, 'dashColors')}</small>
           {THEMES.map((k) => <button key={k} className={'swatch wdash th-' + k + (design.theme === k ? ' on' : '')} onClick={() => store({ ...design, theme: k, bg: '' })}><i />{t(lang, 'th_' + k)}</button>)}</div>
         <div className="toolbar"><small>{t(lang, 'dashStyleLabel')}</small>
           {STYLES.map((k) => <button key={k} className={design.style === k ? 'primary' : ''} onClick={() => store({ ...design, style: k })}>{t(lang, 'st_' + k)}</button>)}
           <label className="row">{t(lang, 'dashBg')}<input type="color" value={design.bg || '#000000'} onChange={(e) => store({ ...design, bg: e.target.value })} /></label></div>
+        <label className="row"><input type="checkbox" checked={!!design.classDash} onChange={(e) => store({ ...design, classDash: e.target.checked })} />{t(lang, 'dashClass')}</label>
+        <label className="row">{t(lang, 'dashRatio')} <select value={design.ratio ?? ''} onChange={(e) => store({ ...design, ratio: e.target.value })}>{RATIOS.map((r) => <option key={r} value={r}>{r || t(lang, 'dashFill')}</option>)}</select></label>
+      </Card>
+      <Card title={t(lang, 'dashPopupTitle')}>
         <label className="row"><input type="checkbox" checked={design.popup} onChange={(e) => store({ ...design, popup: e.target.checked })} />{t(lang, 'dashPopup')}</label>
+        <div className="toolbar">{POPUP_FIELDS.map((f) => {
+          const on = (design.popupFields ?? POPUP_DEFAULT).includes(f);
+          return <button key={f} disabled={!design.popup} className={on ? 'active' : ''} onClick={() => store({ ...design, popupFields: on ? (design.popupFields ?? POPUP_DEFAULT).filter((x) => x !== f) : [...(design.popupFields ?? POPUP_DEFAULT), f] })}>{t(lang, FIELDS[f].label)}</button>;
+        })}</div>
+        <label className="row">{t(lang, 'dashPopupTime')} <input type="range" min={0.5} max={5} step={0.5} value={design.popupSecs ?? 1.5} onChange={(e) => store({ ...design, popupSecs: Number(e.target.value) })} /> {(design.popupSecs ?? 1.5).toFixed(1)} s</label>
         <label className="row"><input type="checkbox" checked={design.banner} onChange={(e) => store({ ...design, banner: e.target.checked })} />{t(lang, 'dashBanner')}</label>
+        {(['flagBanner', 'pitBanner', 'boxBanner'] as const).map((k) => <label key={k} className="row sub"><input type="checkbox" disabled={!design.banner} checked={design[k] !== false} onChange={(e) => store({ ...design, [k]: e.target.checked })} />{t(lang, k)}</label>)}
+        <label className="row"><input type="checkbox" checked={!!design.revFlash} onChange={(e) => store({ ...design, revFlash: e.target.checked })} />{t(lang, 'revFlash')}</label>
       </Card>
       <div className="toolbar">
         <small>{t(lang, 'dashPages')}</small>

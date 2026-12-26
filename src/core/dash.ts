@@ -14,7 +14,33 @@ export interface DashDesign {
   popup: boolean;
   /** Box-Warnung und Boxengasse über jeder Seite */
   banner: boolean;
+  /** welche Verstellungen groß eingeblendet werden und wie lange */
+  popupFields?: string[]; popupSecs?: number;
+  /** einzelne Banner; fehlt = an */
+  flagBanner?: boolean; pitBanner?: boolean; boxBanner?: boolean;
+  /** ganzer Rand blinkt kurz vor dem Drehzahlbegrenzer */
+  revFlash?: boolean;
+  /** Seitenverhältnis des Displays; leer = Fenster ganz füllen */
+  ratio?: string;
+  /** Layout richtet sich nach der Fahrzeugklasse */
+  classDash?: boolean;
   pages: DashPage[];
+}
+export const POPUP_FIELDS = ['tc', 'tcSlip', 'tcCut', 'abs', 'brakeBias', 'motorMap', 'migration', 'regen', 'swayF', 'swayR'] as const;
+export const POPUP_DEFAULT = ['tc', 'tcSlip', 'tcCut', 'abs', 'brakeBias', 'motorMap'];
+export const RATIOS = ['', '5:3', '16:9', '4:3', '8:3', '780:248'] as const;
+/** Fahrzeugklasse aus dem Namen, den das Spiel meldet */
+export function classOf(name: string): 'hyper' | 'lmp2' | 'gt3' | null {
+  if (/hyper|lmh|lmdh|gtp/i.test(name)) return 'hyper';
+  if (/lmp/i.test(name)) return 'lmp2';
+  return /gt/i.test(name) ? 'gt3' : null;
+}
+/** Bei eingeschalteter Klassenwahl: Seiten und Farben der Klasse, deine Schalter bleiben. */
+export function autoDesign(d: DashDesign, className: string | undefined): DashDesign {
+  const cls = d.classDash && className ? classOf(className) : null;
+  if (!cls) return d;
+  const own = DASH_PRESETS[cls];
+  return { ...d, pages: own.pages, theme: own.theme, style: own.style, bg: '' };
 }
 export const THEMES = ['night', 'carbon', 'red', 'neon', 'lemans', 'gold', 'ice', 'day', 'clear'] as const;
 export const STYLES = ['box', 'frame', 'flat', 'color'] as const;
@@ -53,6 +79,11 @@ export function fitDesign(d: unknown, fallback?: DashDesign): DashDesign {
     theme: THEMES.includes(x.theme!) ? x.theme! : 'night',
     style: STYLES.includes(x.style!) ? x.style! : 'box',
     popup: x.popup !== false, banner: x.banner !== false,
+    ...(Array.isArray(x.popupFields) ? { popupFields: x.popupFields.filter((f) => (POPUP_FIELDS as readonly string[]).includes(f)) } : {}),
+    ...(x.popupSecs ? { popupSecs: num(x.popupSecs, 0.5, 5) } : {}),
+    ...(x.flagBanner === false ? { flagBanner: false } : {}), ...(x.pitBanner === false ? { pitBanner: false } : {}), ...(x.boxBanner === false ? { boxBanner: false } : {}),
+    ...(x.revFlash ? { revFlash: true } : {}), ...(x.classDash ? { classDash: true } : {}),
+    ...((RATIOS as readonly string[]).includes(x.ratio ?? '') && x.ratio ? { ratio: x.ratio } : {}),
     pages: pages.map((p, n) => ({ name: String(p?.name ?? n + 1).slice(0, 16), items: (Array.isArray(p?.items) ? p.items : []).slice(0, MAX_ITEMS).map(fitItem) })),
   };
 }
@@ -75,6 +106,9 @@ export const DASH_PRESETS: Record<string, DashDesign> = {
   endurance: design([page('Stint', 'leds:0:0:12:1 gear:0:1:3:4:ffd400 fuel:3:1:3:2:35e0c2 perLap:6:1:3:2 pitBy:9:1:3:2:ff8a3d ve:3:3:3:2:35e0c2 delta:6:3:3:2 position:9:3:3:2 tyres:0:5:6:3 lastLap:6:5:6:2 brakeBias:6:7:6:1'), ENERGY, WEATHER], 'lemans'),
   quali: design([page('Quali', 'leds:0:0:12:1 delta:0:1:8:4 gear:8:1:4:4:ffd400 s1:0:5:4:1:a78bfa s2:4:5:4:1:a78bfa s3:8:5:4:1:a78bfa bestLap:0:6:6:2 curLap:6:6:6:2'), TYRES], 'neon', 'frame'),
   wall: design([page('Datenwand', 'leds:0:0:12:1 session:0:1:3:1 lap:3:1:2:1 speed:9:1:3:1:ffd400 pFL:0:2:2:2 pFR:2:2:2:2 bFL:4:2:2:2 gear:6:2:3:4 bFR:9:2:2:2 gapAhead:11:2:1:2 pRL:0:4:2:2 pRR:2:4:2:2 bRL:4:4:2:2 bRR:9:4:2:2 gapBehind:11:4:1:2 tc:0:6:2:2 abs:2:6:2:2 tcCut:4:6:2:2 fuel:6:6:3:2 ve:9:6:3:2'), ENERGY, WEATHER], 'carbon', 'color'),
+  hyper: design([page('Hypercar', 'leds:0:0:12:1 soc:0:1:3:2:35e0c2 ve:0:3:3:2:35e0c2 regen:0:5:3:1 gear:3:1:6:4:ffd400 speed:3:5:3:2 delta:6:5:3:2 motorMap:9:1:3:2 tc:9:3:3:2 brakeBias:9:5:3:2 migration:0:6:3:2 curLap:3:7:6:1 position:9:7:3:1'), ENERGY, TYRES], 'carbon', 'frame'),
+  lmp2: design([page('LMP2', 'leds:0:0:12:2 lastLap:0:2:3:2 bestLap:0:4:3:2 fuel:0:6:3:2:35e0c2 gear:3:2:6:4:ffd400 speed:3:6:3:2 delta:6:6:3:2 tc:9:2:3:2 tcSlip:9:4:3:2 brakeBias:9:6:3:2'), ENERGY, TYRES, SECTORS], 'ice', 'box'),
+  gt3: design([page('GT3', 'leds:0:0:12:1 tc:0:1:2:2:4ea1ff tcCut:0:3:2:2:4ea1ff abs:0:5:2:2:ffb020 gear:4:1:4:4:ffd400 lastLap:2:1:2:2 delta:2:3:2:2 position:8:1:2:2 lap:8:3:2:2 brakeBias:10:1:2:2:ff5468 motorMap:10:3:2:2 water:10:5:2:2 speed:4:5:4:2 fuel:2:5:2:2:35e0c2 ve:8:5:2:2:35e0c2 gapAhead:0:7:4:1 curLap:4:7:4:1 gapBehind:8:7:4:1'), ENERGY, TYRES], 'night', 'color'),
   minimal: design([page('Minimal', 'leds:0:0:12:1 gear:3:1:6:7 speed:0:3:3:3 delta:9:3:3:3')], 'night', 'flat'),
 };
 
