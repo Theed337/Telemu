@@ -72,3 +72,7 @@ body.w-phonecam{margin:0;height:100vh;overflow:hidden}body.w-phonecam #root{widt
 .mfd-head svg{color:var(--accent,#35e0c2)}.mfd-head b{flex:1}.mfd-head span{display:flex;gap:4px}.mfd-head span i{width:8px;height:8px;background:#3a414b}.mfd-head span i.on{background:var(--accent,#35e0c2)}
 .mfd-list .toolbar b{min-width:220px}
 body.w-wheel #root{container-type:size;display:flex;align-items:center;justify-content:center}
+.deltabar{position:relative;height:52px;background:var(--sub,#1c2027);overflow:hidden}.deltabar:after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:#fff6}
+.deltabar i{position:absolute;top:0;bottom:0}.deltabar i.fast{background:#16a34a}.deltabar i.slow{background:#dc2626}.deltabar b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px;z-index:1;color:#fff}
+.shiftbar{display:flex;gap:4px;height:34px}.shiftbar i{flex:1;background:#2a2f36}.shiftbar i.g{background:#22c55e}.shiftbar i.y{background:#facc15}.shiftbar i.r{background:#ef4444}
+.shiftbar.flash i{animation:shiftflash .12s steps(2,end) infinite}@keyframes shiftflash{50%{background:#4aa8ff}}

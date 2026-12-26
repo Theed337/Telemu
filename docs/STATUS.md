@@ -72,3 +72,4 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 - 0.47: Zusatzwerte (Fahrwerk, Aero, E-Motor, Schäden, Abstände) nur mit Demo-Daten geprüft. Einheiten und Reihenfolge der 8 Schadenszonen im Spiel noch nicht bestätigt. Stimmenauswahl unter Windows nicht getestet.
 - 0.48: MFD. Seiten mit Demo-Daten geprüft; Lenkradknöpfe und Tasten im Spiel nicht geprüft.
 - 0.49: Klassenerkennung beruht auf dem Klassennamen (Hyper/LMP/GT), im Spiel nicht geprüft.
+- 0.50: Funksprüche mit Testdaten geprüft, nicht in einem Rennen. Schaltlicht-Schwellen sind fest (72 bis 97,5 % der Höchstdrehzahl).

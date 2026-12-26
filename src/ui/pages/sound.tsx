@@ -5,6 +5,7 @@ import { beeps, BEEP_STYLES } from '../sound';
 import { utterance, voicesFor } from '../speech';
 import { noteText } from '../widgets';
 import { call, type PageProps } from '../bridge';
+import { RADIO } from '../../core/engine/radio';
 import { Card } from './common';
 
 export function Sound({ lang, state, refresh }: PageProps) {
@@ -56,6 +57,10 @@ export function Sound({ lang, state, refresh }: PageProps) {
       <Card title={t(lang, 'soundRace')}>
         {check('speech')}
         {check('pitRemind')}
+      </Card>
+      <Card title={t(lang, 'radioTitle')}>
+        <p><small>{t(lang, 'radioHint')}</small></p>
+        {RADIO.map((k) => <label key={k} className="row"><input type="checkbox" checked={s.radio.includes(k)} onChange={(e) => set({ radio: e.target.checked ? [...s.radio, k] : s.radio.filter((x) => x !== k) })} />{t(lang, 'radio_' + k)}</label>)}
       </Card>
       <Card title={t(lang, 'soundSpotter')}>
         {check('spotter')}

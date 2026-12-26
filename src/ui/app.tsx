@@ -1,6 +1,7 @@
 import { pitStage } from '../core/engine/pitReminder';
 import { beeps } from './sound';
 import { utterance } from './speech';
+import { radio, type RadioState } from '../core/engine/radio';
 import { createRoot } from 'react-dom/client';
 import { EditorWindow } from './editor';
 import { dueNote, nextNote } from '../core/engine/coach';
@@ -106,6 +107,14 @@ function App() {
     const text = noteText(state.settings.lang, note, state.settings.callParts);
     if (text) say(text, false, true);
   }, [me?.lapDist]);
+  // Renningenieur: meldet Veränderungen (Runde, Abstände, Schaden …)
+  const radioState = useRef<RadioState | null>(null);
+  useEffect(() => {
+    if (!state || !snap) return;
+    const r = radio(radioState.current, snap.frame, state.settings.radio ?? []);
+    radioState.current = r.state;
+    for (const c of r.calls) speechSynthesis.speak(utterance(t(state.settings.lang, c.key, c.values), state.settings, 1.15));
+  }, [me?.lap, me?.classPlace, me?.penalties, me?.damage, me?.extra?.overheating, me?.extra?.trackLimits[0], me?.extra?.dents.join(), snap?.frame.session?.currentET]);
   // Pieptöne bis zum Bremspunkt: vorab auf die Tonuhr gelegt, damit sie nicht ruckeln
   const beeped = useRef('');
   useEffect(() => {

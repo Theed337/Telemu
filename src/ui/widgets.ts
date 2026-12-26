@@ -382,6 +382,18 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     // die Klasse der Seite bleibt erhalten, damit ihr eigenes Aussehen auch hier gilt
     return `<div class="mfd-head">${iconSvg(TILE_ICON[id] ?? 'dashboard', 18)}<b>${esc(t(l, 'w_' + id))}</b><span>${dots}</span></div><div class="mfd-body t-${id}">${widgets[id](s, l)}</div>`;
   },
+  deltabar: (s, l) => {
+    const d = s.delta;
+    // ±1 s füllt je eine Hälfte; grün = schneller als die eigene Bestzeit
+    const w = d === null ? 0 : Math.min(1, Math.abs(d)) * 50;
+    const bar = d === null ? '' : `<i class="${d > 0 ? 'slow' : 'fast'}" style="width:${w.toFixed(1)}%;${d > 0 ? `left:${(50 - w).toFixed(1)}%` : 'left:50%'}"></i>`;
+    return `<div class="deltabar">${bar}<b>${d === null ? esc(t(l, 'deltaWait')) : (d > 0 ? '+' : '') + d.toFixed(2)}</b></div>`;
+  },
+  shift: (s) => {
+    const p = s.frame.player!, r = p.maxRpm ? p.rpm / p.maxRpm : 0;
+    const lights = Array.from({ length: 16 }, (_, i) => `<i class="${r > 0.72 + i * 0.016 ? (i < 8 ? 'g' : i < 12 ? 'y' : 'r') : ''}"></i>`).join('');
+    return `<div class="shiftbar${r > 0.975 ? ' flash' : ''}">${lights}</div>`;
+  },
   car: (s, l) => {
     const p = s.frame.player!, x = p.extra;
     const name = l === 'de' ? ['VL', 'VR', 'HL', 'HR'] : ['FL', 'FR', 'RL', 'RR'];

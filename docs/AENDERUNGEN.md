@@ -1,5 +1,7 @@
 # Änderungen
 
+**Neu in 0.50:** Sprechender Renningenieur (Rundenzeit, Bestzeit, Position, Abstände, Schaden, Überhitzung, Track Limits, Strafen; jede Meldung einzeln zuschaltbar, unter Ansagen). Neue Fenster: Delta-Balken und Schaltlicht.
+
 **Neu in 0.49:** Lenkrad-Dash: drei neue Layouts (Hypercar, LMP2, GT3), auf Wunsch automatisch nach Fahrzeugklasse; Einblendungen je Wert mit Dauer; Banner einzeln; Randblinken vor dem Begrenzer; Displayformat; neue Felder für Migration, Rekuperation, Stabis, Wasser und Öl.
 
 **Neu in 0.48:** MFD-Fenster über dem Spiel: 20 Seiten zur Auswahl, Reihenfolge frei, Umschalten per Lenkradknopf oder Strg+Umschalt+Bild↓/↑ (unter Overlays & OBS).

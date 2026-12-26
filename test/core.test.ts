@@ -1,3 +1,4 @@
+import { radio } from '../src/core/engine/radio';
 import { autoDesign, classOf } from '../src/core/dash';
 import { MFD_DEFAULT, fitPages, pageAt } from '../src/core/mfd';
 import { coach, dueNote, nextTip, paceNotes, parseReference } from '../src/core/engine/coach.ts';
@@ -707,4 +708,20 @@ test('Dash: Klassenwahl und neue Schalter bleiben erhalten', () => {
   assert.equal(d.ratio, '16:9');
   assert.equal(autoDesign(d, 'GT3').pages[0].name, 'GT3');
   assert.equal(autoDesign(d, 'DEMO'), d);
+});
+
+test('Renningenieur: meldet neue Runde, Schaden und gehaltene Positionswechsel', () => {
+  const player = (o: object) => ({ lap: 1, lastLap: null, bestLap: null, classPlace: 3, damage: 0, penalties: 0, ...o });
+  const frame = (p: object, et: number) => ({ source: 'live', session: { track: 'Spa', type: 'race', currentET: et }, player: player(p), cars: [] }) as any;
+  const on = ['lap', 'best', 'position', 'damage'];
+  let r = radio(null, frame({}, 0), on);
+  assert.deepEqual(r.calls, []);
+  r = radio(r.state, frame({ classPlace: 2 }, 1), on);
+  assert.deepEqual(r.calls, []);
+  r = radio(r.state, frame({ classPlace: 2 }, 6), on);
+  assert.deepEqual(r.calls, [{ key: 'r_gained', values: [2] }]);
+  r = radio(r.state, frame({ classPlace: 2, lap: 2, lastLap: 138.24, bestLap: 138.24, damage: 1 }, 140), on);
+  assert.deepEqual(r.calls.map((c) => c.key), ['r_damage', 'r_best']);
+  assert.equal(r.calls[1].values[0], '2:18.2');
+  assert.deepEqual(radio(r.state, frame({ lap: 3, lastLap: 140, bestLap: 138.24, classPlace: 2 }, 280), []).calls, []);
 });
