@@ -58,8 +58,27 @@ export function CameraPage({ state, lang, refresh }: PageProps) {
         <p><small>{L('Die Liste der USB-Kameras erscheint nach dem ersten Start. Bilder werden nie gespeichert; das Handybild geht nur direkt an diesen PC.', 'USB cameras are listed after the first start. Images are never stored; the phone video goes only to this PC.')}</small></p>
       </Card>
 
+      <Card title={L('So dreht sich die Kamera im Spiel mit deinem Kopf', 'Make the game camera follow your head')} wide>
+        <p><small>{L('Weg: Handy oder Webcam → Telemu erkennt deinen Kopf → OpenTrack (kostenlos) → LMU. Telemu selbst greift nicht ins Spiel ein. Einmal einrichten, danach nur noch Schritt 5 bis 7.', 'Path: phone or webcam → Telemu finds your head → OpenTrack (free) → LMU. Telemu does not touch the game itself. Set up once, afterwards only steps 5 to 7.')}</small></p>
+        <ol>
+          <li>{L('OpenTrack herunterladen und installieren:', 'Download and install OpenTrack:')} <code>github.com/opentrack/opentrack/releases</code> <button onClick={() => navigator.clipboard.writeText('https://github.com/opentrack/opentrack/releases')}>{L('Adresse kopieren', 'Copy address')}</button></li>
+          <li>{L(`In OpenTrack bei „Input“ „UDP over network“ wählen. Im Hammer-Symbol daneben den Port ${s.port} einstellen.`, `In OpenTrack choose “UDP over network” as input. In the tool icon next to it set port ${s.port}.`)}</li>
+          <li>{L('Bei „Output“ „freetrack 2.0 Enhanced“ wählen. Im Hammer-Symbol daneben beide Schnittstellen (FreeTrack und TrackIR) eingeschaltet lassen.', 'As output choose “freetrack 2.0 Enhanced”. In its settings keep both interfaces (FreeTrack and TrackIR) enabled.')}</li>
+          <li>{L('Im Spiel: LMU starten, Settings → Gameplay → TrackIR einschalten.', 'In game: start LMU, Settings → Gameplay → turn TrackIR on.')}</li>
+          <li>{L('Hier oben „Head-Tracking“ anhaken, Kamera „Handy“ wählen, QR-Code scannen, auf dem Handy und hier „Kamera starten“. Bei „Gesicht“ muss „erkannt“ stehen.', 'Tick “Head tracking” above, choose “Phone”, scan the QR code, press “Start camera” on the phone and here. “Face” must say “found”.')}</li>
+          <li>{L('In OpenTrack „Start“ drücken. Die Figur dort bewegt sich mit deinem Kopf.', 'Press “Start” in OpenTrack. The figure there follows your head.')}</li>
+          <li>{L('Im Auto gerade auf die Bildschirmmitte schauen und Strg+Umschalt+Z drücken.', 'In the car look at the centre of the screen and press Ctrl+Shift+Z.')}</li>
+        </ol>
+        <p><b>{L('Wenn etwas nicht passt', 'If something is off')}</b></p>
+        <ul>
+          <li>{L('Blick geht in die falsche Richtung: unten „Links/rechts umkehren“ oder „Hoch/runter umkehren“.', 'Looks the wrong way: tick “Invert horizontal” or “Invert vertical” below.')}</li>
+          <li>{L('Dreht zu stark oder zu schwach: „Empfindlichkeit“ ändern. Beim Flachbildschirm reichen kleine Kopfbewegungen für einen großen Blickwinkel.', 'Too much or too little: change “Sensitivity”. On a flat screen a small head turn gives a big view angle.')}</li>
+          <li>{L('Wackelt: „Glättung“ und „Totzone“ erhöhen, Handy fest montieren, für Licht von vorn sorgen.', 'Shaky: raise “Smoothness” and “Deadzone”, fix the phone firmly, light your face from the front.')}</li>
+          <li>{L('Im Spiel passiert nichts, in OpenTrack schon: TrackIR in LMU prüfen und LMU nach dem OpenTrack-Start neu starten.', 'OpenTrack moves but the game does not: check TrackIR in LMU and restart LMU after starting OpenTrack.')}</li>
+        </ul>
+      </Card>
+
       <Card title="Head-Tracking">
-        <p>{L('Einmalig: OpenTrack installieren, Eingang „UDP over network“ (Port unten), Ausgang „freetrack 2.0 Enhanced“, dann dort „Start“ drücken.', 'Once: install OpenTrack, input “UDP over network” (port below), output “freetrack 2.0 Enhanced”, then press “Start” there.')}</p>
         <div className="stats">
           <Stat k={L('Gesicht', 'Face')} v={running ? (st.face ? L('erkannt', 'found') : L('nicht zu sehen', 'not visible')) : '–'} />
           <Stat k={L('Kopf links/rechts · hoch/runter', 'Head yaw · pitch')} v={st.face ? `${st.head.yaw.toFixed(0)}° · ${st.head.pitch.toFixed(0)}°` : '–'} />

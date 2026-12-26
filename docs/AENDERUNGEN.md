@@ -1,5 +1,8 @@
 # Änderungen
 
+**Neu in 0.36.1:**
+- **Anleitung Kopftracking** im Tab „Kamera & Tracking“: vom Handy über OpenTrack bis zur Einstellung in LMU, mit Fehlerhilfe.
+
 **Neu in 0.36:**
 - **Stream-Lenkrad:** gezeichnetes Lenkrad, Pedale, Handbremse und Knöpfe als Fenster über dem Spiel oder als OBS-Browserquelle (`/overlay?w=rig`). Angeschlossene Geräte werden erkannt, Achsen und Knöpfe lassen sich anlernen. Ohne Anlernen kommen Lenkung und Pedale aus dem Spiel. Noch nicht mit echter Hardware geprüft.
 - **Lenkrad-Dash mit freiem Editor:** Elemente frei ziehen, vergrößern, drehen, stapeln, einfärben; Texte, Formen, eigene Bilder; Rückgängig. Bisherige Designs bleiben erhalten.
