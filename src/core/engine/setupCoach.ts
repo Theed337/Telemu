@@ -157,6 +157,8 @@ export interface Step { id: string; delta: number; kept: boolean }
 export interface Project {
   id: string; name: string; base: string; folder: string; out: string; purpose: 'race' | 'quali'; weather: 'dry' | 'wet';
   track: string; className: string;
+  /** Auto laut Setup-Datei und so, wie das Spiel es nennt */
+  car?: string; gameCar?: string;
   /** Session, in der das bestätigte Setup gefahren wird */
   session?: string;
   /** measure = Ausgangswerte fahren · ready = neue Datei laden · testing = Änderung fahren · done = nichts mehr offen · locked = eingefroren */
@@ -177,6 +179,7 @@ export const offsetsFor = (p: Project) => {
 export function learn(p: Project, lap: LapStats, params: Record<string, Param>): boolean {
   if (p.status !== 'measure' && p.status !== 'testing') return false;
   if (weatherOf(lap) !== p.weather) return false;
+  let reverted = false;
   const list = p.status === 'measure' ? p.baseLaps : p.testLaps;
   list.push(lap);
   if (list.length > 20) list.shift();
@@ -192,10 +195,10 @@ export function learn(p: Project, lap: LapStats, params: Record<string, Param>):
     if (kept) {
       for (const [k, v] of Object.entries(p.change.keys)) p.offsets[k] = (p.offsets[k] ?? 0) + v;
       p.baseLaps = p.testLaps;
-    } else p.blocked.push(p.change.id);
+    } else { p.blocked.push(p.change.id); reverted = true; }
   }
-  next(p, params);
-  return true;
+  next(p, params, reverted);
+  return (p.status as Project['status']) === 'ready';
 }
 
 /** bei gleicher Rundenzeit: hat sich der Wert, um den es ging, gebessert? */
@@ -206,9 +209,11 @@ function better(id: string, a: Summary, b: Summary): boolean {
   return false;
 }
 
-export function next(p: Project, params: Record<string, Param>) {
+export function next(p: Project, params: Record<string, Param>, reverted = false) {
   p.testLaps = [];
   p.change = propose(summary(cleanLaps(p.baseLaps)), params, p.offsets, p.blocked, p.feeling);
   p.feeling = undefined;
-  p.status = p.change ? 'ready' : 'done';
+  p.status = p.change ? 'ready' : 'measure';
+  // gerade nichts zu tun: es wird weiter beobachtet, bis der Fahrer stoppt
+  if (!p.change) { p.blocked = []; p.baseLaps = []; if (reverted) p.status = 'ready'; }
 }

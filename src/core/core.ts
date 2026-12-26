@@ -49,7 +49,7 @@ export function coasted(samples: LapRecord['samples']): number {
 export class Core {
   private stats = new LapStatsCollector();
   /** nach jeder Runde im Spiel LMU: Werte fürs Setup-Lernen */
-  onLapStats?: (track: string, className: string, stats: LapStats, session: string) => void;
+  onLapStats?: (track: string, className: string, stats: LapStats, session: string, car: string) => void;
   private history = new History();
   private recorder = new LapRecorder();
   private distance = new DistanceClock();
@@ -90,7 +90,7 @@ export class Core {
       if (frame.game !== 'iracing') this.tyres.update(frame);
       this.history.update(frame);
       const lap = this.recorder.update(frame);
-      if (lap) { const st = this.stats.take(lap); if (st && frame.source === 'live' && frame.game === 'lmu') this.onLapStats?.(s.track, p.className, st, s.type); }
+      if (lap) { const st = this.stats.take(lap); if (st && frame.source === 'live' && frame.game === 'lmu') this.onLapStats?.(s.track, p.className, st, s.type, p.model || p.vehicle); }
       this.stats.add(frame);
       if (lap) {
         this.sessionId ??= this.storage.createSession({ track: s.track, type: s.type, vehicle: p.vehicle, className: p.className, source: frame.source, trackLength: s.trackLength });

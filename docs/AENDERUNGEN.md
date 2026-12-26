@@ -1,5 +1,7 @@
 # Änderungen
 
+**Neu in 0.44:** Telemu-Setups je Strecke und Auto („Telemu_SPA_BMW_Sonnig/Regen“) als Kopie deiner Setups, mit Nachfrage vor dem Anlegen. Gelernt wird nur in diesen Dateien und nur mit dem passenden Auto, bis „Lernen stoppen“.
+
 **Neu in 0.43:**
 - **Telemu-Setup:** Unter „Setups“ eine Vorlage wählen. Telemu wertet deine Runden aus, schreibt eine eigene Setup-Datei, testet Änderungen gegen deine bisherigen Runden, behält was hilft und lernt weiter. Regen bekommt ein eigenes Setup.
 

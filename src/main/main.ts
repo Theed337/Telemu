@@ -1,4 +1,4 @@
-import { createSetupLearn } from './setupLearn';
+import { createSetupLearn, type Wish } from './setupLearn';
 import { PitEntryFinder } from '../core/engine/pitReminder';
 import { parseLmuControls } from '../core/lmuControls';
 import { openTrackProfile } from '../core/opentrack';
@@ -267,7 +267,7 @@ function setupPath(name: string) {
   return join(setupDir(), name);
 }
 
-let learnNotice: { at: number; event: 'ready' | 'done' } | undefined;
+let learnNotice: { at: number; event: 'ready' } | undefined;
 let setupLearn: ReturnType<typeof createSetupLearn>;
 let coachCache: { key: string; info: CoachInfo | null } = { key: '', info: null };
 let coachChecked = 0;
@@ -339,7 +339,9 @@ const api: Record<string, (...a: any[]) => unknown> = {
   },
   setupRead: (name: string) => readFileSync(setupPath(name), 'latin1'),
   learnList: () => setupLearn.list(),
-  learnCreate(name: string, purpose: string) { setupPath(name); setupLearn.create(name, purpose === 'quali' ? 'quali' : 'race'); },
+  learnOffers: (purpose: string) => setupLearn.offers(setupFiles, purpose === 'quali' ? 'quali' : 'race'),
+  learnCreate(wishes: Wish[]) { setupLearn.create(setupFiles, wishes); },
+  learnPause(on: boolean) { setupLearn.pause(!!on); },
   learnAction(id: string, what: 'loaded' | 'lock' | 'unlock' | 'use' | 'push' | 'loose' | 'ok') { setupLearn.action(id, what); },
   learnRemove(id: string) { setupLearn.remove(id); },
   setupBackup(name: string) {
@@ -597,8 +599,8 @@ async function start() {
   try { backup(); } catch (e) { log(e); }
   core = new Core(storage);
   setupLearn = createSetupLearn(join(dataDir(), 'setup-learn.json'), setupDir, log);
-  core.onLapStats = (track, className, stats, session) => {
-    const event = setupLearn.lap(track, className, stats, session);
+  core.onLapStats = (track, className, stats, session, car) => {
+    const event = setupLearn.lap(track, car, className, stats, session);
     if (event) learnNotice = { at: Date.now(), event };
   };
   configureCore();
