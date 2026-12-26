@@ -1,4 +1,4 @@
-import { createSetupLearn, type Wish } from './setupLearn';
+import { createSetupLearn, type LearnEvent } from './setupLearn';
 import { PitEntryFinder } from '../core/engine/pitReminder';
 import { parseLmuControls } from '../core/lmuControls';
 import { openTrackProfile } from '../core/opentrack';
@@ -267,7 +267,7 @@ function setupPath(name: string) {
   return join(setupDir(), name);
 }
 
-let learnNotice: { at: number; event: 'ready' } | undefined;
+let learnNotice: { at: number; event: NonNullable<LearnEvent>; name: string } | undefined;
 let setupLearn: ReturnType<typeof createSetupLearn>;
 let coachCache: { key: string; info: CoachInfo | null } = { key: '', info: null };
 let coachChecked = 0;
@@ -339,10 +339,10 @@ const api: Record<string, (...a: any[]) => unknown> = {
   },
   setupRead: (name: string) => readFileSync(setupPath(name), 'latin1'),
   learnList: () => setupLearn.list(),
-  learnOffers: (purpose: string) => setupLearn.offers(setupFiles, purpose === 'quali' ? 'quali' : 'race'),
-  learnCreate(wishes: Wish[]) { setupLearn.create(setupFiles, wishes); },
-  learnPause(on: boolean) { setupLearn.pause(!!on); },
-  learnAction(id: string, what: 'loaded' | 'lock' | 'unlock' | 'use' | 'push' | 'loose' | 'ok') { setupLearn.action(id, what); },
+  learnPreview(name: string) { setupPath(name); return setupLearn.preview(name); },
+  learnCreate(name: string) { setupPath(name); setupLearn.create(name); },
+  learnWait(on: boolean) { setupLearn.wait(!!on); },
+  learnAction(id: string, what: 'lock' | 'unlock' | 'use' | 'push' | 'loose' | 'ok') { setupLearn.action(id, what); },
   learnRemove(id: string) { setupLearn.remove(id); },
   setupBackup(name: string) {
     const target = join(dataDir(), 'setup-backups', `${new Date().toISOString().replace(/[:.]/g, '-')}-${basename(name)}`);
@@ -599,10 +599,15 @@ async function start() {
   try { backup(); } catch (e) { log(e); }
   core = new Core(storage);
   setupLearn = createSetupLearn(join(dataDir(), 'setup-learn.json'), setupDir, log);
-  core.onLapStats = (track, className, stats, session, car) => {
-    const event = setupLearn.lap(track, car, className, stats, session);
-    if (event) learnNotice = { at: Date.now(), event };
+  const notify = (event: LearnEvent) => {
+    if (!event) return;
+    const { projects, active } = setupLearn.list();
+    learnNotice = { at: Date.now(), event, name: projects.find((p) => p.id === active)?.out.replace(/\.svm$/, '') ?? '' };
   };
+  core.onLapStats = (track, className, stats, session, car) => notify(setupLearn.lap(track, car, className, stats, session));
+  core.onGarage = (inside) => notify(setupLearn.garage(inside));
+  setInterval(() => notify(setupLearn.poll()), 2000);
+
   configureCore();
   setSource();
   community = new Community(() => settings, save, () => snapshot, join(dataDir(), 'bests.json'), log, () => storage.shareLaps().map((l) => ({

@@ -75,7 +75,7 @@ export const PAGES: Record<string, Text2[]> = {
 // das Stream-Lenkrad gehört zum selben Tab
 PAGES.overlays.push(...PAGES.rig);
 
-PAGES.setups.push(['„Telemu-Setup“: „Telemu-Setups anlegen“ kopiert deine Setups je Strecke und Auto (Sonnig und Regen), vorher wird gefragt. Datei in der Box laden und bestätigen, dann lernt Telemu darin, bis du „Lernen stoppen“ klickst.', '“Telemu setup”: “Create Telemu setups” copies your setups per track and car (dry and wet) after asking. Load the file in the garage and confirm; Telemu then learns in it until you click “Stop learning”.']);
+PAGES.setups.push(['„Telemu-Setup“: Setup wählen und „2× kopieren“ (Sonnig und Regen). Ohne eigenes Setup „Standard-Datei erstellen“. Datei in der Box laden und fahren; neue Werte gelten nach dem nächsten Garagenbesuch. „So lassen“ stoppt das Lernen.', '“Telemu setup”: pick a setup and copy it twice (dry and wet), or create standard files. Load it in the garage and drive; new values apply after your next garage visit. “Keep as it is” stops learning.']);
 
 export const TILES: Record<string, Text2[]> = {
   status: [['Die Kopfzeile deiner Session: Restzeit, Runde (mit geschätzter Gesamtzahl), Grip, Platz gesamt und in der Klasse, Luft- und Streckentemperatur, Regen und Nässe.', 'Your session at a glance: time left, lap (with estimated total), grip, overall and class position, air and track temperature, rain and wetness.'], ['Werte mit „–“ liefert das Spiel nicht.', 'Values shown as “–” are not provided by the game.']],

@@ -65,3 +65,5 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 - Telemu-Setup (0.43): Regeln und Lernschleife mit nachgestellten Runden getestet; im Spiel (Laden der Datei, ABS/TC-Signale, Richtung der Werte) noch nicht geprüft.
 
 - 0.44: Telemu-Setups je Strecke/Auto. Mit den echten Setup-Dateien (Spa) und simulierten Runden getestet. Nicht im Spiel geprüft: Fahrzeugname aus mVehicleModel (Zuordnung Auto), Streckennamen außer Spa, Laden der Dateien in LMU.
+
+- 0.45: Annahme „neue Datei ist nach Verlassen der Garage geladen“ (mInGarageStall) und Standard-Datei über in der Box gespeichertes Setup nur simuliert getestet. LMU-REST-API (localhost:6397, getPlayerGarageData) noch nicht auf dem PC geprüft.

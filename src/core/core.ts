@@ -33,7 +33,7 @@ export interface Snapshot {
   /** iRacing läuft, das Restrisiko wurde aber noch nicht akzeptiert */
   iracingAsk?: boolean;
   /** Telemu-Setup hat etwas Neues (neue Datei oder fertig) */
-  learn?: { at: number; event: 'ready' | 'done' };
+  learn?: { at: number; event: string; name: string };
 }
 
 /** Meter ohne Gas und ohne Bremse ("Segeln") in einer Runde. */
@@ -50,6 +50,9 @@ export class Core {
   private stats = new LapStatsCollector();
   /** nach jeder Runde im Spiel LMU: Werte fürs Setup-Lernen */
   onLapStats?: (track: string, className: string, stats: LapStats, session: string, car: string) => void;
+  /** Auto in die Garage gerollt oder sie verlassen */
+  onGarage?: (inGarage: boolean) => void;
+  private inGarage = false;
   private history = new History();
   private recorder = new LapRecorder();
   private distance = new DistanceClock();
@@ -89,6 +92,8 @@ export class Core {
       // iRacing gibt Reifenwerte nur in der Box frei: daraus lässt sich nichts empfehlen
       if (frame.game !== 'iracing') this.tyres.update(frame);
       this.history.update(frame);
+      const inGarage = !!p.inGarage;
+      if (inGarage !== this.inGarage) { this.inGarage = inGarage; if (frame.source === 'live') this.onGarage?.(inGarage); }
       const lap = this.recorder.update(frame);
       if (lap) { const st = this.stats.take(lap); if (st && frame.source === 'live' && frame.game === 'lmu') this.onLapStats?.(s.track, p.className, st, s.type, p.model || p.vehicle); }
       this.stats.add(frame);

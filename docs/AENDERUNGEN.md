@@ -1,5 +1,7 @@
 # Änderungen
 
+**Neu in 0.45:** Telemu-Setup einfacher: Setup im Dropdown wählen, „2× kopieren“ (Sonnig/Regen). „Standard-Datei erstellen“, wenn es noch kein eigenes Setup gibt. Kein Bestätigen mehr: neue Werte gelten nach dem nächsten Garagenbesuch.
+
 **Neu in 0.44:** Telemu-Setups je Strecke und Auto („Telemu_SPA_BMW_Sonnig/Regen“) als Kopie deiner Setups, mit Nachfrage vor dem Anlegen. Gelernt wird nur in diesen Dateien und nur mit dem passenden Auto, bis „Lernen stoppen“.
 
 **Neu in 0.43:**

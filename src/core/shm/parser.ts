@@ -120,7 +120,7 @@ export function parseFrame(buf: Buffer): Frame | null {
     cars.push({
       id: v.num('mID'), driver: v.str('mDriverName'), vehicle: v.str('mVehicleName'), className: v.str('mVehicleClass'),
       place: v.num('mPlace'), classPlace: 0, lapDist: v.num('mLapDist'), laps: v.num('mTotalLaps'),
-      lastLap: time(v.num('mLastLapTime')), bestLap: time(v.num('mBestLapTime')), inPits: v.bool('mInPits'),
+      lastLap: time(v.num('mLastLapTime')), bestLap: time(v.num('mBestLapTime')), inPits: v.bool('mInPits'), inGarage: v.bool('mInGarageStall'),
       timeIntoLap: v.num('mTimeIntoLap'), estLap: v.num('mEstimatedLapTime'),
       x: pos.num('x'), z: pos.num('z'), isPlayer: v.bool('mIsPlayer'),
     });
@@ -152,7 +152,7 @@ export function parseFrame(buf: Buffer): Frame | null {
       brakeBiasRear: t.num('mRearBrakeBias'),
       lap: t.num('mLapNumber'), lapStartET: t.num('mLapStartET'), elapsed: t.num('mElapsedTime'),
       lapDist: car.lapDist, sector: maxSector === 0 ? 3 : maxSector === 2 ? 2 : 1,
-      inPits: car.inPits, lapInvalid: t.bool('mLapInvalidated'),
+      inGarage: car.inGarage, inPits: car.inPits, lapInvalid: t.bool('mLapInvalidated'),
       place: car.place, classPlace: car.classPlace, lastLap: car.lastLap, bestLap: car.bestLap,
       lastS1: time(sc.num('mLastSector1')), lastS2: time(sc.num('mLastSector2')),
       curS1: time(sc.num('mCurSector1')), curS2: time(sc.num('mCurSector2')),
