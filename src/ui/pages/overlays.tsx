@@ -1,8 +1,20 @@
+import { useState } from 'react';
 import { t } from '../i18n';
+import { Rig } from './rig';
 import { call, type PageProps } from '../bridge';
 import { Card, Table } from './common';
 
-export function Overlays({ state, lang, refresh }: PageProps) {
+export function Overlays(props: PageProps) {
+  const [rig, setRig] = useState(false);
+  return (
+    <>
+      <div className="toolbar">{[false, true].map((r) => <button key={String(r)} className={rig === r ? 'primary' : ''} onClick={() => setRig(r)}>{t(props.lang, r ? 'rig' : 'overlays')}</button>)}</div>
+      {rig ? <Rig {...props} /> : <OverlayList {...props} />}
+    </>
+  );
+}
+
+function OverlayList({ state, lang, refresh }: PageProps) {
   const { settings } = state;
   const toggle = (id: string) => call('setSettings', { overlays: { ...settings.overlays, [id]: { ...settings.overlays[id], on: !settings.overlays[id]?.on } } }).then(refresh);
   const change = (id: string, patch: object) => call('setSettings', { overlays: { ...settings.overlays, [id]: { ...settings.overlays[id], ...patch, on: !!settings.overlays[id]?.on } } }).then(refresh);

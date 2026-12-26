@@ -21,7 +21,7 @@ export function Rig({ state, snap, lang, refresh }: PageProps) {
 
   const store = (next: DashDesign) => { designNow.current = next; setDesign(next); void call('setSettings', { rigDash: next }).then(refresh); };
   const storeMap = (next: RigMap) => { setMap(next); void call('setSettings', { rigMap: next }).then(refresh); };
-  useEffect(() => { const timer = setInterval(() => setDevices(readDevices()), 60); return () => clearInterval(timer); }, []);
+  useEffect(() => { const timer = setInterval(() => setDevices(readDevices()), 33); return () => clearInterval(timer); }, []);
 
   const begin = (what: typeof learn) => { start.current = readDevices(); held.current = readInputs(start.current, map).pressed; setLearn(learn === what ? '' : what); };
   useEffect(() => {

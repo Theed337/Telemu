@@ -1,5 +1,9 @@
 # Änderungen
 
+**Neu in 0.42:**
+- **Stream-Lenkrad** ist jetzt unter „Overlays & OBS“.
+- **Flüssige Bewegung:** Lenkrad, Pedale und Knöpfe werden rund 60-mal je Sekunde übertragen statt 15-mal, und nur Geändertes wird neu gezeichnet.
+
 **Neu in 0.41:**
 - **Box-Erinnerung:** Muss in dieser Runde gestoppt werden, erinnert Telemu etwa zwei Kurven und noch einmal eine Kurve vor der Einfahrt. Die Lage der Einfahrt lernt es je Strecke bei deiner ersten Einfahrt.
 

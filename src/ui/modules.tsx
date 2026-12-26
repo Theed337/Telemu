@@ -17,7 +17,6 @@ import { Broadcast } from './pages/broadcast';
 import { LiveryOpen } from './pages/liveryopen';
 import { ProfilePage } from './pages/profile';
 import { Wheel } from './pages/wheel';
-import { Rig } from './pages/rig';
 
 export const modules: { id: string; group: string; page: ComponentType<PageProps> }[] = [
   { id: 'dashboard', group: 'g_drive', page: Dashboard },
@@ -34,7 +33,6 @@ export const modules: { id: string; group: string; page: ComponentType<PageProps
   { id: 'recordings', group: 'g_review', page: Recordings },
   { id: 'livery', group: 'g_create', page: LiveryOpen },
   { id: 'wheel', group: 'g_create', page: Wheel },
-  { id: 'rig', group: 'g_create', page: Rig },
   { id: 'community', group: 'g_community', page: CommunityPage },
   { id: 'settings', group: 'g_system', page: Settings },
 ];

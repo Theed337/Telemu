@@ -72,6 +72,9 @@ export const PAGES: Record<string, Text2[]> = {
   settings: [['Sprache, Farben, Spielwahl, Sprachansagen, Spotter und Updates. „Testfahrt mitschreiben“ speichert Rohwerte auf deinem PC, damit man prüfen kann, ob alles stimmt.', 'Language, colours, game choice, voice calls, spotter and updates. “Test drive log” stores raw values on your PC so they can be checked.']],
 };
 
+// das Stream-Lenkrad gehört zum selben Tab
+PAGES.overlays.push(...PAGES.rig);
+
 export const TILES: Record<string, Text2[]> = {
   status: [['Die Kopfzeile deiner Session: Restzeit, Runde (mit geschätzter Gesamtzahl), Grip, Platz gesamt und in der Klasse, Luft- und Streckentemperatur, Regen und Nässe.', 'Your session at a glance: time left, lap (with estimated total), grip, overall and class position, air and track temperature, rain and wetness.'], ['Werte mit „–“ liefert das Spiel nicht.', 'Values shown as “–” are not provided by the game.']],
   timing: [['Oben läuft die aktuelle Runde. Daneben das Delta zu deiner besten gespeicherten Runde: grün heißt schneller, rot langsamer.', 'The current lap runs at the top. Next to it the delta to your best stored lap: green is faster, red slower.'], ['Darunter die Sektoren, letzte und beste Runde, Schnitt im Stint und die voraussichtliche Rundenzeit.', 'Below: sectors, last and best lap, stint average and the predicted lap time.']],

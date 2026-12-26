@@ -115,6 +115,32 @@ function aidPopup(s: Snapshot & { wheel?: { popup?: boolean } }, l: Lang) {
   popupTimer = window.setTimeout(() => popup.remove(), 1500);
 }
 
+/** Nur Geändertes anfassen: Elemente bleiben erhalten, Bewegungen laufen weich und Bilder flackern nicht. */
+function morph(from: Element, to: Element) {
+  if (from.tagName !== to.tagName || from.childNodes.length !== to.childNodes.length) { from.replaceWith(to); return; }
+  for (const a of [...to.attributes]) if (from.getAttribute(a.name) !== a.value) from.setAttribute(a.name, a.value);
+  for (const a of [...from.attributes]) if (!to.hasAttribute(a.name)) from.removeAttribute(a.name);
+  const old = [...from.childNodes], next = [...to.childNodes];
+  old.forEach((n, i) => {
+    if (n instanceof Element && next[i] instanceof Element) morph(n, next[i] as Element);
+    else if (n.nodeType !== next[i].nodeType || n.textContent !== next[i].textContent) n.replaceWith(next[i]);
+  });
+}
+const token = q.get('token');
+function show(html: string) {
+  const next = document.createElement('div');
+  next.id = 'root';
+  next.innerHTML = html;
+  // aus dem Heimnetz brauchen auch Bilder das Token
+  if (token) for (const img of next.querySelectorAll<HTMLImageElement>('img[src^="/img/"]')) img.setAttribute('src', `${img.getAttribute('src')}?token=${encodeURIComponent(token)}`);
+  // die Wurzel selbst bleibt unberührt (Größe, Zoom)
+  if (root.childNodes.length !== next.childNodes.length) root.replaceChildren(...next.childNodes);
+  else [...root.children].forEach((c, i) => morph(c, next.children[i]));
+}
+let rigState: (Snapshot & { lang: Lang }) | null = null;
+const drawRig = () => { const s = rigState!; show((s.frame.source === 'demo' ? '<div class="demo">DEMO</div>' : '') + widgets.rig(s, s.lang)); };
+if (id === 'rig') es.addEventListener('inputs', (e) => { if (rigState) { rigState.inputs = JSON.parse((e as MessageEvent).data); drawRig(); } });
+
 es.onmessage = (e) => {
   last = e;
   const s = JSON.parse(e.data) as Snapshot & { lang: Lang };
@@ -123,6 +149,12 @@ es.onmessage = (e) => {
     // das Handybild als eigene Quelle für OBS
     const code = (s as { phone?: string }).phone ?? '';
     if (code) camera(code, root); else root.textContent = l === 'de' ? 'Kein Handy als Kamera gewählt.' : 'No phone camera selected.';
+    return;
+  }
+  if (id === 'rig') {
+    // die frischere Stellung aus den schnellen Ereignissen nicht mit älteren Werten überschreiben
+    rigState = { ...s, inputs: s.inputs ? rigState?.inputs ?? s.inputs : s.inputs };
+    drawRig();
     return;
   }
   if (id === 'pip') { if (s.frame.session) pip(s); else root.innerHTML = ''; return; }

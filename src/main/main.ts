@@ -446,7 +446,11 @@ const api: Record<string, (...a: any[]) => unknown> = {
     if (!file || !existsSync(file)) return null;
     try { return parseLmuControls(readFileSync(file, 'utf8')); } catch { return null; }
   },
-  inputs(state: InputState) { inputs = state; inputsAt = Date.now(); },
+  inputs(state: InputState) {
+    inputs = state; inputsAt = Date.now();
+    // sofort weiterreichen: auf den nächsten Messwert des Spiels zu warten, würde ruckeln
+    server.send('inputs', state);
+  },
   /** Bild für ein Dash oder das virtuelle Lenkrad ablegen; nur kleine Bilddaten */
   imageAdd(data: string): string {
     if (typeof data !== 'string' || data.length > 400_000 || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(data)) throw new Error('err_image');

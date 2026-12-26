@@ -57,5 +57,10 @@ export class OverlayServer {
     const msg = `data: ${JSON.stringify(data)}\n\n`;
     for (const c of this.clients) if (c.writableLength < 1_000_000) c.write(msg);
   }
+  /** einzelnes Ereignis, z. B. die Stellung des Lenkrads */
+  send(event: string, data: unknown) {
+    const msg = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+    for (const c of this.clients) if (c.writableLength < 100_000) c.write(msg);
+  }
   stop() { for (const c of this.clients) c.end(); this.clients.clear(); this.server?.close(); this.server = null; }
 }

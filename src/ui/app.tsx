@@ -121,7 +121,7 @@ function App() {
     beeps(sec, state.settings.beepVolume);
   }, [me?.lapDist]);
   // Virtuelles Lenkrad: Gerätewerte an das Overlay weiterreichen, solange es gebraucht wird
-  const rigOn = !!state?.settings.overlays.rig?.on || page === 'rig';
+  const rigOn = !!state?.settings.overlays.rig?.on || page === 'overlays';
   useEffect(() => {
     if (!rigOn || !state) return;
     const map = { ...RIG_MAP, ...state.settings.rigMap };
@@ -131,7 +131,7 @@ function App() {
       if (text === sent && Date.now() - at < 500) return;
       sent = text; at = Date.now();
       void call('inputs', value);
-    }, 33);
+    }, 16);
     return () => clearInterval(timer);
   }, [rigOn, JSON.stringify(state?.settings.rigMap)]);
   // App-Farbe folgt dem Spiel, das gerade Daten liefert (abschaltbar unter Einstellungen)
