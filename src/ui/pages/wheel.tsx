@@ -7,6 +7,7 @@ import { CanvasEditor } from '../canvas';
 import { FIELDS } from '../widgets';
 import { DASH_PRESETS, MAX_PAGES, POPUP_DEFAULT, POPUP_FIELDS, RATIOS, STYLES, THEMES, fitDesign, type DashDesign } from '../../core/dash';
 import { Card } from './common';
+import { SIMHUB_FIELDS } from '../../core/simhubFields';
 
 export function Wheel({ state, snap, lang, refresh }: PageProps) {
   const [design, setDesign] = useState<DashDesign>(() => fitDesign(state.settings.wheelDash));
@@ -23,6 +24,9 @@ export function Wheel({ state, snap, lang, refresh }: PageProps) {
   const [pick, setPick] = useState(0);
   const lan = urls[pick] ?? urls[0];
   const [qr, setQr] = useState('');
+  const [sim, setSim] = useState<{ pages: number; skipped: string[] } | null>(null);
+  const fieldName = (f: string) => (FIELDS[f] ? t(lang, FIELDS[f].label) : f);
+  const missing = [...new Set(design.pages.flatMap((p) => p.items.map((i) => i.field)))].filter((f) => FIELDS[f] && !(f in SIMHUB_FIELDS));
   useEffect(() => { if (lan) void QRCode.toDataURL(lan, { margin: 2, width: 260 }).then(setQr); else setQr(''); }, [lan]);
   return (
     <>
@@ -64,6 +68,14 @@ export function Wheel({ state, snap, lang, refresh }: PageProps) {
       </div>
       <p><small>{t(lang, 'dashHint')} {t(lang, 'dashTurn')}</small></p>
       <CanvasEditor design={design} page={no} images={state.settings.images} snap={snap} lang={lang} selected={selected} select={setSelected} onChange={store} />
+      <Card title={t(lang, 'shTitle')}>
+        <p>{t(lang, 'shWhat')}</p>
+        <ol><li>{t(lang, 'sh1')}</li><li>{t(lang, 'sh2')}</li><li>{t(lang, 'sh3')}</li></ol>
+        <button className="primary" onClick={() => void call<{ pages: number; skipped: string[] } | null>('exportSimhub', Object.fromEntries(Object.keys(FIELDS).map((f) => [f, fieldName(f)]))).then((r) => r && setSim(r))}>{t(lang, 'shExport')}</button>
+        {sim && <p>{t(lang, 'shDone', [sim.pages])}</p>}
+        {!!missing.length && <p><small>{t(lang, 'shMissing')} {missing.map(fieldName).join(', ')}</small></p>}
+        <p><small>{t(lang, 'shLimits')}</small></p>
+      </Card>
       <Card title={t(lang, 'phoneApp')}>
         <p>{t(lang, 'phoneWhy')}</p>
         <ol><li>{t(lang, 'app1')}</li><li>{t(lang, 'app2')}</li><li>{t(lang, 'app3')}</li></ol>

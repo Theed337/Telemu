@@ -1,5 +1,7 @@
 # Änderungen
 
+**Neu in 0.51:** Im Lenkrad-Dash gibt es „Für SimHub exportieren“. Das speichert dein Dash als .simhubdash-Datei für Geräte, die SimHub ansteuert (Gratisversion reicht). Felder ohne passenden SimHub-Wert werden ausgelassen und in der App genannt.
+
 **Neu in 0.50:** Sprechender Renningenieur (Rundenzeit, Bestzeit, Position, Abstände, Schaden, Überhitzung, Track Limits, Strafen; jede Meldung einzeln zuschaltbar, unter Ansagen). Neue Fenster: Delta-Balken und Schaltlicht.
 
 **Neu in 0.49:** Lenkrad-Dash: drei neue Layouts (Hypercar, LMP2, GT3), auf Wunsch automatisch nach Fahrzeugklasse; Einblendungen je Wert mit Dauer; Banner einzeln; Randblinken vor dem Begrenzer; Displayformat; neue Felder für Migration, Rekuperation, Stabis, Wasser und Öl.

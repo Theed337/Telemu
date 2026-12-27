@@ -31,7 +31,8 @@ import { AutoSource, type GameChoice } from './shmSource';
 import { OverlayServer } from './overlayServer';
 import { Updater } from './updater';
 
-import { DASH_PRESETS, RIG_PRESETS, type DashDesign } from '../core/dash';
+import { DASH_PRESETS, RIG_PRESETS, fitDesign, type DashDesign } from '../core/dash';
+import { simhubPackage } from '../core/simhub';
 import { RIG_MAP, type InputState, type RigMap } from '../core/rig';
 import { createHash } from 'node:crypto';
 function intro(): Promise<void> {
@@ -536,6 +537,14 @@ const api: Record<string, (...a: any[]) => unknown> = {
   simulate: (i: any) => simulate(i),
   planTeam: (i: any) => planTeam(i),
   profile: () => buildProfile(storage.profileLaps()),
+  async exportSimhub(labels: Record<string, string>) {
+    const r = await dialog.showSaveDialog(win!, { defaultPath: join(app.getPath('downloads'), 'Telemu Dash.simhubdash'), filters: [{ name: 'SimHub Dashboard', extensions: ['simhubdash'] }] });
+    if (r.canceled || !r.filePath) return null;
+    const out = simhubPackage(fitDesign(settings.wheelDash), basename(r.filePath).replace(/\.simhubdash$/i, ''), (f) => labels?.[f] ?? f);
+    writeFileSync(r.filePath, out.data);
+    shell.showItemInFolder(r.filePath);
+    return { pages: out.pages, skipped: out.skipped };
+  },
   async exportSession(id: number, format: 'csv' | 'json' | 'pdf') {
     const r = await dialog.showSaveDialog(win!, { defaultPath: `telemu-session-${id}.${format}` });
     if (r.canceled || !r.filePath) return;

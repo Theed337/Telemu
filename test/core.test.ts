@@ -1,3 +1,4 @@
+import { crc32, simhubPackage } from '../src/core/simhub';
 import { radio } from '../src/core/engine/radio';
 import { autoDesign, classOf } from '../src/core/dash';
 import { MFD_DEFAULT, fitPages, pageAt } from '../src/core/mfd';
@@ -724,4 +725,21 @@ test('Renningenieur: meldet neue Runde, Schaden und gehaltene Positionswechsel',
   assert.deepEqual(r.calls.map((c) => c.key), ['r_damage', 'r_best']);
   assert.equal(r.calls[1].values[0], '2:18.2');
   assert.deepEqual(radio(r.state, frame({ lap: 3, lastLap: 140, bestLap: 138.24, classPlace: 2 }, 280), []).calls, []);
+});
+
+test('SimHub-Export: gültiges ZIP, nur bekannte Werte, fehlende Felder gemeldet', () => {
+  const out = simhubPackage(DASH_PRESETS.classic, 'Telemu Dash', (f) => f);
+  assert.equal(out.pages, DASH_PRESETS.classic.pages.length);
+  assert.ok(out.skipped.includes('ve'));
+  const zip = out.data;
+  assert.equal(zip.readUInt32LE(0), 0x04034b50);
+  const nameLen = zip.readUInt16LE(26), size = zip.readUInt32LE(18);
+  assert.equal(zip.subarray(30, 30 + nameLen).toString(), 'Telemu Dash\\Telemu Dash.djson');
+  const body = zip.subarray(30 + nameLen, 30 + nameLen + size);
+  assert.equal(crc32(body), zip.readUInt32LE(14));
+  const dash = JSON.parse(body.toString());
+  assert.equal(dash.Screens.length, out.pages);
+  assert.ok(dash.Screens[0].Items.length > 20);
+  assert.ok(dash.Screens[0].Items.every((i: any) => Object.keys(i)[0] === '$type' && i.Left >= 0 && i.Left + i.Width <= dash.BaseWidth && i.Top + i.Height <= dash.BaseHeight));
+  assert.match(JSON.stringify(dash), /DataCorePlugin\.GameData\.SpeedKmh/);
 });

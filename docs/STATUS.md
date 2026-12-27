@@ -73,3 +73,5 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 - 0.48: MFD. Seiten mit Demo-Daten geprüft; Lenkradknöpfe und Tasten im Spiel nicht geprüft.
 - 0.49: Klassenerkennung beruht auf dem Klassennamen (Hyper/LMP/GT), im Spiel nicht geprüft.
 - 0.50: Funksprüche mit Testdaten geprüft, nicht in einem Rennen. Schaltlicht-Schwellen sind fest (72 bis 97,5 % der Höchstdrehzahl).
+
+- 0.51.0 SimHub-Export (.simhubdash): umgesetzt, ZIP/JSON per Test geprüft, **noch nicht in SimHub geöffnet**. Formatangaben aus y-lohse/simhub-dash-editor (Formatnotizen) und xorob0/OpenDash (MIT); kein Code übernommen. Nicht enthalten: Einblendungen, Banner, Bilder, Lenkrad-Teile, Telemu-eigene Werte (Plugin wäre nötig).
