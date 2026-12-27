@@ -33,6 +33,7 @@ export class Hub extends DurableObject {
       'adjust(grp TEXT, user TEXT, points REAL, PRIMARY KEY(grp, user))',
       'showcase(grp TEXT PRIMARY KEY, public INTEGER, open INTEGER, about TEXT, season TEXT, discord TEXT, banner TEXT)',
       'banned(grp TEXT, user TEXT, PRIMARY KEY(grp, user))',
+      'race(grp TEXT PRIMARY KEY, data TEXT)',
     ]) this.sql.exec(`CREATE TABLE IF NOT EXISTS ${table}`);
   }
 
@@ -181,7 +182,7 @@ export class Hub extends DurableObject {
 
   dropGroup(id) {
     for (const e of this.all('SELECT id FROM events WHERE grp = ?', id)) this.run('DELETE FROM rsvp WHERE event = ?', e.id);
-    for (const q of ['DELETE FROM events WHERE grp = ?', 'DELETE FROM results WHERE grp = ?', 'DELETE FROM adjust WHERE grp = ?', 'DELETE FROM showcase WHERE grp = ?', 'DELETE FROM banned WHERE grp = ?', 'DELETE FROM members WHERE grp = ?', 'DELETE FROM groups_ WHERE id = ?']) this.run(q, id);
+    for (const q of ['DELETE FROM events WHERE grp = ?', 'DELETE FROM results WHERE grp = ?', 'DELETE FROM adjust WHERE grp = ?', 'DELETE FROM showcase WHERE grp = ?', 'DELETE FROM banned WHERE grp = ?', 'DELETE FROM race WHERE grp = ?', 'DELETE FROM members WHERE grp = ?', 'DELETE FROM groups_ WHERE id = ?']) this.run(q, id);
   }
   do_leaveGroup(user, b) {
     const g = this.one('SELECT * FROM groups_ WHERE id = ?', text(b.id));
@@ -269,6 +270,56 @@ export class Hub extends DurableObject {
     this.run('INSERT OR IGNORE INTO banned VALUES (?, ?)', g.id, who);
     this.run('DELETE FROM members WHERE grp = ? AND user = ?', g.id, who);
     this.run('DELETE FROM rsvp WHERE user = ? AND event IN (SELECT id FROM events WHERE grp = ?)', who, g.id);
+  }
+
+  raceState(grp) {
+    return parse(this.one('SELECT data FROM race WHERE grp = ?', grp)?.data) ?? { flag: 'green', at: 0, speed: 80, notes: [] };
+  }
+
+  raceSave(grp, state) {
+    state.notes = state.notes.slice(-60);
+    this.run('INSERT OR REPLACE INTO race VALUES (?, ?)', grp, JSON.stringify(state));
+  }
+
+  raceReply(grp, user, state) {
+    return { now: Date.now(), director: this.one('SELECT owner FROM groups_ WHERE id = ?', grp).owner === user.id, state };
+  }
+
+  /** Stand der Rennleitung; `speeding` meldet das eigene Programm während einer Gelbphase. */
+  do_race(user, b) {
+    const grp = text(b.id);
+    this.member(user, grp);
+    const state = this.raceState(grp), kmh = Math.round(Number(b.speeding));
+    if (state.flag === 'fcy' && Date.now() >= state.at && kmh > 0 && kmh < 500 && !state.notes.some((n) => n.kind === 'speed' && n.driver === user.name && n.at >= state.at)) {
+      state.notes.push({ at: Date.now(), kind: 'speed', driver: user.name, text: String(kmh) });
+      this.raceSave(grp, state);
+    }
+    return this.raceReply(grp, user, state);
+  }
+
+  do_raceSet(user, b) {
+    const g = this.league(user, b.id), state = this.raceState(g.id), flag = b.flag === 'fcy' ? 'fcy' : 'green';
+    if (flag !== state.flag) {
+      // Vorlauf, damit alle den Countdown gleichzeitig sehen
+      state.flag = flag; state.at = Date.now() + 10_000;
+      state.speed = Math.min(200, Math.max(40, Math.round(Number(b.speed)) || 80));
+      state.notes.push({ at: Date.now(), kind: flag, driver: text(b.driver), text: String(state.speed) });
+      this.raceSave(g.id, state);
+    }
+    return this.raceReply(g.id, user, state);
+  }
+
+  do_raceNote(user, b) {
+    const g = this.league(user, b.id), state = this.raceState(g.id), kind = ['penalty', 'unlap', 'info'].includes(b.kind) ? b.kind : 'info';
+    const note = { at: Date.now(), kind, driver: kind === 'penalty' ? text(b.driver) : '', text: text(b.text, 300) };
+    if (note.text) { state.notes.push(note); this.raceSave(g.id, state); }
+    return this.raceReply(g.id, user, state);
+  }
+
+  do_raceClear(user, b) {
+    const g = this.league(user, b.id);
+    this.run('DELETE FROM race WHERE grp = ?', g.id);
+    return this.raceReply(g.id, user, this.raceState(g.id));
   }
 
   do_createEvent(user, b) {

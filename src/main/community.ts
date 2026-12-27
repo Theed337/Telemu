@@ -135,7 +135,7 @@ export class Community {
   /** Nur lesende Abfragen für „Ligen entdecken“. */
   async query(action: string, data: Record<string, unknown>) {
     const account = this.account();
-    if (!account || !['discover', 'banner'].includes(action)) return { error: 'auth' };
+    if (!account || !['discover', 'banner', 'race', 'raceSet', 'raceNote', 'raceClear'].includes(action)) return { error: 'auth' };
     try { return await this.request(this.config().communityHost, { ...data, action }, account); }
     catch (e) { return { error: (e as Error).message }; }
   }

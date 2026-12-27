@@ -91,3 +91,5 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 - 0.57.0: sechs Ergänzungen (Teamhinweis, Rundenschnitt, Tower, Punktekorrektur, Dash-Logo, LMU-Seiten ausblenden); Tests, aber noch nicht im Spiel geprüft.
 
 - 0.58.0: Ligen entdecken. Server lokal getestet; Oberfläche noch nicht in der installierten App geprüft.
+
+- 0.59.0: Rennleitung. Logik und Server lokal getestet; noch nicht im Rennen mit mehreren Fahrern geprüft.

@@ -311,6 +311,13 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
   },
   // wer im Training oder Quali gegangen ist, bleibt mit seiner Bestzeit ausgegraut stehen
   tower: (s) => `<table>${[...s.frame.cars].sort((a, b) => a.place - b.place).slice(0, 20).map((c) => row([c.place, c.driver, c.className, c.inPits ? 'PIT' : fmtTime(c.lastLap)], c.isPlayer ? 'me' : '')).join('')}${(s.field?.gone ?? []).slice(0, 10).map((c) => row(['–', c.driver, c.className, fmtTime(c.bestLap)], 'gone')).join('')}</table>`,
+  race: (s, l) => {
+    const r = s.race;
+    if (!r) return '';
+    const head = r.flag === 'fcy' ? `<div class="racefcy${r.over ? ' over' : ''}"><b>FCY ${r.left ? r.left : r.speed}</b><small>${t(l, r.left ? 'raceIn' : 'raceKmh')}</small></div>`
+      : `<div class="racegreen"><b>${r.left ? `${t(l, 'raceRestartIn')} ${r.left}` : t(l, 'raceGreen')}</b></div>`;
+    return head + [...r.notes].reverse().filter((n) => n.kind !== 'fcy' && n.kind !== 'green' && n.kind !== 'speed').slice(0, 3).map((n) => `<p>${esc(t(l, 'rn_' + n.kind, [n.driver, n.text]))}</p>`).join('');
+  },
   averages: (s, l) => `<table>${row([t(l, 'driver'), t(l, 'cClass'), t(l, 'avgShort'), t(l, 'bestLap'), t(l, 'lap')])}${(s.field?.averages ?? []).slice(0, 40).map((a) => row([a.driver, a.className, fmtTime(a.avg), fmtTime(a.best), a.laps])).join('')}</table>`,
   battle: (s) => {
     const me = s.frame.cars.find((c) => c.isPlayer);

@@ -113,6 +113,11 @@ function App() {
     if (text) say(text, false, true);
   }, [me?.lapDist]);
   // Renningenieur: meldet Veränderungen (Runde, Abstände, Schaden …)
+  // Rennleitung: Flaggenwechsel und eigene Strafen ansagen
+  const race = snap?.race;
+  useEffect(() => { if (state && race && race.left > 0) say(t(state.settings.lang, race.flag === 'fcy' ? 'say_fcy' : 'say_restart', [race.left, race.speed]), false, true); }, [race?.flag]);
+  useEffect(() => { const n = race?.mine.at(-1); if (state && n && Date.now() - n.at < 30_000) say(t(state.settings.lang, 'say_penalty', [n.text]), false, true); }, [race?.mine.length]);
+  useEffect(() => { if (state && race?.over) say(t(state.settings.lang, 'say_slow', [race.speed]), false, true); }, [race?.over]);
   const radioState = useRef<RadioState | null>(null);
   useEffect(() => {
     if (!state || !snap) return;

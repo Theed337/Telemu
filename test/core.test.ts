@@ -1,3 +1,4 @@
+import { SpeedWatch, StoppedWatch } from '../src/core/engine/race';
 import { FieldMemory } from '../src/core/engine/field';
 import { setupView } from '../src/core/engine/setupView';
 import { stamped } from '../src/core/engine/setupNames';
@@ -820,4 +821,19 @@ test('Feld: Rundenschnitt ohne Ausreißer, Gegangene bleiben außerhalb des Renn
   const out = m.update(frame(4, [car('A', 3, 200)]));
   assert.equal(out.averages.find((a) => a.driver === 'A')!.avg, 101);
   assert.deepEqual(out.gone.map((c) => c.driver), ['B']);
+});
+
+test('Rennleitung: Tempo erst nach Nachlauf und einmal je Gelbphase, stehendes Auto erkannt', () => {
+  const data = { flag: 'fcy' as const, at: 10_000, speed: 80, notes: [] };
+  const w = new SpeedWatch();
+  assert.equal(w.check(data, 11_000, 150, false), null);
+  assert.equal(w.check(data, 13_000, 120, false), null);
+  assert.equal(w.check(data, 15_100, 100, false), 120);
+  assert.equal(w.check(data, 18_000, 130, false), null);
+  const s = new StoppedWatch();
+  const f = (et: number, d: number) => ({ source: 'live' as const, player: null, session: { type: 'race', currentET: et } as never, cars: [{ driver: 'A', lapDist: d, inPits: false } as never] });
+  assert.equal(s.check(f(130, 500)), null);
+  assert.equal(s.check(f(135, 502)), null);
+  assert.equal(s.check(f(139, 503)), 'A');
+  assert.equal(s.check(f(150, 503)), null);
 });

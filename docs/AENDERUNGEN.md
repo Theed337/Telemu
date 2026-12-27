@@ -1,5 +1,9 @@
 # Änderungen
 
+**Neu in 0.59.0**
+- Community → „Rennleitung“ für Ligarennen: FCY mit Countdown, Tempolimit mit Überwachung, automatische Gelbphase bei stehendem Auto, Zurückrunden, Strafen und Protokoll. Dazu Ansagen und ein Overlay.
+- Telemu greift nicht ins Spiel ein; einhalten müssen die Fahrer selbst.
+
 **Neu in 0.58.0**
 - Community → „Ligen entdecken“: öffentliche Ligen mit Banner, Beschreibung, Fahrerzahl, nächstem Rennen und Discord-Knopf.
 - Ligaleiter: Schaufenster einschalten, Beitritt ohne Code erlauben, Fahrer entfernen.

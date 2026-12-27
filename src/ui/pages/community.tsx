@@ -1,4 +1,5 @@
 /** Freunde, Teams, Liga und Events über den eigenen Cloudflare-Vermittler. */
+import { RaceTab } from './racecontrol';
 import { Discover, ShowSettings, type Show } from './discover';
 import { useEffect, useState } from 'react';
 import { t, fmtTime } from '../i18n';
@@ -13,10 +14,10 @@ interface Group { id: string; kind: 'team' | 'league'; name: string; code: strin
 interface Event { id: string; title: string; track: string; type: string; start: number; note: string; by: string; group: string | null; mine: boolean; going: string[]; me: boolean }
 interface Data { me: { id: string; name: string; code: string; about: string; car: string; track: string; bests: Best[] }; friends: Person[]; requests: { id: string; name: string }[]; groups: Group[]; events: Event[]; ranking?: { name: string; km: number; me: boolean }[] }
 interface View { km: { month: string; km: number }; host: string; registered: boolean; data: Data | null; error: string }
-type Tab = 'friends' | 'laps' | 'teams' | 'league' | 'discover' | 'events' | 'km';
+type Tab = 'friends' | 'laps' | 'teams' | 'league' | 'discover' | 'race' | 'events' | 'km';
 const TYPES = ['hotlap', 'quali', 'sprint', 'endurance', 'communityRace', 'privateRace', 'teamRace', 'season'];
 
-export function CommunityPage({ state, lang, refresh }: PageProps) {
+export function CommunityPage({ state, lang, refresh, snap }: PageProps) {
   const [view, setView] = useState<View | null>(null);
   const [tab, setTab] = useState<Tab>('friends');
   const [busy, setBusy] = useState(false);
@@ -59,13 +60,14 @@ export function CommunityPage({ state, lang, refresh }: PageProps) {
           <button className="primary" onClick={() => act('answer', { id: r.id, accept: true })}>{t(lang, 'accept')}</button><button onClick={() => act('answer', { id: r.id, accept: false })}>{t(lang, 'decline')}</button></div>)}
       </Card>}
       <div className="tabs" style={{ gridColumn: '1 / -1' }}>
-        {(['friends', 'laps', 'teams', 'league', 'discover', 'events', 'km'] as const).map((k) => <button key={k} className={tab === k ? 'sel' : ''} onClick={() => setTab(k)}>{t(lang, 'tab_' + k)}{k === 'friends' && d.friends.length ? ` · ${d.friends.length}` : ''}</button>)}
+        {(['friends', 'laps', 'teams', 'league', 'discover', 'race', 'events', 'km'] as const).map((k) => <button key={k} className={tab === k ? 'sel' : ''} onClick={() => setTab(k)}>{t(lang, 'tab_' + k)}{k === 'friends' && d.friends.length ? ` · ${d.friends.length}` : ''}</button>)}
       </div>
       {tab === 'friends' && <Friends d={d} lang={lang} act={act} doing={doing} confirm={confirm} />}
       {tab === 'km' && <Kilometres lang={lang} own={view.km} ranking={d.ranking ?? []} shared={state.settings.share} />}
       {tab === 'laps' && <CommunityLaps lang={lang} />}
       {(tab === 'teams' || tab === 'league') && <Groups kind={tab === 'teams' ? 'team' : 'league'} d={d} lang={lang} act={act} doing={doing} share={share} confirm={confirm} />}
       {tab === 'discover' && <Discover lang={lang} act={act} />}
+      {tab === 'race' && <RaceTab state={state} lang={lang} refresh={refresh} snap={snap} leagues={d.groups.filter((g) => g.kind === 'league')} />}
       {tab === 'events' && <Events d={d} lang={lang} act={act} confirm={confirm} />}
       <details className="account" style={{ gridColumn: '1 / -1' }}>
         <summary>{t(lang, 'cAccount')} · {d.me.name}</summary>

@@ -45,7 +45,7 @@ export function Broadcast({ state, snap, lang, refresh }: PageProps) {
         </>}
         {tab === 'obs' && <Card title={t(lang, 'bt_obs')} wide>
           <p>{t(lang, 'bd_obs')}</p>{obsSteps}
-          {['tower', 'averages', 'battle', 'ticker'].map((w) => <div key={w} className="obsrow">
+          {['tower', 'race', 'averages', 'battle', 'ticker'].map((w) => <div key={w} className="obsrow">
             <div><b>{t(lang, 'w_' + w)}</b><p><small>{t(lang, 'ob_' + w)}</small></p></div>
             <div className="row"><code>{url(w)}</code>{copy(url(w))}</div>{desktop(w)}
           </div>)}

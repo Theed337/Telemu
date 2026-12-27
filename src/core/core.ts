@@ -23,6 +23,8 @@ export interface Snapshot {
   delta: number | null; personalBest: number | null; stint: number;
   spotter: SpotterState;
   field?: FieldInfo;
+  /** vom Hauptprozess ergänzt */
+  race?: import('./engine/race').RaceView | null;
   saving: Saving[]; trend: TrendPoint[]; history: HistoryPoint[];
   tyres: TyreReport; inputs?: import('./rig').InputState | null; box: BoxCall | null; link?: LinkInfo | null; lmu?: LmuData | null;
   trackLine?: TrackLine | null;
