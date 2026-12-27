@@ -6,17 +6,19 @@
 /* Ziffern aus VT323: im Fahren auf einen Blick lesbar. Steht zuletzt, damit sie Vorrang haben. */
 @font-face{font-family:'Pixel';font-weight:400 500;src:url(pixel-num.woff2) format('woff2');unicode-range:U+0030-0039;size-adjust:125%}
 @font-face{font-family:'Pixel';font-weight:600 900;src:url(pixel-num.woff2) format('woff2');unicode-range:U+0030-0039;size-adjust:125%}
-:root{--accent:#2fd9bd;--bg:#05090c;--panel:#0d151a;--sub:#152028;--line:#263641;--muted:#8fa0ad;--card:#0d151a;--dim:#8fa0ad}
-body,button,input,select,textarea,code,.bigcode{font-family:'Pixel',"Segoe UI",system-ui,sans-serif}
-body{letter-spacing:.01em}
+:root{--accent:#2fd9bd;--bg:#05090c;--panel:#0d151a;--sub:#152028;--line:#263641;--muted:#b3c1cc;--card:#0d151a;--dim:#b3c1cc}
+/* Die Pixelschrift verschwimmt in kleinen Größen: Fließtext scharf, Pixelschrift nur für Überschriften und große Werte */
+body,button,input,select,textarea{font-family:"Segoe UI",system-ui,sans-serif}
+h1,h2,nav h3,.bigcode,.stat b,.w .gear,.wdash .f b,.mfd-head b{font-family:'Pixel',"Segoe UI",system-ui,sans-serif}
+h2{font-size:14px}nav h3{font-size:12px}
+.stat b{font-size:18px}.stat small,.w small,th{font-size:12px}
+nav button{font-size:13px}nav h3{margin-top:5px}
 *{font-variant-ligatures:none}
 /* eckig statt rund (Lenkrad, Farbrad und Lenkrad-Dash bleiben) */
 *:not(.wheel):not(.ed-wheel):not(.ed-wheel i):not(.wdash):not(.wdash *),*::before,*::after{border-radius:0!important}
-/* gerastertes Dunkel wie im Intro */
-body{background-image:radial-gradient(#ffffff0a 1px,transparent 1px);background-size:4px 4px}
 
 /* Menü mit Schriftzug und Telemetrie-Linie */
-nav{width:204px;background:#070d11;border-right:2px solid var(--line)}nav h3{margin-top:8px}nav button{padding-top:3px;padding-bottom:3px}
+nav{width:204px;background:#070d11;border-right:2px solid var(--line)}nav button{padding-top:3px;padding-bottom:3px}
 h1{font-size:25px;font-style:italic;font-weight:700;letter-spacing:.04em;color:#f4f8fa;text-shadow:3px 3px 0 #33444f;padding-bottom:14px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='12' shape-rendering='crispEdges'%3E%3Cpath d='M0 8H20L24 4H28L32 8H52L56 1L60 11L64 8H92L98 5H104L110 8H122L126 2L130 10L134 8H150' fill='none' stroke='%232fd9bd' stroke-width='2'/%3E%3C/svg%3E") left bottom no-repeat}
 h1 span{text-shadow:3px 3px 0 #0b5c52}
 nav h3{color:var(--muted)}
@@ -60,4 +62,4 @@ progress::-webkit-progress-value{background:repeating-linear-gradient(90deg,var(
 th{border-bottom:2px solid var(--line)}
 ::-webkit-scrollbar{width:12px;height:12px}::-webkit-scrollbar-track{background:#070d11}::-webkit-scrollbar-thumb{background:#3b515e;border:2px solid #070d11}::-webkit-scrollbar-thumb:hover{background:var(--accent)}
 img,canvas.pixel{image-rendering:auto}
-@media print{body{background-image:none}.card{box-shadow:none}}
+@media print{.card{box-shadow:none}}

@@ -22,16 +22,16 @@ main{flex:1;overflow:auto;padding:16px;min-width:0}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;min-width:0;overflow-x:auto}.card.wide{grid-column:1/-1}
 h2{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:#9aa3ad;margin-bottom:10px}h2 em{float:right;font-style:normal;color:var(--accent);font-size:11px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
-.stat{background:#1c2027;border-radius:8px;padding:8px 10px}.stat small{display:block;color:#8b94a0;font-size:11px}.stat b{font-size:17px}
+.stat{background:#1c2027;border-radius:8px;padding:8px 10px}.stat small{display:block;color:var(--muted);font-size:11px}.stat b{font-size:17px}
 .good,.good b{color:#3ddc84}.bad,.bad b{color:#ff5a5f}
 .msg{padding:8px 10px;border-left:4px solid #4ea1ff;background:#1c2027;margin-bottom:6px;border-radius:4px}.msg.warn{border-color:#ffd23f}.msg.alert{border-color:#ff3b30}
-table{width:100%;border-collapse:collapse;margin:10px 0}th{text-align:left;color:#8b94a0;font-weight:500;font-size:12px}th,td{padding:5px 8px;border-bottom:1px solid #23272e;white-space:nowrap}
+table{width:100%;border-collapse:collapse;margin:10px 0}th{text-align:left;color:var(--muted);font-weight:500;font-size:12px}th,td{padding:5px 8px;border-bottom:1px solid #23272e;white-space:nowrap}
 button{background:#222731;color:#e8ecf0;border:1px solid #333a45;border-radius:6px;padding:6px 12px;margin:6px 6px 6px 0;cursor:pointer}
 button.primary{background:var(--accent);color:#06110f;border-color:var(--accent);font-weight:600}button.danger{color:#ff5a5f}
 label{display:flex;flex-direction:column;gap:4px;color:#aeb6c0;margin-bottom:8px}label.row{flex-direction:row;align-items:center;gap:8px}
 input,select{background:#0f1216;color:#e8ecf0;border:1px solid #333a45;border-radius:6px;padding:6px 8px}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 14px}
-.chart small{color:#8b94a0}.chart svg{width:100%;height:80px;background:#101318;border-radius:4px}
+.chart small{color:var(--muted)}.chart svg{width:100%;height:80px;background:#101318;border-radius:4px}
 svg.map{width:100%;max-height:420px}code{font-size:12px;color:#8fe8d6}
 @media print{.gamebar,nav,button,.banner{display:none}.app{height:auto}body{background:#fff;color:#000}.card,.stat{background:#fff;color:#000}}
 /* Overlay-Widgets innerhalb von Kacheln */
@@ -211,3 +211,10 @@ details summary{cursor:pointer;margin:6px 0}
 .mfd-list .toolbar b{min-width:220px}
 .dashbox{container-type:inline-size}.dashbox>.wdash.fixed{inset:0;height:100%;width:auto;max-width:100%;margin:auto}
 label.row.sub{margin-left:26px}
+
+/* Dashboards und Overlay-Kennzeichnung */
+.boards{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.boards button{margin:0}
+.activebar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:13px;color:var(--muted)}.activebar button{margin:0;padding:3px 10px}
+.tiles .card.floating,.tiles.edit .card.floating{border-color:var(--accent);border-width:2px}
+.picker{margin-bottom:12px}.picker ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px}
+.picker li{display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--sub);padding:5px 8px}.picker li label{margin:0;flex:1;color:inherit}.picker li button{margin:0;padding:2px 8px;font-size:12px}

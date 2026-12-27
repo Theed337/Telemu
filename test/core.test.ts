@@ -1,3 +1,4 @@
+import { addBoard, fitBoards, removeBoard } from '../src/core/boards';
 import { crc32, simhubPackage } from '../src/core/simhub';
 import { radio } from '../src/core/engine/radio';
 import { autoDesign, classOf } from '../src/core/dash';
@@ -742,4 +743,17 @@ test('SimHub-Export: gültiges ZIP, nur bekannte Werte, fehlende Felder gemeldet
   assert.ok(dash.Screens[0].Items.length > 20);
   assert.ok(dash.Screens[0].Items.every((i: any) => Object.keys(i)[0] === '$type' && i.Left >= 0 && i.Left + i.Width <= dash.BaseWidth && i.Top + i.Height <= dash.BaseHeight));
   assert.match(JSON.stringify(dash), /DataCorePlugin\.GameData\.SpeedKmh/);
+});
+
+test('Mehrere Dashboards: anlegen, löschen, kaputte Daten', () => {
+  const known = (id: string) => id !== 'weg';
+  assert.equal(fitBoards({ list: [] }, known), null);
+  const b = fitBoards({ active: 'x', list: [{ id: 'race', name: 'Rennen', tiles: [{ id: 'fuel', x: 0, y: 0, w: 4, h: 5 }, { id: 'weg', x: 0, y: 0, w: 4, h: 5 }] }] }, known)!;
+  assert.equal(b.active, 'race');
+  assert.equal(b.list[0].tiles.length, 1);
+  const two = addBoard(b, 'Meins', []);
+  assert.equal(two.active, 'own1');
+  assert.equal(addBoard(two, 'Noch eins', []).active, 'own2');
+  assert.equal(removeBoard(two, 'own1').active, 'race');
+  assert.equal(removeBoard(b, 'race'), b);
 });

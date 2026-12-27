@@ -36,7 +36,7 @@ export const PAGES: Record<string, Text2[]> = {
   dashboard: [
     ['Deine Live-Werte als Kacheln. Jede Kachel hat ein „?“ mit einer genauen Erklärung.', 'Your live values as tiles. Every tile has a “?” with a detailed explanation.'],
     ['Oben wählst du eine fertige Anordnung (Rennen, Training, Boxenmauer). Mit „Dashboard anpassen“ verschiebst du Kacheln am Titel, ziehst sie an der Ecke größer und fügst welche hinzu.', 'Pick a preset at the top (race, practice, pit wall). With “Customize” you drag tiles by the title, resize them at the corner and add more.'],
-    ['Das Symbol ⧉ legt eine Kachel als Fenster über das Spiel.', 'The ⧉ symbol puts a tile on top of the game as a window.']],
+    ['Der Knopf „⧉ Overlay“ legt eine Kachel als Fenster über das Spiel; „✓ Overlay“ und der helle Rahmen zeigen, dass sie gerade aktiv ist. Oben kannst du eigene Dashboards anlegen.', 'The “⧉ Overlay” button puts a tile on top of the game; “✓ Overlay” and the bright border show it is active. You can create your own dashboards at the top.']],
   camera: [
     ['Die Webcam erkennt dein Gesicht. Daraus macht Telemu zwei Dinge: Kopfbewegungen für die Spielkamera und deinen Sitzabstand für die FOV-Empfehlung. Beides einzeln schaltbar.', 'The webcam finds your face. Telemu uses it for two things: head movement for the game camera and your seat distance for the FOV advice. Each can be switched separately.'],
     ['Head-Tracking braucht das kostenlose Programm OpenTrack, das die Bewegung an das Spiel weitergibt.', 'Head tracking needs the free program OpenTrack to pass the movement to the game.'],

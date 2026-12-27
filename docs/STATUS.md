@@ -75,3 +75,5 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 - 0.50: Funksprüche mit Testdaten geprüft, nicht in einem Rennen. Schaltlicht-Schwellen sind fest (72 bis 97,5 % der Höchstdrehzahl).
 
 - 0.51.0 SimHub-Export (.simhubdash): umgesetzt, ZIP/JSON per Test geprüft, **noch nicht in SimHub geöffnet**. Formatangaben aus y-lohse/simhub-dash-editor (Formatnotizen) und xorob0/OpenDash (MIT); kein Code übernommen. Nicht enthalten: Einblendungen, Banner, Bilder, Lenkrad-Teile, Telemu-eigene Werte (Plugin wäre nötig).
+
+- 0.52.0: Schrift, mehrere Dashboards, Overlay-Kennzeichnung. Im Demo-Modus unter Linux mit Screenshots geprüft; Darstellung unter Windows (Segoe UI, Skalierung) noch nicht.

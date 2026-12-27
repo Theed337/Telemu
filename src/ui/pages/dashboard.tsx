@@ -1,6 +1,7 @@
 /** Baukasten-Dashboard: Kacheln hinzufügen, entfernen, frei verschieben und in der Größe ändern. */
 import { useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { arrange, clamp, flow, type Box } from '../../core/layout';
+import { addBoard, fitBoards, removeBoard, MAX_BOARDS, type Board, type Boards } from '../../core/boards';
 import { t, fmt, fmtTime, fmtClock } from '../i18n';
 import { call, type PageProps } from '../bridge';
 import { widgets } from '../widgets';
@@ -49,17 +50,36 @@ function load(): Box[] {
   return PRESETS.race;
 }
 
+const PRESET_IDS = Object.keys(PRESETS);
+/** Gespeicherte Dashboards; beim ersten Mal die drei Vorlagen, wobei das bisherige Layout erhalten bleibt. */
+function loadBoards(lang: PageProps['lang']): Boards {
+  try {
+    const saved = fitBoards(JSON.parse(localStorage.getItem('boards') ?? 'null'), (id) => !!TITLES[id]);
+    if (saved) return saved;
+  } catch { /* neu anlegen */ }
+  let current = 'race';
+  try { const k = localStorage.getItem('dashPreset') ?? ''; if (PRESETS[k]) current = k; } catch { /* Rennen */ }
+  const mine = load();
+  return { active: current, list: PRESET_IDS.map((id) => ({ id, name: t(lang, 'preset_' + id), tiles: id === current ? mine : PRESETS[id] })) };
+}
+
 export function Dashboard({ state, snap, lang, refresh }: PageProps) {
-  const [layout, setLayout] = useState(load);
+  const [boards, setBoards] = useState(() => loadBoards(lang));
+  const board: Board = boards.list.find((b) => b.id === boards.active) ?? boards.list[0];
+  const save = (next: Boards) => { setBoards(next); try { localStorage.setItem('boards', JSON.stringify(next)); } catch { /* nicht gespeichert */ } };
+  const withTiles = (tiles: Box[]): Boards => ({ ...boards, list: boards.list.map((b) => (b.id === board.id ? { ...b, tiles } : b)) });
+  const [drafted, setLayout] = useState<Box[] | null>(null);
+  const layout = drafted ?? board.tiles;
   const [edit, setEdit] = useState(false);
-  const store = (next: Box[]) => { setLayout(next); try { localStorage.setItem('layout', JSON.stringify(next)); } catch { /* nicht gespeichert */ } };
+  const store = (next: Box[]) => { setLayout(null); save(withTiles(next)); };
   const [info, setInfo] = useState('');
   // Einrasten nur auf Wunsch: sonst folgt die Kachel stufenlos der Maus und lässt die anderen stehen
   const [snapOn, setSnapOn] = useState(() => { try { return localStorage.getItem('dashSnap') === 'on'; } catch { return false; } });
-  const [preset, setPreset] = useState(() => { try { const k = localStorage.getItem('dashPreset') ?? ''; return PRESETS[k] ? k : 'race'; } catch { return 'race'; } });
-  const [sure, setSure] = useState(false);
-  const choose = (k: string) => { setPreset(k); try { localStorage.setItem('dashPreset', k); } catch { /* nur bis zum Neustart */ } store(PRESETS[k]); };
-  const reset = () => { if (!sure) { setSure(true); setTimeout(() => setSure(false), 4000); return; } setSure(false); choose(preset); };
+  const [sure, setSure] = useState('');
+  // gefährliche Knöpfe erst beim zweiten Klick ausführen
+  const twice = (what: string, run: () => void) => { if (sure !== what) { setSure(what); setTimeout(() => setSure(''), 4000); return; } setSure(''); run(); };
+  const create = (tiles: Box[]) => { setLayout(null); save(addBoard(boards, `${t(lang, 'boardNew')} ${boards.list.length + 1}`, tiles)); setEdit(true); };
+  const add = (id: string) => store([...layout, { ...sized(id, 4), x: 0, y: Math.max(0, ...layout.map((x) => x.y + x.h)) }]);
   const grid = useRef<HTMLDivElement>(null);
   const drag = useRef<{ box: Box; before: Box[]; next: Box[]; px: number; py: number; size: boolean } | null>(null);
   // Ziehen am Titel verschiebt, Ziehen an der Ecke ändert die Größe
@@ -129,28 +149,44 @@ export function Dashboard({ state, snap, lang, refresh }: PageProps) {
         rows={[...data.frame.cars].sort((a, b) => a.place - b.place).map((c) => [c.place, c.isPlayer ? <b>{c.driver}</b> : c.driver, c.vehicle, `${c.className} P${c.classPlace}`, c.laps, fmtTime(c.lastLap), fmtTime(c.bestLap), c.inPits ? 'PIT' : ''])} />;
     }
   };
-  const free = Object.keys(TITLES).filter((id) => !layout.some((x) => x.id === id));
+  // Kacheln und Overlays heißen nicht immer gleich
+  const win = (id: string) => WINDOW[id] ?? id;
+  const isFloating = (id: string) => !!overlays[win(id)]?.on;
+  const float = (name: string) => call('popout', name).then(refresh);
+  const overlayName = (name: string) => t(lang, TITLES[Object.keys(WINDOW).find((k) => WINDOW[k] === name) ?? name] ?? 'w_' + name);
+  const active = Object.keys(overlays).filter((n) => overlays[n].on);
   return (
     <>
+      <div className="boards">
+        {boards.list.map((b) => <button key={b.id} className={b.id === board.id ? 'primary' : ''} onClick={() => { setLayout(null); save({ ...boards, active: b.id }); }}>{b.name || '–'}</button>)}
+        {boards.list.length < MAX_BOARDS && <button onClick={() => create([])}>+ {t(lang, 'boardAdd')}</button>}
+      </div>
       <div className="toolbar">
-        {Object.keys(PRESETS).map((k) => <button key={k} onClick={() => choose(k)}>{t(lang, 'preset_' + k)}</button>)}
-        <span>{!live && data && <small>{t(lang, 'stale')}</small>}</span>
-        {Object.values(overlays).some((o) => o.on) && <button className={state.edit ? 'primary' : ''} onClick={() => call('setEdit', !state.edit).then(refresh)}>{t(lang, 'editMode')}</button>}
-        {edit && <select value="" onChange={(e) => e.target.value && store([...layout, { ...sized(e.target.value, 4), x: 0, y: Math.max(0, ...layout.map((x) => x.y + x.h)) }])}>
-          <option value="">{t(lang, 'addTile')}</option>{free.map((id) => <option key={id} value={id}>{t(lang, TITLES[id])}</option>)}</select>}
+        {edit && <input value={board.name} maxLength={24} aria-label={t(lang, 'boardName')} onChange={(e) => save({ ...boards, list: boards.list.map((b) => (b.id === board.id ? { ...b, name: e.target.value } : b)) })} />}
+        {edit && boards.list.length < MAX_BOARDS && <button onClick={() => create(layout)}>{t(lang, 'duplicate')}</button>}
+        {edit && boards.list.length > 1 && <button className="danger" onClick={() => twice('del', () => { setLayout(null); save(removeBoard(boards, board.id)); })}>{t(lang, sure === 'del' ? 'boardDelSure' : 'boardDel')}</button>}
+        {edit && PRESETS[board.id] && <button className={sure === 'reset' ? 'danger' : ''} onClick={() => twice('reset', () => store(PRESETS[board.id]))}>{t(lang, sure === 'reset' ? 'dashResetSure' : 'dashReset')}</button>}
         {edit && <label className="row"><input type="checkbox" checked={snapOn} onChange={(e) => { setSnapOn(e.target.checked); try { localStorage.setItem('dashSnap', e.target.checked ? 'on' : ''); } catch { /* gilt bis zum Neustart */ } }} />{t(lang, 'snapGrid')}</label>}
-        <button className={sure ? 'danger' : ''} onClick={reset}>{t(lang, sure ? 'dashResetSure' : 'dashReset')}</button>
+        <span>{!live && data && <small>{t(lang, 'stale')}</small>}</span>
+        {!!active.length && <button className={state.edit ? 'primary' : ''} onClick={() => call('setEdit', !state.edit).then(refresh)}>{t(lang, 'editMode')}</button>}
         <button className={edit ? 'primary' : ''} onClick={() => setEdit(!edit)}>{t(lang, edit ? 'done' : 'customize')}</button>
       </div>
+      {!!active.length && <div className="activebar"><b>{t(lang, 'overlaysOn', [active.length])}</b>{active.map((n) => <button key={n} title={t(lang, 'overlayOff')} onClick={() => float(n)}>{overlayName(n)} ✕</button>)}</div>}
+      {edit && <div className="card picker"><h2>{t(lang, 'pickTiles')}</h2><ul>{Object.keys(TITLES).map((id) => {
+        const here = layout.some((x) => x.id === id);
+        return <li key={id}><label className="row"><input type="checkbox" checked={here} onChange={() => (here ? store(layout.filter((x) => x.id !== id)) : add(id))} /><Icon name={TILE_ICON[id]} />{t(lang, TITLES[id])}</label>
+          <button className={isFloating(id) ? 'primary' : ''} onClick={() => float(win(id))}>{t(lang, isFloating(id) ? 'isOverlay' : 'asOverlay')}</button></li>;
+      })}</ul></div>}
+      {!layout.length && !edit && <p>{t(lang, 'boardEmpty')}</p>}
       {edit && <p><small>{t(lang, 'layoutHint')}</small></p>}
       {snap?.box && snap.box.lapsLeft <= 5 && <div className={'boxcall' + (snap.box.lapsLeft ? '' : ' now')}>{boxText(lang, snap.box)}</div>}
       {info && <HelpDialog lang={lang} title={t(lang, TITLES[info])} body={TILES[info] ?? []} close={() => setInfo('')} />}
       <div ref={grid} className={'tiles' + (edit ? ' edit' : '')} style={{ '--rows': Math.max(0, ...layout.map((x) => x.y + x.h)) } as CSSProperties}>
         {layout.map((tile) => (
-          <section key={tile.id} data-tile={tile.id} data-title={t(lang, TITLES[tile.id])} className={`card t-${tile.id}`} style={{ '--x': tile.x, '--y': tile.y, '--w': tile.w, '--h': tile.h } as CSSProperties}>
+          <section key={tile.id} data-tile={tile.id} data-title={t(lang, TITLES[tile.id])} className={`card t-${tile.id}` + (isFloating(tile.id) ? ' floating' : '')} style={{ '--x': tile.x, '--y': tile.y, '--w': tile.w, '--h': tile.h } as CSSProperties}>
             <h2 onPointerDown={(e) => down(e, tile, false)} onPointerMove={move} onPointerUp={up}><Icon name={TILE_ICON[tile.id]} />{t(lang, TITLES[tile.id])}
               <button className="pop info" title={t(lang, 'whatIs')} onClick={() => setInfo(tile.id)}>?</button>
-              <button className={'pop' + (overlays[WINDOW[tile.id] ?? tile.id]?.on ? ' primary' : '')} title={t(lang, 'popout')} onClick={() => call('popout', WINDOW[tile.id] ?? tile.id).then(refresh)}>⧉</button>{edit && <span className="tools">
+              <button className={'pop' + (isFloating(tile.id) ? ' primary' : '')} title={t(lang, isFloating(tile.id) ? 'overlayOff' : 'popout')} onClick={() => float(win(tile.id))}>{isFloating(tile.id) ? '✓ Overlay' : '⧉ Overlay'}</button>{edit && <span className="tools">
               <button title={t(lang, 'delete')} onClick={() => store(layout.filter((x) => x.id !== tile.id))}>✕</button></span>}</h2>
             <div className="body">{content(tile.id)}</div>
             {edit && <i className="grip" onPointerDown={(e) => down(e, tile, true)} onPointerMove={move} onPointerUp={up} />}

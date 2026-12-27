@@ -1,5 +1,7 @@
 # Änderungen
 
+**Neu in 0.52:** Schärfere Schrift (Pixel-Look nur noch bei Überschriften und großen Werten). Eigene Dashboards anlegen, benennen, duplizieren und löschen. Aktive Overlays sind markiert und oben aufgelistet; beim Anpassen zeigt eine Liste alle Kacheln.
+
 **Neu in 0.51:** Im Lenkrad-Dash gibt es „Für SimHub exportieren“. Das speichert dein Dash als .simhubdash-Datei für Geräte, die SimHub ansteuert (Gratisversion reicht). Felder ohne passenden SimHub-Wert werden ausgelassen und in der App genannt.
 
 **Neu in 0.50:** Sprechender Renningenieur (Rundenzeit, Bestzeit, Position, Abstände, Schaden, Überhitzung, Track Limits, Strafen; jede Meldung einzeln zuschaltbar, unter Ansagen). Neue Fenster: Delta-Balken und Schaltlicht.
