@@ -1,7 +1,7 @@
 /** Telemu-Setup: speichert die Lernstände und schreibt die neuen Setup-Dateien. Eigene Setups bleiben unberührt. */
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
-import { carMatches, carOfSetup, fileName, folderMatches } from '../core/engine/setupNames';
+import { carMatches, carOfSetup, fileName, folderMatches, stamped } from '../core/engine/setupNames';
 import { learn, next, offsetsFor, readParams, weatherOf, writeSetup, type Feeling, type LapStats, type Project } from '../core/engine/setupCoach';
 
 interface Store {
@@ -32,11 +32,24 @@ export function createSetupLearn(file: string, setupDir: () => string, log: (e: 
   const readyAt = new Map<string, number>();
   const ready = (p: Project) => { p.status = 'ready'; readyAt.set(p.id, exits); };
 
-  /** nur Dateien anlegen oder ersetzen, die von Telemu stammen */
+  /** Nur Telemu-Dateien anlegen oder ersetzen. Jede Änderung bekommt Datum und Uhrzeit in den Namen, die vorige Datei wird entfernt. */
   function writeOut(p: Project) {
-    const target = join(setupDir(), p.folder, p.out);
-    if (existsSync(target) && !isTelemu(readFileSync(target, 'latin1'))) throw new Error('err_setup_foreign');
-    writeFileSync(target, writeSetup(baseText(p), offsetsFor(p)), 'latin1');
+    const path = (name: string) => join(setupDir(), p.folder, name);
+    const before = existsSync(path(p.out)) ? readFileSync(path(p.out), 'latin1') : null;
+    if (before !== null && !isTelemu(before)) throw new Error('err_setup_foreign');
+    const text = writeSetup(baseText(p), offsetsFor(p));
+    if (text === before) return;
+    const at = new Date(), name = stamped(p.out, at), target = path(name);
+    if (name !== p.out && existsSync(target) && !isTelemu(readFileSync(target, 'latin1'))) throw new Error('err_setup_foreign');
+    writeFileSync(target, text, 'latin1');
+    if (name !== p.out && before !== null) unlinkSync(path(p.out));
+    p.out = name;
+    const values = (t: string) => new Map([...t.matchAll(/^\[(.+)\]\s*$|^([A-Za-z0-9_]+)=(-?\d+)\/\//gm)].reduce<{ section: string; list: [string, string][] }>(
+      (o, m) => { if (m[1]) o.section = m[1]; else o.list.push([`${o.section} · ${m[2].replace('Setting', '')}`, m[3]]); return o; }, { section: '', list: [] }).list);
+    const old = before === null ? null : values(before);
+    const changes = old ? [...values(text)].filter(([k, v]) => old.get(k) !== v).map(([k, v]) => `${k}: ${old.get(k) ?? '–'} → ${v}`) : [];
+    const why = before === null ? 'created' : p.status === 'locked' ? 'locked' : p.change?.why ?? 'back';
+    p.log = [...(p.log ?? []), { at: at.toISOString(), why, value: p.change?.value ?? 0, changes }].slice(-30);
   }
 
   /** was aus einem vorhandenen Setup entstehen würde */

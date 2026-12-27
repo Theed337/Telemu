@@ -17,19 +17,20 @@ export class Community {
   private readonly sent = new Map<string, number>();
   private dropped = false;
   private readonly laps: () => ShareLap[];
+  private readonly km: () => { month: string; km: number };
   private readonly config: () => Config;
   private readonly save: () => void;
   private readonly snapshot: () => Snapshot | null;
   private readonly file: string;
   private readonly log: (e: unknown) => void;
-  constructor(config: () => Config, save: () => void, snapshot: () => Snapshot | null, file: string, log: (e: unknown) => void, laps: () => ShareLap[]) {
-    this.laps = laps;
+  constructor(config: () => Config, save: () => void, snapshot: () => Snapshot | null, file: string, log: (e: unknown) => void, laps: () => ShareLap[], km: () => { month: string; km: number }) {
+    this.laps = laps; this.km = km;
     this.config = config; this.save = save; this.snapshot = snapshot; this.file = file; this.log = log;
     try { if (existsSync(file)) this.bests = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { log(e); }
   }
 
   private account() { return this.config().accounts?.[this.config().communityHost]; }
-  view() { return { host: this.config().communityHost, registered: !!this.account(), data: this.account() ? this.data : null, error: this.error }; }
+  view() { return { km: this.km(), host: this.config().communityHost, registered: !!this.account(), data: this.account() ? this.data : null, error: this.error }; }
 
   start() {
     setInterval(() => {
@@ -78,7 +79,7 @@ export class Community {
     if (!account) return this.view();
     this.last = Date.now();
     try {
-      this.data = await this.request(this.config().communityHost, { action: 'sync', status: this.status(), bests: this.config().share ? Object.values(this.bests) : [] }, account);
+      this.data = await this.request(this.config().communityHost, { action: 'sync', status: this.status(), bests: this.config().share ? Object.values(this.bests) : [], km: this.config().share ? this.km() : null }, account);
       this.error = '';
       await this.shareLap(account);
     } catch (e) { this.error = (e as Error).message; }

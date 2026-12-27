@@ -29,6 +29,7 @@ export class Hub extends DurableObject {
       'results(grp TEXT, round TEXT, user TEXT, pos INTEGER, PRIMARY KEY(grp, round, user))',
       'laps(user TEXT, track TEXT, cls TEXT, ms INTEGER, car TEXT, data TEXT, PRIMARY KEY(user, track, cls))',
       'bests(user TEXT, track TEXT, cls TEXT, ms INTEGER, PRIMARY KEY(user, track, cls))',
+      'km(user TEXT PRIMARY KEY, month TEXT, km REAL)',
     ]) this.sql.exec(`CREATE TABLE IF NOT EXISTS ${table}`);
   }
 
@@ -85,6 +86,13 @@ export class Hub extends DurableObject {
       this.run('INSERT INTO bests VALUES (?, ?, ?, ?) ON CONFLICT(user, track, cls) DO UPDATE SET ms = excluded.ms WHERE excluded.ms < bests.ms', me, text(b.track), text(b.cls, 30), Math.round(b.ms));
     }
 
+    // Kilometer des laufenden Monats; ohne Zustimmung wird der Eintrag gelöscht
+    const k = body.km, month = k && /^\d{4}-\d{2}$/.test(k.month) ? k.month : null;
+    if (month && Number.isFinite(k.km) && k.km >= 0 && k.km <= 100_000) this.run('INSERT OR REPLACE INTO km VALUES (?, ?, ?)', me, month, k.km);
+    else if (k === null) this.run('DELETE FROM km WHERE user = ?', me);
+    const ranking = month ? this.all('SELECT u.id, u.name, k.km FROM km k JOIN users u ON u.id = k.user WHERE k.month = ? ORDER BY k.km DESC', month)
+      .filter((r) => this.circle(me).has(r.id)).slice(0, 100).map((r) => ({ name: r.name, km: r.km, me: r.id === me })) : [];
+
     const bests = (id) => this.all('SELECT track, cls, ms FROM bests WHERE user = ? ORDER BY track LIMIT 100', id);
     const rows = this.all('SELECT f.state, f.a, u.* FROM friends f JOIN users u ON u.id = CASE WHEN f.a = ? THEN f.b ELSE f.a END WHERE f.a = ? OR f.b = ?', me, me, me);
     const friends = rows.filter((r) => r.state === 'yes').map((r) => ({ ...this.person(r, now, false), bests: bests(r.id) }));
@@ -113,7 +121,7 @@ export class Hub extends DurableObject {
         const going = this.all('SELECT u.id, u.name FROM rsvp r JOIN users u ON u.id = r.user WHERE r.event = ?', e.id);
         return { id: e.id, title: e.title, track: e.track, type: e.type, start: e.start, note: e.note, by: e.by, group: e.grp, mine: e.owner === me, going: going.map((x) => x.name), me: going.some((x) => x.id === me) };
       });
-    return { me: { name: user.name, code: user.code, about: user.about, car: user.car, track: user.track, bests: bests(me) }, friends, requests, groups, events };
+    return { me: { name: user.name, code: user.code, about: user.about, car: user.car, track: user.track, bests: bests(me) }, friends, requests, groups, events, ranking };
   }
 
   do_profile(user, b) {
@@ -242,6 +250,7 @@ export class Hub extends DurableObject {
   do_dropLaps(user) { this.run('DELETE FROM laps WHERE user = ?', user.id); }
 
   do_deleteAccount(user) {
+    this.run('DELETE FROM km WHERE user = ?', user.id);
     this.run('DELETE FROM laps WHERE user = ?', user.id);
     const me = user.id;
     for (const g of this.all('SELECT id FROM groups_ WHERE owner = ?', me)) this.dropGroup(g.id);

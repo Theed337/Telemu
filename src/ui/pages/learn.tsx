@@ -9,6 +9,7 @@ import type { Preview } from '../../main/setupLearn';
 export function SetupLearn({ lang, files }: { lang: Lang; files: string[] }) {
   const [store, setStore] = useState<{ active: string; unknown?: string; missing?: { track: string; car: string } | null; waiting?: number; projects: Project[] }>({ active: '', projects: [] });
   const [setup, setSetup] = useState(''), [error, setError] = useState('');
+  const when = (iso: string) => new Date(iso).toLocaleString(lang, { dateStyle: 'short', timeStyle: 'short' });
   const load = () => call<typeof store>('learnList').then(setStore);
   useEffect(() => { void load(); const timer = setInterval(load, 2000); return () => clearInterval(timer); }, []);
   const fail = (e: unknown) => setError(t(lang, /err_setup_\w+/.exec(String(e))?.[0] ?? 'err_setup_write'));
@@ -50,6 +51,11 @@ export function SetupLearn({ lang, files }: { lang: Lang; files: string[] }) {
               {p.status === 'locked' || p.status === 'done' ? <button onClick={() => void run('learnAction', p.id, 'unlock')}>{t(lang, 'learnUnlock')}</button> : <button onClick={() => void run('learnAction', p.id, 'lock')}>{t(lang, 'learnLock')}</button>}
               <button className="danger" onClick={() => { if (confirm(t(lang, 'learnRemoveAsk'))) void run('learnRemove', p.id); }}>{t(lang, 'delete')}</button>
             </div>
+            {!!p.log?.length && <>
+              <p><b>{t(lang, 'logLast', [when(p.log[p.log.length - 1].at)])}</b></p>
+              <Table head={[t(lang, 'cWhen'), t(lang, 'logWhy'), t(lang, 'logWhat')]} rows={p.log.slice(-6).reverse().map((e) => [when(e.at),
+                ['created', 'locked', 'back'].includes(e.why) ? t(lang, 'log_' + e.why) : t(lang, 'why_' + e.why, [e.value]), e.changes.join(', ') || '–'])} />
+            </>}
             {p.history.length > 0 && <Table head={[t(lang, 'learnChange'), t(lang, 'learnDelta'), t(lang, 'learnResult')]} rows={p.history.slice(-8).map((h) => [t(lang, 'step_' + h.id), `${h.delta > 0 ? '+' : ''}${h.delta.toFixed(3)} s`, t(lang, h.kept ? 'learnKept' : 'learnReverted')])} />}
           </div>);
       })}

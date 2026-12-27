@@ -48,5 +48,10 @@ test('Telemu-Setups: zwei Kopien, Lernen ohne Klicks, Standard-Datei, nur das pa
   assert.equal(learner.poll(), null);
   writeFileSync(join(dir, 'Monza', 'standard.svm'), bmw, 'latin1');
   assert.equal(learner.poll(), 'created');
-  assert.ok(readdirSync(join(dir, 'Monza')).includes('Telemu_MONZA_BMW_Regen.svm'));
+  assert.ok(readdirSync(join(dir, 'Monza')).some((n) => /^Telemu_MONZA_BMW_Regen_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}\.svm$/.test(n)));
+  // die geänderte Datei ersetzt die alte, und das Protokoll nennt die Werte
+  assert.equal(readdirSync(join(dir, 'Spa')).length, 3);
+  assert.ok(readdirSync(join(dir, 'Spa')).includes(dry.out));
+  assert.equal(dry.log![0].why, 'created');
+  assert.ok(dry.log!.at(-1)!.changes.length > 0);
 });

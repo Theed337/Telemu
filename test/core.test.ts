@@ -1,3 +1,4 @@
+import { stamped } from '../src/core/engine/setupNames';
 import { photoWheel, fitItem } from '../src/core/dash';
 import { idealLap } from '../src/core/engine/ideal';
 import { addBoard, fitBoards, removeBoard } from '../src/core/boards';
@@ -782,4 +783,19 @@ test('Lenkrad-Foto: Bild und Knöpfe überstehen das Speichern', () => {
   assert.equal(back.ratio, '5:3');
   assert.equal(back.pages[0].items[0].image, 'abc123def456');
   assert.equal(back.pages[0].items[1].bind, 'Rad|4');
+});
+
+test('Ideal-Runde: Abschnitt aus ungültiger Runde nur auf sauberer Linie', () => {
+  const lap = (v1: number, side = 0) => Array.from({ length: 401 }, (_, i) => {
+    const d = i * 5, t = d <= 850 ? d / v1 : 850 / v1 + (d - 850) / 50, brake = d >= 1000 && d < 1100;
+    return { d, t, v: 200, th: brake ? 0 : 1, br: brake ? 1 : 0, st: 0, g: 4, rpm: 7000, x: d, z: d > 100 && d < 600 ? side : 0 };
+  });
+  assert.ok(idealLap([lap(50)], undefined, [lap(55)])!.gain > 1);
+  assert.equal(idealLap([lap(50)], undefined, [lap(55, 20)])!.gain, 0);
+});
+
+test('Telemu-Setup: Dateiname trägt Datum und Uhrzeit, ein alter Stempel wird ersetzt', () => {
+  const at = new Date(2026, 11, 27, 15, 4);
+  assert.equal(stamped('Telemu_SPA_BMW_Sonnig.svm', at), 'Telemu_SPA_BMW_Sonnig_2026-12-27_15-04.svm');
+  assert.equal(stamped('Telemu_SPA_BMW_Sonnig_2026-01-02_03-04.svm', at), 'Telemu_SPA_BMW_Sonnig_2026-12-27_15-04.svm');
 });

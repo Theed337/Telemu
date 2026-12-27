@@ -4,7 +4,9 @@ import { parseLmuControls } from '../core/lmuControls';
 import { openTrackProfile } from '../core/opentrack';
 import { execFile as runFile, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
+import type { Sample } from '../core/types';
 import { idealLap } from '../core/engine/ideal';
+import type { OwnLap } from '../core/storage';
 import { coach, paceNotes, parseReference, type CoachInfo, type ReferenceLap } from '../core/engine/coach';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { DiagRecorder } from './diag';
@@ -275,14 +277,28 @@ let setupLearn: ReturnType<typeof createSetupLearn>;
 let coachCache: { key: string; info: CoachInfo | null } = { key: '', info: null };
 let coachChecked = 0;
 /** Vergleichsrunde (eigene Ideal-Runde oder schnellste Runde) und die Hinweise zur zuletzt gefahrenen. */
-function coachData(laps: NonNullable<ReturnType<Storage['coachLaps']>>, own: { id: number; time: number }[]) {
+const traces = new Map<string, Sample[]>();
+/** Fahrverläufe bleiben im Speicher: nach jeder Runde werden alle neu verglichen */
+function cachedTrace(l: OwnLap) {
+  const key = `${l.id}|${l.sessionId}|${l.time}`;
+  let t = traces.get(key);
+  if (!t) { if (traces.size > 600) traces.clear(); traces.set(key, t = storage.trace(l.id)); }
+  return t;
+}
+function coachData(laps: NonNullable<ReturnType<Storage['coachLaps']>>, own: OwnLap[]) {
   const fastest = storage.trace(laps.ref.id), last = storage.trace(laps.last.id);
-  const ideal = idealLap(own.map((l) => storage.trace(l.id)), own[0]?.time);
+  const sorted = [...own.filter((l) => l.clean), ...own.filter((l) => !l.clean)];
+  const ideal = idealLap(own.filter((l) => l.clean).map(cachedTrace), own[0]?.clean ? own[0].time! : undefined, own.filter((l) => !l.clean).map(cachedTrace));
   // eine schnellere fremde Referenzrunde bleibt Vorbild, sonst die eigene Ideal-Runde
   const useIdeal = !!ideal && ideal.time < laps.ref.time;
   const ref = useIdeal ? ideal.samples : fastest;
   return { ref, last, tips: coach(ref, last), refTime: useIdeal ? ideal.time : laps.ref.time, lapTime: laps.last.time ?? last.at(-1)?.t ?? 0,
-    refName: !useIdeal && laps.ref.source === 'reference' ? laps.ref.vehicle : '', ideal: ideal && { time: ideal.time, gain: ideal.gain, laps: ideal.laps, sections: ideal.sections } };
+    refName: !useIdeal && laps.ref.source === 'reference' ? laps.ref.vehicle : '', ideal: ideal && { time: ideal.time, gain: ideal.gain, laps: ideal.laps, sections: ideal.sections },
+    // Bremspunkt, Gang und Tempo je Kurve samt der Runde, aus der sie stammen
+    corners: useIdeal ? paceNotes(ref, ref, []).map((n) => {
+      const part = ideal.parts.find((p) => n.d >= p.from && n.d < p.to), lap = part && sorted[part.lap];
+      return { n: n.n, d: Math.round(n.d), dir: n.dir, gear: n.gear, kmh: n.kmh, started: lap?.started ?? '', time: lap?.time ?? null };
+    }) : [] };
 }
 /** Runden-Coach: höchstens alle 2 s nachsehen, neu rechnen nur bei neuer Runde oder Referenz. */
 function coachFor(s: Snapshot): CoachInfo | null {
@@ -511,7 +527,7 @@ const api: Record<string, (...a: any[]) => unknown> = {
     if (!laps) return null;
     const demo = session.source === 'demo';
     const c = coachData(laps, settings.coachIdeal ? storage.ownLaps(session.track, session.className, session.vehicle, demo) : []);
-    return { refId: laps.ref.id, lapId: laps.last.id, lapSession: laps.last.sessionId, refTime: c.refTime, lapTime: c.lapTime, refName: c.refName, tips: c.tips, ideal: c.ideal };
+    return { refId: laps.ref.id, lapId: laps.last.id, lapSession: laps.last.sessionId, refTime: c.refTime, lapTime: c.lapTime, refName: c.refName, tips: c.tips, ideal: c.ideal, corners: c.corners };
   },
   /** Eigene Runde als Datei weitergeben (Strecke, Klasse, Fahrverlauf; keine Kontodaten). */
   async lapExport(lapId: number, sessionId: number) {
@@ -643,7 +659,10 @@ async function start() {
   community = new Community(() => settings, save, () => snapshot, join(dataDir(), 'bests.json'), log, () => storage.shareLaps().map((l) => ({
     track: l.track, cls: l.className, ms: Math.round(l.time * 1000), car: l.vehicle,
     data: () => gzipSync(JSON.stringify({ telemu: 'lap', version: 1, track: l.track, className: l.className, vehicle: l.vehicle, driver: '', time: l.time, trackLength: l.trackLength ?? 0, samples: storage.trace(l.id) } satisfies ReferenceLap)).toString('base64'),
-  })));
+  })), () => {
+    const now = new Date();
+    return { month: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`, km: storage.kmSince(new Date(now.getFullYear(), now.getMonth(), 1).toISOString()) };
+  });
   community.start();
   server = new OverlayServer(__dirname);
   server.image = (key) => (Object.hasOwn(settings.images, key) ? settings.images[key] : undefined);

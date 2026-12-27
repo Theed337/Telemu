@@ -14,7 +14,8 @@ import type { Tip } from '../../core/engine/coach';
 
 interface Compare { ref: Sample[]; cmp: Sample[]; delta: { d: number; dt: number }[]; corners: Corner[] }
 type Opt = { id: number; label: string };
-interface Help { refId: number; lapId: number; lapSession: number; refTime: number; lapTime: number; refName: string; tips: Tip[]; ideal: { time: number; gain: number; laps: number } | null }
+interface Help { refId: number; lapId: number; lapSession: number; refTime: number; lapTime: number; refName: string; tips: Tip[]; ideal: { time: number; gain: number; laps: number } | null;
+  corners: { n: number; d: number; dir: 'left' | 'right' | ''; gear: number; kmh: number; started: string; time: number | null }[] }
 const REF = '#35e0c2', CMP = '#ffb020';
 
 export function Analysis({ lang, state }: PageProps) {
@@ -67,6 +68,12 @@ export function Analysis({ lang, state }: PageProps) {
   const x0 = Math.min(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), w = Math.max(...xs) - x0, h = z1 - z0, r = Math.max(w, h) / 80;
   return (
     <div className="cards">
+      {!!help?.corners.length && <Card title={t(lang, 'bestCorners')} wide>
+        <Table head={[t(lang, 'bcCorner'), t(lang, 'bcBrake'), t(lang, 'bcGear'), t(lang, 'bcSpeed'), t(lang, 'bcFrom')]} rows={help.corners.map((c) => [
+          `${c.n}${c.dir ? ` · ${t(lang, 'say_' + c.dir)}` : ''}`, `${c.d} m`, c.gear, `${c.kmh} km/h`,
+          c.started ? `${new Date(c.started).toLocaleString(lang, { dateStyle: 'short', timeStyle: 'short' })}${c.time ? ` · ${fmtTime(c.time)}` : ''}` : '–'])} />
+        <p><small>{t(lang, 'bcNote')}</small></p>
+      </Card>}
       <Card title={t(lang, 'coach')} tag={t(lang, 'calculated')} wide>
         {!help && <p>{t(lang, 'coachWait')}</p>}
         {help && <>

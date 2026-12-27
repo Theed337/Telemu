@@ -83,3 +83,5 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 - 0.54.0: Lenkrad-Foto mit Knöpfen (Seite Overlays → Lenkrad); im Demo-Aufbau geprüft, nicht mit echtem Lenkrad und OBS.
 
 - 0.54.1: Bremszonen und Delta auf der Outlap an der Fahrt vom 27.12. nachgerechnet; im Spiel noch nicht gehört.
+
+- 0.55.0: Ideal-Runde aus allen Runden (an echten Spa-Daten gerechnet), Kilometer-Rangliste (Vermittler lokal geprüft), Setup-Protokoll (Test). Oberfläche und LMU-Setup-Wahl mit neuem Dateinamen noch nicht am PC geprüft.

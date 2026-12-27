@@ -5,6 +5,7 @@ import type { ProfileLap } from './engine/profile';
 
 export interface SessionRow { id: number; started: string; track: string; type: string; vehicle: string; className: string; source: string; laps: number; best: number | null; place: number; classPlace: number }
 export interface CoachLap { id: number; sessionId: number; time: number; source: string; vehicle: string }
+export interface OwnLap { id: number; sessionId: number; time: number | null; clean: number; started: string }
 export type LapRow = Omit<LapRecord, 'samples'> & { id: number };
 
 export class Storage {
@@ -70,13 +71,20 @@ export class Storage {
     const ref = pick(demo ? "s.source='demo'" : "s.source!='demo'", 'l.time ASC');
     return ref && last ? { ref, last } : null;
   }
-  /** Eigene gültige Runden für die Ideal-Runde, die schnellste zuerst; möglichst nur das aktuelle Auto. */
-  ownLaps(track: string, className: string, vehicle: string, demo: boolean): { id: number; time: number }[] {
-    const ids = (car: boolean) => this.db.prepare(`SELECT l.id, l.time FROM laps l JOIN sessions s ON s.id=l.sessionId
-      WHERE s.track=? AND s.className=? ${car ? 'AND s.vehicle=?' : ''} AND ${demo ? "s.source='demo'" : "s.source NOT IN ('demo','reference','imported')"}
-      AND l.valid=1 AND l.pit=0 AND l.time IS NOT NULL ORDER BY l.time LIMIT 30`).all(...(car ? [track, className, vehicle] : [track, className])) as { id: number; time: number }[];
-    const own = ids(true);
-    return own.length >= 2 ? own : ids(false);
+  /** Alle eigenen Runden für die Ideal-Runde, möglichst nur das aktuelle Auto. `clean` = gültig ohne Box; die zuerst, die schnellste vorn. */
+  ownLaps(track: string, className: string, vehicle: string, demo: boolean): OwnLap[] {
+    const rows = (car: boolean) => this.db.prepare(`SELECT l.id, l.sessionId, l.time, (l.valid=1 AND l.pit=0 AND l.time IS NOT NULL) AS clean, s.started
+      FROM laps l JOIN sessions s ON s.id=l.sessionId WHERE s.track=? AND s.className=? ${car ? 'AND s.vehicle=?' : ''} AND ${demo ? "s.source='demo'" : "s.source NOT IN ('demo','reference','imported')"}
+      ORDER BY l.id DESC`).all(...(car ? [track, className, vehicle] : [track, className])) as unknown as OwnLap[];
+    let own = rows(true);
+    if (own.filter((l) => l.clean).length < 1) own = rows(false);
+    return [...own.filter((l) => l.clean).sort((a, b) => a.time! - b.time!).slice(0, 100), ...own.filter((l) => !l.clean).slice(0, 200)];
+  }
+  /** Gefahrene Kilometer seit `since` (ISO), nur echte Runden. */
+  kmSince(since: string): number {
+    const r = this.db.prepare(`SELECT COALESCE(SUM(s.trackLength), 0) AS m FROM laps l JOIN sessions s ON s.id=l.sessionId
+      WHERE s.source NOT IN ('demo','reference','imported') AND s.started>=?`).get(since) as { m: number };
+    return Math.round(r.m / 100) / 10;
   }
   /** Schnellste selbst gefahrene Runde je Strecke und Klasse, zum Teilen. */
   shareLaps(): { id: number; track: string; className: string; vehicle: string; trackLength: number; time: number }[] {

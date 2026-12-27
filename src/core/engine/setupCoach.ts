@@ -165,6 +165,8 @@ export interface Project {
   status: 'measure' | 'ready' | 'testing' | 'done' | 'locked';
   offsets: Record<string, number>; change: Change | null; baseLaps: LapStats[]; testLaps: LapStats[];
   blocked: string[]; history: Step[]; feeling?: Feeling; note: '' | 'conditions';
+  /** wann die Datei zuletzt geändert wurde und was sich dabei geändert hat */
+  log?: { at: string; why: string; value: number; changes: string[] }[];
 }
 export const weatherOf = (l: { wet: number }) => (l.wet > 0.15 ? 'wet' as const : 'dry' as const);
 

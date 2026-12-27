@@ -41,3 +41,7 @@ export function carMatches(car: string, gameCar: string): boolean {
 
 export const fileName = (folder: string, car: string, purpose: 'race' | 'quali', weather: 'dry' | 'wet') =>
   `Telemu_${trackCode(folder)}_${car}${purpose === 'quali' ? '_Quali' : ''}_${weather === 'wet' ? 'Regen' : 'Sonnig'}.svm`;
+
+const two = (n: number) => String(n).padStart(2, '0');
+/** Dateiname mit Datum und Uhrzeit der letzten Änderung; ein früherer Zeitstempel wird ersetzt. */
+export const stamped = (name: string, at: Date) => `${name.replace(/(_\d{4}-\d{2}-\d{2}_\d{2}-\d{2})?\.svm$/i, '')}_${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}_${two(at.getHours())}-${two(at.getMinutes())}.svm`;

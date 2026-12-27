@@ -10,9 +10,9 @@ interface Best { track: string; cls: string; ms: number }
 interface Person { id: string; name: string; about: string; car: string; track: string; online: boolean; status: Status | null; bests?: Best[] }
 interface Group { id: string; kind: 'team' | 'league'; name: string; code: string; owner: boolean; members: Person[]; plan: { drivers?: unknown[] } | null; standings?: { name: string; points: number; rounds: number; wins: number }[]; rounds?: string[] }
 interface Event { id: string; title: string; track: string; type: string; start: number; note: string; by: string; group: string | null; mine: boolean; going: string[]; me: boolean }
-interface Data { me: { name: string; code: string; about: string; car: string; track: string; bests: Best[] }; friends: Person[]; requests: { id: string; name: string }[]; groups: Group[]; events: Event[] }
-interface View { host: string; registered: boolean; data: Data | null; error: string }
-type Tab = 'friends' | 'laps' | 'teams' | 'league' | 'events';
+interface Data { me: { name: string; code: string; about: string; car: string; track: string; bests: Best[] }; friends: Person[]; requests: { id: string; name: string }[]; groups: Group[]; events: Event[]; ranking?: { name: string; km: number; me: boolean }[] }
+interface View { km: { month: string; km: number }; host: string; registered: boolean; data: Data | null; error: string }
+type Tab = 'friends' | 'laps' | 'teams' | 'league' | 'events' | 'km';
 const TYPES = ['hotlap', 'quali', 'sprint', 'endurance', 'communityRace', 'privateRace', 'teamRace', 'season'];
 
 export function CommunityPage({ state, lang, refresh }: PageProps) {
@@ -34,7 +34,7 @@ export function CommunityPage({ state, lang, refresh }: PageProps) {
   const confirm = (key: string, label: string, go: () => void) =>
     <button className="danger" onClick={() => (sure === key ? (setSure(''), go()) : setSure(key))}>{sure === key ? t(lang, 'sure') : label}</button>;
 
-  if (!view.registered) return <Start lang={lang} busy={busy} host={state.settings.relay} problem={problem} join={(n, i) => void run(call<View>('communityJoin', n, i))} />;
+  if (!view.registered) return <><div className="cards"><Kilometres lang={lang} own={view.km} ranking={[]} shared={false} /></div><Start lang={lang} busy={busy} host={state.settings.relay} problem={problem} join={(n, i) => void run(call<View>('communityJoin', n, i))} /></>;
   const d = view.data;
   if (!d) return <div className="cards"><Card title={t(lang, 'community')} wide><p>{view.host}</p>{problem}<button onClick={() => run(call<View>('communitySync'))}>{t(lang, 'retry')}</button>{' '}<button className="danger" onClick={() => run(call<View>('communityForget'))}>{t(lang, 'cForget')}</button></Card></div>;
 
@@ -58,9 +58,10 @@ export function CommunityPage({ state, lang, refresh }: PageProps) {
           <button className="primary" onClick={() => act('answer', { id: r.id, accept: true })}>{t(lang, 'accept')}</button><button onClick={() => act('answer', { id: r.id, accept: false })}>{t(lang, 'decline')}</button></div>)}
       </Card>}
       <div className="tabs" style={{ gridColumn: '1 / -1' }}>
-        {(['friends', 'laps', 'teams', 'league', 'events'] as const).map((k) => <button key={k} className={tab === k ? 'sel' : ''} onClick={() => setTab(k)}>{t(lang, 'tab_' + k)}{k === 'friends' && d.friends.length ? ` · ${d.friends.length}` : ''}</button>)}
+        {(['friends', 'laps', 'teams', 'league', 'events', 'km'] as const).map((k) => <button key={k} className={tab === k ? 'sel' : ''} onClick={() => setTab(k)}>{t(lang, 'tab_' + k)}{k === 'friends' && d.friends.length ? ` · ${d.friends.length}` : ''}</button>)}
       </div>
       {tab === 'friends' && <Friends d={d} lang={lang} act={act} doing={doing} confirm={confirm} />}
+      {tab === 'km' && <Kilometres lang={lang} own={view.km} ranking={d.ranking ?? []} shared={state.settings.share} />}
       {tab === 'laps' && <CommunityLaps lang={lang} />}
       {(tab === 'teams' || tab === 'league') && <Groups kind={tab === 'teams' ? 'team' : 'league'} d={d} lang={lang} act={act} doing={doing} share={share} confirm={confirm} />}
       {tab === 'events' && <Events d={d} lang={lang} act={act} confirm={confirm} />}
@@ -73,6 +74,18 @@ export function CommunityPage({ state, lang, refresh }: PageProps) {
         </Card>
       </details>
     </div>
+  );
+}
+
+function Kilometres({ lang, own, ranking, shared }: { lang: 'de' | 'en'; own: View['km']; ranking: NonNullable<Data['ranking']>; shared: boolean }) {
+  const month = new Date(`${own.month}-15`).toLocaleDateString(lang, { month: 'long', year: 'numeric' });
+  const km = (v: number) => `${v.toLocaleString(lang, { maximumFractionDigits: 1 })} km`;
+  return (
+    <Card title={t(lang, 'kmTitle', [month])} wide>
+      <div className="bigcode">{km(own.km)}</div>
+      {ranking.length > 0 && <Table head={['P', t(lang, 'driver'), 'km']} rows={ranking.map((r, i) => [i + 1, r.me ? <b>{r.name}</b> : r.name, km(r.km)])} />}
+      <p><small>{t(lang, shared ? 'kmNote' : 'kmLocal')}</small></p>
+    </Card>
   );
 }
 

@@ -1,5 +1,11 @@
 # Änderungen
 
+**Neu in 0.55.0**
+- Die Ideal-Runde nimmt alle deine Runden. Abschnitte ungültiger Runden zählen, wenn du dort auf der Linie einer gültigen Runde warst.
+- Rundenanalyse: „Deine Bestwerte je Kurve“ mit Bremspunkt, Gang, Scheiteltempo und Herkunftsrunde.
+- Community: neuer Tab „Kilometer“ mit Rangliste je Kalendermonat.
+- Mein Setup: Protokoll mit Datum, Uhrzeit und geänderten Werten. Die Telemu-Datei trägt Datum und Uhrzeit im Namen und ersetzt die vorige. Mit „so lassen“ bleibt sie stehen.
+
 **Neu in 0.54.1**
 - Bremsen, kurz nachlassen und neu treten zählt als eine Kurve. Vor der Bus Stop kam vorher eine zweite Ansage mit falschem Gang und Tempo.
 - Auf der Runde aus Box oder Garage wird kein Delta mehr angezeigt.
