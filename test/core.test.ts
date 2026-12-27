@@ -1,3 +1,4 @@
+import { encodeTga24 } from '../src/core/livery/iracing';
 import { SpeedWatch, StoppedWatch } from '../src/core/engine/race';
 import { FieldMemory } from '../src/core/engine/field';
 import { setupView } from '../src/core/engine/setupView';
@@ -836,4 +837,12 @@ test('Rennleitung: Tempo erst nach Nachlauf und einmal je Gelbphase, stehendes A
   assert.equal(s.check(f(135, 502)), null);
   assert.equal(s.check(f(139, 503)), 'A');
   assert.equal(s.check(f(150, 503)), null);
+});
+
+test('iRacing-Lackierung: 24 Bit mit RLE, Farben bleiben gleich', () => {
+  const width = 300, height = 3, data = new Uint8ClampedArray(width * height * 4);
+  for (let i = 0; i < width * height; i++) data.set([i % 300 < 200 ? 10 : i % 251, 20, 30 + (i % 2) * (i % 300 > 250 ? 1 : 0), 255], i * 4);
+  const out = encodeTga24({ width, height, data });
+  assert.equal(out[2], 10); assert.equal(out[16], 24);
+  assert.deepEqual(decodeTga(out).data, data);
 });

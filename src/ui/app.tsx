@@ -169,7 +169,7 @@ function App() {
   const lang = state.settings.lang;
   // Seiten, die nur mit LMU etwas tun, verschwinden bei iRacing und AC EVO
   const other = (snap?.frame.session ? snap.frame.game : state.settings.game === 'auto' || state.settings.game === 'lmu' ? 'lmu' : state.settings.game) !== 'lmu';
-  const shown = modules.filter((m) => !other || !['setups', 'livery', 'recordings'].includes(m.id));
+  const shown = modules.filter((m) => !other || !['setups', 'recordings', ...((snap?.frame.session ? snap.frame.game : state.settings.game) === 'iracing' ? [] : ['livery'])].includes(m.id));
   const Page = (shown.find((m) => m.id === page) ?? shown[0]).page;
   const link = state.settings.demo ? null : snap?.link ?? null;
   const connected = !!snap?.frame.session || link?.state === 'noSession';

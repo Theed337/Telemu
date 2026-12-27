@@ -1,5 +1,8 @@
 # Änderungen
 
+**Neu in 0.60.0**
+- Lackierungs-Editor: „Für iRacing speichern“ (car_<Kundennummer>.tga in Dokumente\iRacing\paint). Noch nicht mit iRacing getestet.
+
 **Neu in 0.59.0**
 - Community → „Rennleitung“ für Ligarennen: FCY mit Countdown, Tempolimit mit Überwachung, automatische Gelbphase bei stehendem Auto, Zurückrunden, Strafen und Protokoll. Dazu Ansagen und ein Overlay.
 - Telemu greift nicht ins Spiel ein; einhalten müssen die Fahrer selbst.

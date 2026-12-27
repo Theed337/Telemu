@@ -30,7 +30,7 @@ const empty: Design = { size: 2048, base: '#1b2a41', elements: [] };
 
 interface Saved { id: string; name: string; thumb: string; active: boolean }
 
-export function Livery({ lang }: PageProps) {
+export function Livery({ lang, state }: PageProps) {
   const [saved, setSaved] = useState<Saved[]>([]);
   const [current, setCurrent] = useKept('lv_current', '');
   const [title, setTitle] = useKept('lv_title', '');
@@ -298,6 +298,16 @@ export function Livery({ lang }: PageProps) {
     return () => window.removeEventListener('keydown', key);
   });
 
+  const [irCars, setIrCars] = useState<string[]>([]);
+  const [irCar, setIrCar] = useState('');
+  const [irId, setIrId] = useState(state.settings.iracingId);
+  useEffect(() => { void call<string[]>('iracingCars').then(setIrCars); }, []);
+  const exportIracing = () => guard(async () => {
+    const c = canvasOf(width, height);
+    render(c, design, template, regionBase, 'paint', null);
+    void call('setSettings', { iracingId: irId });
+    setMsg(t(lang, 'exported', [await call<string>('iracingExport', encodeTga(c.getContext('2d')!.getImageData(0, 0, width, height)), irCar, irId)]));
+  });
   const exportAll = (toGame: boolean, auto = false) => guard(async () => {
     const tga = (which: Target) => {
       const c = canvasOf(width, height);
@@ -531,6 +541,14 @@ export function Livery({ lang }: PageProps) {
           <button className="primary" disabled={!template} onClick={() => exportAll(true)}>{t(lang, 'exportGame')}</button>
           <button onClick={() => guard(async () => { if (!(await call<boolean>('liveryFolder'))) setMsg(t(lang, 'noGameDir')); })}>{t(lang, 'openFolder')}</button>
           <button disabled={!template} onClick={() => exportAll(false)}>{t(lang, 'exportFile')}</button>
+          <details><summary>{t(lang, 'irTitle')}</summary>
+            {irCars.length ? <>
+              <select value={irCar} onChange={(e) => setIrCar(e.target.value)}><option value="">{t(lang, 'irCar')}</option>{irCars.map((c) => <option key={c}>{c}</option>)}</select>{' '}
+              <input value={irId} maxLength={9} placeholder={t(lang, 'irId')} style={{ width: 130 }} onChange={(e) => setIrId(e.target.value.replace(/\D/g, ''))} />{' '}
+              <button disabled={!template || !irCar || !irId} onClick={exportIracing}>{t(lang, 'irSave')}</button>
+              <p><small>{t(lang, 'irHint')}</small></p>
+            </> : <p><small>{t(lang, 'irNone')}</small></p>}
+          </details>
           <button disabled={!template} onClick={() => call('liverySave', JSON.stringify({ ...design, template: template?.name }))}>{t(lang, 'saveProject')}</button>
           <label className="row" title={t(lang, 'liveHint')}><input type="checkbox" checked={liveGame} disabled={!template} onChange={(e) => setLiveGame(e.target.checked)} />{t(lang, 'liveGame')}</label>
         </div>
