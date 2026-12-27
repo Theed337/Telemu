@@ -8,7 +8,7 @@ import { CommunityLaps } from './shared';
 interface Status { state: string; track?: string; type?: string; car?: string; pos?: number; lap?: number; fuel?: number; ve?: number; box?: number }
 interface Best { track: string; cls: string; ms: number }
 interface Person { id: string; name: string; about: string; car: string; track: string; online: boolean; status: Status | null; bests?: Best[] }
-interface Group { id: string; kind: 'team' | 'league'; name: string; code: string; owner: boolean; members: Person[]; plan: { drivers?: unknown[] } | null; standings?: { name: string; points: number; rounds: number; wins: number }[]; rounds?: string[] }
+interface Group { id: string; kind: 'team' | 'league'; name: string; code: string; owner: boolean; members: Person[]; plan: { drivers?: unknown[] } | null; standings?: { id: string; fix?: number; name: string; points: number; rounds: number; wins: number }[]; rounds?: string[] }
 interface Event { id: string; title: string; track: string; type: string; start: number; note: string; by: string; group: string | null; mine: boolean; going: string[]; me: boolean }
 interface Data { me: { name: string; code: string; about: string; car: string; track: string; bests: Best[] }; friends: Person[]; requests: { id: string; name: string }[]; groups: Group[]; events: Event[]; ranking?: { name: string; km: number; me: boolean }[] }
 interface View { km: { month: string; km: number }; host: string; registered: boolean; data: Data | null; error: string }
@@ -188,7 +188,11 @@ function Groups({ kind, d, lang, act, doing, share, confirm }: Social & { kind: 
               <span><span className={m.online ? 'dot on' : 'dot'} />{m.name}</span>, doing(m), m.status?.pos ?? '–', m.status?.lap ?? '–', m.status?.fuel != null ? `${m.status.fuel} l` : '–', m.status?.ve != null ? `${m.status.ve} %` : '–', m.status?.box ?? '–'])} />
             <button onClick={() => sharePlan(g)}>{t(lang, 'cSharePlan')}</button> {g.plan?.drivers && <button onClick={() => takePlan(g)}>{t(lang, 'cTakePlan')}</button>}
           </> : <>
-            <Table head={['P', t(lang, 'driver'), t(lang, 'cPoints'), t(lang, 'cRounds'), t(lang, 'cWins')]} rows={(g.standings ?? []).map((r, i) => [i + 1, r.name, r.points, r.rounds, r.wins])} />
+            <Table head={['P', t(lang, 'driver'), t(lang, 'cPoints'), t(lang, 'cRounds'), t(lang, 'cWins')]} rows={(g.standings ?? []).map((r, i) => [i + 1, r.name, r.points.toLocaleString(lang), r.rounds, r.wins])} />
+            {g.owner && <details><summary>{t(lang, 'cAdjust')}</summary>
+              {(g.standings ?? []).map((r) => <label key={r.id} className="row">{r.name}<input key={r.fix ?? 0} type="number" step="0.5" style={{ width: 80 }} defaultValue={r.fix ?? 0} onBlur={(e) => Number(e.target.value) !== (r.fix ?? 0) && act('adjust', { id: g.id, user: r.id, points: Number(e.target.value) })} /></label>)}
+              <p><small>{t(lang, 'cAdjustHint')}</small></p>
+            </details>}
             {g.owner && <details><summary>{t(lang, 'cEnterResult')}</summary>
               <p><input value={round[g.id] ?? ''} placeholder={t(lang, 'cRoundName')} onChange={(e) => setRound({ ...round, [g.id]: e.target.value })} /></p>
               {g.members.map((m) => <label key={m.id} className="row">{m.name}<input type="number" min="1" max="100" style={{ width: 70 }} value={places[g.id + m.id] ?? ''} onChange={(e) => setPlaces({ ...places, [g.id + m.id]: Number(e.target.value) })} /></label>)}

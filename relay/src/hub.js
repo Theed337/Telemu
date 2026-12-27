@@ -30,6 +30,7 @@ export class Hub extends DurableObject {
       'laps(user TEXT, track TEXT, cls TEXT, ms INTEGER, car TEXT, data TEXT, PRIMARY KEY(user, track, cls))',
       'bests(user TEXT, track TEXT, cls TEXT, ms INTEGER, PRIMARY KEY(user, track, cls))',
       'km(user TEXT PRIMARY KEY, month TEXT, km REAL)',
+      'adjust(grp TEXT, user TEXT, points REAL, PRIMARY KEY(grp, user))',
     ]) this.sql.exec(`CREATE TABLE IF NOT EXISTS ${table}`);
   }
 
@@ -108,6 +109,11 @@ export class Hub extends DurableObject {
           const row = table.get(r.id) ?? table.set(r.id, { name: r.name, points: 0, rounds: 0, wins: 0 }).get(r.id);
           row.points += POINTS[r.pos - 1] ?? 0; row.rounds++; if (r.pos === 1) row.wins++;
         }
+        for (const a of this.all('SELECT user, points FROM adjust WHERE grp = ?', g.id)) {
+          const row = table.get(a.user);
+          if (row) { row.points += a.points; row.fix = a.points; }
+        }
+        for (const [id, row] of table) row.id = id;
         out.standings = [...table.values()].sort((a, b) => b.points - a.points || b.wins - a.wins);
         out.rounds = [...new Set(results.map((r) => r.round))];
       }
@@ -164,7 +170,7 @@ export class Hub extends DurableObject {
 
   dropGroup(id) {
     for (const e of this.all('SELECT id FROM events WHERE grp = ?', id)) this.run('DELETE FROM rsvp WHERE event = ?', e.id);
-    for (const q of ['DELETE FROM events WHERE grp = ?', 'DELETE FROM results WHERE grp = ?', 'DELETE FROM members WHERE grp = ?', 'DELETE FROM groups_ WHERE id = ?']) this.run(q, id);
+    for (const q of ['DELETE FROM events WHERE grp = ?', 'DELETE FROM results WHERE grp = ?', 'DELETE FROM adjust WHERE grp = ?', 'DELETE FROM members WHERE grp = ?', 'DELETE FROM groups_ WHERE id = ?']) this.run(q, id);
   }
   do_leaveGroup(user, b) {
     const g = this.one('SELECT * FROM groups_ WHERE id = ?', text(b.id));
@@ -194,6 +200,16 @@ export class Hub extends DurableObject {
       if (Number.isInteger(r?.pos) && r.pos >= 1 && r.pos <= 100 && this.one('SELECT 1 FROM members WHERE grp = ? AND user = ?', g.id, text(r.id)))
         this.run('INSERT OR IGNORE INTO results VALUES (?, ?, ?, ?)', g.id, round, text(r.id), r.pos);
     }
+  }
+
+  /** Punktekorrektur des Ligaleiters in halben Schritten; 0 entfernt sie. */
+  do_adjust(user, b) {
+    const g = this.one("SELECT * FROM groups_ WHERE id = ? AND kind = 'league'", text(b.id)), who = text(b.user);
+    if (!g || g.owner !== user.id) throw new Fail('forbidden', 403);
+    const points = Math.round(Number(b.points) * 2) / 2;
+    if (!Number.isFinite(points) || Math.abs(points) > 1000 || !this.one('SELECT 1 FROM members WHERE grp = ? AND user = ?', g.id, who)) throw new Fail('name');
+    if (points) this.run('INSERT OR REPLACE INTO adjust VALUES (?, ?, ?)', g.id, who, points);
+    else this.run('DELETE FROM adjust WHERE grp = ? AND user = ?', g.id, who);
   }
 
   do_createEvent(user, b) {
@@ -255,7 +271,7 @@ export class Hub extends DurableObject {
     const me = user.id;
     for (const g of this.all('SELECT id FROM groups_ WHERE owner = ?', me)) this.dropGroup(g.id);
     for (const e of this.all('SELECT id FROM events WHERE owner = ?', me)) this.run('DELETE FROM rsvp WHERE event = ?', e.id);
-    for (const q of ['DELETE FROM events WHERE owner = ?', 'DELETE FROM rsvp WHERE user = ?', 'DELETE FROM members WHERE user = ?', 'DELETE FROM results WHERE user = ?', 'DELETE FROM bests WHERE user = ?', 'DELETE FROM users WHERE id = ?']) this.run(q, me);
+    for (const q of ['DELETE FROM events WHERE owner = ?', 'DELETE FROM rsvp WHERE user = ?', 'DELETE FROM members WHERE user = ?', 'DELETE FROM results WHERE user = ?', 'DELETE FROM adjust WHERE user = ?', 'DELETE FROM bests WHERE user = ?', 'DELETE FROM users WHERE id = ?']) this.run(q, me);
     this.run('DELETE FROM friends WHERE a = ? OR b = ?', me, me);
   }
 }

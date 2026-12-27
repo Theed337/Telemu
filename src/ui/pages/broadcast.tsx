@@ -1,7 +1,7 @@
 /** Broadcast-Overlays für OBS und eigener Overlay-Baukasten. */
 import { ReceiveCard, SendCard } from './cam';
 import { sendFocus } from '../cam';
-import { t } from '../i18n';
+import { t, fmtTime } from '../i18n';
 import { call, type PageProps } from '../bridge';
 import { FIELDS } from '../widgets';
 import { Card, Table } from './common';
@@ -45,10 +45,15 @@ export function Broadcast({ state, snap, lang, refresh }: PageProps) {
         </>}
         {tab === 'obs' && <Card title={t(lang, 'bt_obs')} wide>
           <p>{t(lang, 'bd_obs')}</p>{obsSteps}
-          {['tower', 'battle', 'ticker'].map((w) => <div key={w} className="obsrow">
+          {['tower', 'averages', 'battle', 'ticker'].map((w) => <div key={w} className="obsrow">
             <div><b>{t(lang, 'w_' + w)}</b><p><small>{t(lang, 'ob_' + w)}</small></p></div>
             <div className="row"><code>{url(w)}</code>{copy(url(w))}</div>{desktop(w)}
           </div>)}
+        </Card>}
+        {tab === 'obs' && <Card title={t(lang, 'avgTitle')} wide>
+          {snap?.field?.averages.length
+            ? <Table head={[t(lang, 'driver'), t(lang, 'cClass'), t(lang, 'avgShort'), t(lang, 'bestLap'), t(lang, 'lap')]} rows={snap.field.averages.map((a) => [a.driver, a.className, fmtTime(a.avg), fmtTime(a.best), a.laps])} />
+            : <p><small>{t(lang, 'avgNone')}</small></p>}
         </Card>}
         {tab === 'pip' && <Card title={t(lang, 'bt_pip')} wide>
           <p>{t(lang, 'pipHelp2')}</p>

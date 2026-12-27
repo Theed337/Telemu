@@ -87,3 +87,5 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 - 0.55.0: Ideal-Runde aus allen Runden (an echten Spa-Daten gerechnet), Kilometer-Rangliste (Vermittler lokal geprüft), Setup-Protokoll (Test). Oberfläche und LMU-Setup-Wahl mit neuem Dateinamen noch nicht am PC geprüft.
 
 - 0.56.0: grafische Setup-Ansicht, mit der BMW-Datei vom PC im Browser geprüft, nicht in der installierten App.
+
+- 0.57.0: sechs Ergänzungen (Teamhinweis, Rundenschnitt, Tower, Punktekorrektur, Dash-Logo, LMU-Seiten ausblenden); Tests, aber noch nicht im Spiel geprüft.

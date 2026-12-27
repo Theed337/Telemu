@@ -1,3 +1,4 @@
+import { FieldMemory } from '../src/core/engine/field';
 import { setupView } from '../src/core/engine/setupView';
 import { stamped } from '../src/core/engine/setupNames';
 import { photoWheel, fitItem } from '../src/core/dash';
@@ -807,4 +808,16 @@ test('Setup-Ansicht: Anpassung mit Klartext aus anderem Setup, sonst nur Stufen'
   assert.deepEqual(rows[0], { section: 'FRONTLEFT', key: 'PressureSetting', base: '135 kPa', steps: 1, now: '138 kPa' });
   assert.deepEqual([rows[1].steps, rows[1].now], [-1, null]);
   assert.equal(rows[2].steps, 0);
+});
+
+test('Feld: Rundenschnitt ohne Ausreißer, Gegangene bleiben außerhalb des Rennens stehen', () => {
+  const car = (driver: string, laps: number, lastLap: number, inPits = false) => ({ driver, className: 'GT3', laps, lastLap, bestLap: lastLap, inPits } as never);
+  const frame = (et: number, cars: never[]) => ({ source: 'live' as const, player: null, cars, session: { track: 'Spa', type: 'practice' as const, currentET: et } as never });
+  const m = new FieldMemory();
+  m.update(frame(1, [car('A', 0, 0), car('B', 0, 0)]));
+  m.update(frame(2, [car('A', 1, 100), car('B', 1, 101)]));
+  m.update(frame(3, [car('A', 2, 102), car('B', 1, 101)]));
+  const out = m.update(frame(4, [car('A', 3, 200)]));
+  assert.equal(out.averages.find((a) => a.driver === 'A')!.avg, 101);
+  assert.deepEqual(out.gone.map((c) => c.driver), ['B']);
 });

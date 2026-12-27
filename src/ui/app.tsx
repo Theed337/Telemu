@@ -10,7 +10,7 @@ import { readDevices } from './devices';
 import { noteText } from './widgets';
 import { Fragment, useEffect, useState, useRef } from 'react';
 import { call, onSnapshot, type AppState } from './bridge';
-import { t } from './i18n';
+import { t , type Lang } from './i18n';
 import { HelpDialog, Intro, IracingRisk, Welcome } from './help';
 import { PAGES } from './helptext';
 import { Icon } from './pages/common';
@@ -162,7 +162,10 @@ function App() {
   const [noIracing, setNoIracing] = useState(false);
   if (!state) return null;
   const lang = state.settings.lang;
-  const Page = (modules.find((m) => m.id === page) ?? modules[0]).page;
+  // Seiten, die nur mit LMU etwas tun, verschwinden bei iRacing und AC EVO
+  const other = (snap?.frame.session ? snap.frame.game : state.settings.game === 'auto' || state.settings.game === 'lmu' ? 'lmu' : state.settings.game) !== 'lmu';
+  const shown = modules.filter((m) => !other || !['setups', 'livery', 'recordings'].includes(m.id));
+  const Page = (shown.find((m) => m.id === page) ?? shown[0]).page;
   const link = state.settings.demo ? null : snap?.link ?? null;
   const connected = !!snap?.frame.session || link?.state === 'noSession';
   const diag = link && state ? `${t(state.settings.lang, 'l_diag')}: ${link.state} · code ${link.code ?? '–'} · game ${link.gameVersion ?? '–'} · cars ${link.vehicles ?? '–'} · v${state.version}${link.error ? ' · ' + link.error : ''}` : '';
@@ -177,9 +180,9 @@ function App() {
       )}
       <nav>
         <h1>TELE<span>MU</span></h1>
-        {modules.map((m, i) => (
+        {shown.map((m, i) => (
           <Fragment key={m.id}>
-            {m.group !== modules[i - 1]?.group && <h3>{t(lang, m.group)}</h3>}
+            {m.group !== shown[i - 1]?.group && <h3>{t(lang, m.group)}</h3>}
             <button className={m.id === page ? 'active' : ''} onClick={() => setPage(m.id)}><Icon name={m.id} />{t(lang, m.id)}</button>
           </Fragment>
         ))}
@@ -201,6 +204,7 @@ function App() {
             {state.update.status === 'ready' && <button className="primary" onClick={() => call('installUpdate')}>{t(lang, 'installNow')}</button>}
           </div>
         )}
+        <TeamHint lang={lang} sharing={state.settings.share} on={() => void call('setSettings', { share: true }).then(refresh).then(() => call('communitySync'))} />
         {state.settings.demo && <div className="banner">{t(lang, 'demoBanner')}</div>}
         {connected && snap?.frame.game && snap.frame.game !== 'lmu' && <div className="banner">{t(lang, 'note_' + snap.frame.game)}</div>}
         {link && link.state !== 'ok' && link.state !== 'noSession' && (
@@ -215,5 +219,20 @@ function App() {
       </main>
     </div>
   );
+}
+/** Teamrennen in den nächsten zwei Stunden (oder gerade), aber es wird nichts geteilt. */
+function TeamHint({ lang, sharing, on }: { lang: Lang; sharing: boolean; on: () => void }) {
+  const [title, setTitle] = useState('');
+  useEffect(() => {
+    if (sharing) { setTitle(''); return; }
+    const check = () => void call<{ data: { events: { title: string; start: number; group: string | null; me: boolean }[]; groups: { id: string; kind: string }[] } | null }>('community').then((v) => {
+      const teams = new Set(v.data?.groups.filter((g) => g.kind === 'team').map((g) => g.id));
+      const now = Date.now();
+      setTitle(v.data?.events.find((e) => e.group && teams.has(e.group) && e.start - now < 7_200_000 && now - e.start < 86_400_000 / 2)?.title ?? '');
+    }).catch(() => {});
+    check(); const timer = setInterval(check, 60_000); return () => clearInterval(timer);
+  }, [sharing]);
+  if (!title || sharing) return null;
+  return <div className="banner update"><b>{t(lang, 'teamHint', [title])}</b><button className="primary" onClick={on}>{t(lang, 'teamHintOn')}</button></div>;
 }
 createRoot(document.getElementById('root')!).render(location.hash === '#editor' ? <EditorWindow /> : <App />);

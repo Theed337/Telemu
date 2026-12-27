@@ -1,5 +1,13 @@
 # Änderungen
 
+**Neu in 0.57.0**
+- Hinweis bei Teamrennen, wenn dein Team nichts von dir sieht.
+- Broadcast: Rundenschnitt aller Autos, auch als OBS-Overlay.
+- Zeitenturm: wer im Training oder Quali geht, bleibt ausgegraut stehen.
+- Liga: Punktekorrektur in halben Schritten.
+- Lenkrad-Dash zeigt in der Garage das Logo.
+- Bei iRacing und AC EVO sind Seiten ausgeblendet, die nur mit LMU funktionieren.
+
 **Neu in 0.56.0**
 - Mein Setup: „Setup am Auto“ zeigt alle Werte rund um das gezeichnete Auto. Was Telemu angepasst hat, ist grün.
 

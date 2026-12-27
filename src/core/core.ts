@@ -12,6 +12,7 @@ import { boxCall, type BoxCall } from './engine/boxCall';
 import { saving, trendPoint, type Saving, type TrendPoint } from './engine/insights';
 import { History, type HistoryPoint } from './engine/history';
 import { Spotter, type SpotterState } from './engine/spotter';
+import { FieldMemory, type FieldInfo } from './engine/field';
 import type { LmuData, TrackLine } from './sources/lmuRest';
 import type { Storage } from './storage';
 
@@ -21,6 +22,7 @@ export interface Snapshot {
   frame: Frame; plan: FuelPlan | null; advice: Advice[]; laps: Omit<LapRecord, 'samples'>[];
   delta: number | null; personalBest: number | null; stint: number;
   spotter: SpotterState;
+  field?: FieldInfo;
   saving: Saving[]; trend: TrendPoint[]; history: HistoryPoint[];
   tyres: TyreReport; inputs?: import('./rig').InputState | null; box: BoxCall | null; link?: LinkInfo | null; lmu?: LmuData | null;
   trackLine?: TrackLine | null;
@@ -55,6 +57,7 @@ export class Core {
   private inGarage = false;
   private outLap: number | null = null;
   private history = new History();
+  private field = new FieldMemory();
   private recorder = new LapRecorder();
   private distance = new DistanceClock();
   private laps: LapRecord[] = [];
@@ -118,7 +121,7 @@ export class Core {
     if (box?.reason === 'tyres' && box.lapsLeft <= 2) advice.unshift({ id: 'boxTyres', level: box.lapsLeft ? 'warn' : 'alert', values: [box.lap] });
     return {
       link: source?.link ?? null,
-      history: this.history.points, treadLimit: this.treadLimit,
+      history: this.history.points, field: this.field.update(frame), treadLimit: this.treadLimit,
       frame, plan, advice, box, spotter: this.spotter.update(frame), trend: this.trend, saving: plan ? saving(frame, plan, this.reserveLaps) : [], tyres: this.tyres.report(this.tyreTargets),
       laps: this.laps.slice(-30).map(({ samples, ...l }) => l), delta, personalBest: this.pb, stint: this.recorder.stint,
     };

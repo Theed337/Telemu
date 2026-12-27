@@ -309,7 +309,9 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
       return row([`P${c.classPlace}`, c.driver, gap === null ? '–' : (gap > 0 ? '+' : '') + gap.toFixed(race ? 1 : 3), fmtTime(c.lastLap), d === null ? '–' : (d > 0 ? '+' : '') + d.toFixed(3), fmtTime(c.bestLap)]);
     }).join('')}</table>`;
   },
-  tower: (s) => `<table>${[...s.frame.cars].sort((a, b) => a.place - b.place).slice(0, 20).map((c) => row([c.place, c.driver, c.className, c.inPits ? 'PIT' : fmtTime(c.lastLap)], c.isPlayer ? 'me' : '')).join('')}</table>`,
+  // wer im Training oder Quali gegangen ist, bleibt mit seiner Bestzeit ausgegraut stehen
+  tower: (s) => `<table>${[...s.frame.cars].sort((a, b) => a.place - b.place).slice(0, 20).map((c) => row([c.place, c.driver, c.className, c.inPits ? 'PIT' : fmtTime(c.lastLap)], c.isPlayer ? 'me' : '')).join('')}${(s.field?.gone ?? []).slice(0, 10).map((c) => row(['–', c.driver, c.className, fmtTime(c.bestLap)], 'gone')).join('')}</table>`,
+  averages: (s, l) => `<table>${row([t(l, 'driver'), t(l, 'cClass'), t(l, 'avgShort'), t(l, 'bestLap'), t(l, 'lap')])}${(s.field?.averages ?? []).slice(0, 40).map((a) => row([a.driver, a.className, fmtTime(a.avg), fmtTime(a.best), a.laps])).join('')}</table>`,
   battle: (s) => {
     const me = s.frame.cars.find((c) => c.isPlayer);
     if (!me) return '';
@@ -326,7 +328,8 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     return `<div class="ticker"><b>${esc(x.track)}</b><span>${esc(t(l, 'remaining'))} ${left === null ? '–' : fmtClock(left)}</span><span>${fmt(x.ambientC, 0)} °C / ${fmt(x.trackC, 0)} °C</span><span>${esc(t(l, 'rainNow'))} ${fmt(x.rain * 100, 0)} %</span></div>`;
   },
   rig: (s, l) => dashHtml((s as Snapshot & { rig?: DashDesign }).rig ?? RIG_PRESETS.full, s, l),
-  wheel: (s, l) => dashHtml(autoDesign(fitDesign((s as Snapshot & { wheel?: DashDesign }).wheel), s.frame.player?.className), s, l, (s as Snapshot & { wheelLocal?: number }).wheelLocal),
+  // sitzt niemand im Auto (Garage), steht das Logo da statt alter Werte
+  wheel: (s, l) => (s.frame.source === 'live' && (!s.frame.player || s.frame.player.inGarage)) ? '<div class="dashlogo">TELE<span>MU</span></div>' : dashHtml(autoDesign(fitDesign((s as Snapshot & { wheel?: DashDesign }).wheel), s.frame.player?.className), s, l, (s as Snapshot & { wheelLocal?: number }).wheelLocal),
   custom: (s, l) => {
     const cfg = (s as Snapshot & { custom?: { fields: string[]; columns: number } }).custom;
     if (!cfg) return '';
