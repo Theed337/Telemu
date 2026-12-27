@@ -20,6 +20,8 @@ export function deltaTrace(ref: Sample[], cmp: Sample[], step = 10): { d: number
 }
 
 export interface Corner {
+  /** Meter, an denen gebremst wird */
+  at: number;
   n: number; from: number; to: number; loss: number; brakeDiff: number | null; minSpeedDiff: number; throttleDiff: number | null;
   findings: ('brakeEarly' | 'brakeLate' | 'slowApex' | 'throttleLate')[];
 }
@@ -63,6 +65,6 @@ export function corners(ref: Sample[], cmp: Sample[]): Corner[] {
       if (minSpeedDiff < -4) findings.push('slowApex');
       if (throttleDiff !== null && throttleDiff > 15) findings.push('throttleLate');
     }
-    return { n: i + 1, from, to, loss, brakeDiff, minSpeedDiff, throttleDiff, findings };
+    return { n: i + 1, at: z, from, to, loss, brakeDiff, minSpeedDiff, throttleDiff, findings };
   });
 }

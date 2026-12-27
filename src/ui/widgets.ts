@@ -22,10 +22,12 @@ export interface CallParts { dir: boolean; gear: boolean; kmh: boolean; tip: boo
 export const CALL_ALL: CallParts = { dir: true, gear: true, kmh: true, tip: true };
 export const noteText = (l: Lang, n: Note, parts: CallParts = CALL_ALL) => [
   parts.dir ? t(l, n.dir ? 'say_' + n.dir : 'say_corner') : '',
+  n.lift ? t(l, 'say_lift') : '',
   parts.gear && n.gear > 0 ? t(l, 'say_gear', [n.gear]) : '',
   parts.kmh && n.kmh ? t(l, 'say_kmh', [n.kmh]) : '',
   // 'line' nennt nur verlorene Zeit ohne Ursache: steht in der Liste, wird aber nicht gerufen
   parts.tip && n.tip && n.tip.code !== 'line' ? tipText(l, n.tip) : '',
+  n.then ? t(l, 'say_then', [parts.dir && n.then.dir ? t(l, n.then.dir === 'left' ? 'say_left' : 'say_right') : '', parts.gear && n.then.gear > 0 ? t(l, 'say_gear', [n.then.gear]) : '']).replace(/\s+/g, ' ').trim() : '',
 ].filter(Boolean).join(', ');
 const esc = (s: unknown) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const row = (cells: unknown[], cls = '') => `<tr class="${cls}">${cells.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`;

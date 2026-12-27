@@ -50,6 +50,7 @@ export function Sound({ lang, state, refresh }: PageProps) {
         <p><small>{t(lang, 'idealHint')}</small></p>
         {check('coachVoice', 'voiceOn')}
         {check('coachVoiceLossOnly', 'voiceLoss', !s.coachVoice)}
+        <label className="row">{t(lang, 'brakeAt')} <select value={s.coachBrake} onChange={(e) => set({ coachBrake: e.target.value })}><option value="own">{t(lang, 'brakeOwn')}</option><option value="best">{t(lang, 'brakeBest')}</option></select></label>
         <label className="row">{t(lang, 'coachLead')} <select value={s.coachLead} onChange={(e) => set({ coachLead: Number(e.target.value) })}>{[4, 6, 8].map((n) => <option key={n} value={n}>{t(lang, 'lead_' + n)}</option>)}</select></label>
         <small>{t(lang, 'callSays')}</small>
         {(['dir', 'gear', 'kmh', 'tip'] as const).map((k) => <label key={k} className="row"><input type="checkbox" checked={s.callParts[k]} disabled={!s.coachVoice} onChange={(e) => set({ callParts: { ...s.callParts, [k]: e.target.checked } })} />{t(lang, 'call_' + k)}</label>)}

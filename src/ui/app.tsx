@@ -106,10 +106,13 @@ function App() {
     const note = length ? dueNote(notes, me.lapDist, me.speedKmh, length, state.settings.coachLead) : null;
     const key = note ? `${me.lap}:${note.n}` : '';
     if (!note || key === called.current || (state.settings.coachVoiceLossOnly && !note.tip)) return;
-    // Läuft noch eine Ansage, beim nächsten Messwert erneut versuchen statt die Kurve zu verschlucken
-    if (speechSynthesis.speaking) return;
+    const sec = ((note.d - me.lapDist + length) % length) / (me.speedKmh / 3.6);
+    // Läuft noch etwas anderes, kurz warten; wird es knapp, hat die Kurve Vorrang
+    if (speechSynthesis.speaking && sec > 4) return;
     called.current = key;
-    const text = noteText(state.settings.lang, note, state.settings.callParts);
+    if (sec < 1) return;
+    // wenig Zeit: nur das Nötigste
+    const text = noteText(state.settings.lang, note, sec < 3.5 ? { ...state.settings.callParts, kmh: false, tip: false } : state.settings.callParts);
     if (text) say(text, false, true);
   }, [me?.lapDist]);
   // Renningenieur: meldet Veränderungen (Runde, Abstände, Schaden …)

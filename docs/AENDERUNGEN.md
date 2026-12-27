@@ -1,5 +1,11 @@
 # Änderungen
 
+**Neu in 0.63.0**
+- Kurvenansagen: Der Bremspunkt richtet sich standardmäßig danach, wo du meist bremst (Sound → Bremspunkt: Sicher oder Angriff).
+- Kurven, in denen man nur lupft, werden jetzt angesagt.
+- Kurz aufeinanderfolgende Kurven kommen in einem Satz („… dann rechts Gang 2“).
+- Läuft noch eine andere Ansage, hat die Kurve Vorrang; bei wenig Zeit wird sie gekürzt.
+
 **Neu in 0.62.1**
 - Setups nach Strecke sortiert (seit 0.62.0): Die aktuelle Strecke ist offen, die anderen sind eingeklappt. Auch die Auswahllisten sind nach Strecke gruppiert.
 - Behoben: Unveränderte Setup-Kopien meldeten fälschlich „Neue Werte gespeichert“.

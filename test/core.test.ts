@@ -1,3 +1,4 @@
+import { chain, ownBrakePoints } from '../src/core/engine/coach';
 import { encodeTga24 } from '../src/core/livery/iracing';
 import { SpeedWatch, StoppedWatch } from '../src/core/engine/race';
 import { FieldMemory } from '../src/core/engine/field';
@@ -845,4 +846,20 @@ test('iRacing-Lackierung: 24 Bit mit RLE, Farben bleiben gleich', () => {
   const out = encodeTga24({ width, height, data });
   assert.equal(out[2], 10); assert.equal(out[16], 24);
   assert.deepEqual(decodeTga(out).data, data);
+});
+
+test('Kurvenansagen: eigener Bremspunkt, Folgekurve im selben Satz, Lupfen wird erkannt', () => {
+  const lap = (brakeAt: number) => Array.from({ length: 400 }, (_, i) => { const d = i * 5;
+    const br = d >= brakeAt && d < brakeAt + 60 ? 0.8 : 0;
+    const lift = d >= 1200 && d < 1260;
+    return { d, t: d / 50, v: br || lift ? 150 : 250, th: br || lift ? 0.3 : 1, br, st: (d >= 560 && d < 640) || (d >= 1220 && d < 1300) ? -0.2 : 0, g: 3, rpm: 0, x: 0, z: 0 };
+  });
+  const notes = paceNotes(lap(500), lap(500), []);
+  assert.deepEqual(notes.map((n) => [n.d, !!n.lift]), [[500, false], [1200, true]]);
+  assert.equal(ownBrakePoints(notes, [lap(470), lap(470), lap(480)])[0].d, 470);
+  assert.equal(ownBrakePoints(notes, [lap(530), lap(530), lap(530)])[0].d, 500);
+  const two = [{ n: 1, d: 500, dir: 'left' as const, gear: 2 }, { n: 2, d: 640, dir: 'left' as const, gear: 2 }];
+  assert.equal(ownBrakePoints(two, [lap(500), lap(500), lap(500)])[1].d, 640);
+  const chained = chain([{ n: 1, d: 100, dir: 'left', gear: 2 }, { n: 2, d: 200, dir: 'right', gear: 3 }]);
+  assert.deepEqual([chained[0].then, chained[1].chained], [{ dir: 'right', gear: 3 }, true]);
 });
