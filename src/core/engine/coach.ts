@@ -7,7 +7,7 @@ export type TipCode = 'brakeEarly' | 'brakeLate' | 'slowApex' | 'throttleLate' |
 export interface Tip { n: number; d: number; loss: number; code: TipCode; value: number; x: number; z: number }
 /** Ansage je Bremszone der Vergleichsrunde: Richtung, Gang und gegebenenfalls der Hinweis dazu. */
 export interface Note { n: number; d: number; dir: 'left' | 'right' | ''; gear: number; kmh?: number; tip?: Tip }
-export interface CoachInfo { notes: Note[]; tips: Tip[]; refTime: number; lapTime: number; refName: string }
+export interface CoachInfo { notes: Note[]; tips: Tip[]; refTime: number; lapTime: number; refName: string; ideal?: { time: number; gain: number; laps: number; sections: number } | null }
 
 export function coach(ref: Sample[], lap: Sample[]): Tip[] {
   return corners(ref, lap).filter((c) => c.loss > 0.05).map((c) => {

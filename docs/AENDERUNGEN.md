@@ -1,5 +1,11 @@
 # Änderungen
 
+**Neu in 0.53.0**
+- Ideal-Runde: Telemu setzt aus deinen gültigen Runden je Abschnitt den schnellsten zusammen und richtet Bremspunkte, Gang, Tempo und Pieptöne danach (abschaltbar unter Ansagen).
+- Der Coach vergleicht mit der zuletzt gefahrenen Runde, auch wenn sie ungültig war. Vorher wiederholte er alte Hinweise.
+- „x Sekunden verloren“ ohne Ursache wird nicht mehr angesagt.
+- In der Box und auf der Runde aus der Box sind Kurvenansagen und Pieptöne stumm.
+
 **Neu in 0.52:** Schärfere Schrift (Pixel-Look nur noch bei Überschriften und großen Werten). Eigene Dashboards anlegen, benennen, duplizieren und löschen. Aktive Overlays sind markiert und oben aufgelistet; beim Anpassen zeigt eine Liste alle Kacheln.
 
 **Neu in 0.51:** Im Lenkrad-Dash gibt es „Für SimHub exportieren“. Das speichert dein Dash als .simhubdash-Datei für Geräte, die SimHub ansteuert (Gratisversion reicht). Felder ohne passenden SimHub-Wert werden ausgelassen und in der App genannt.

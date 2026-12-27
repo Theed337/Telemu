@@ -64,9 +64,19 @@ export class Storage {
   coachLaps(track: string, className: string, demo: boolean): { ref: CoachLap; last: CoachLap } | null {
     const pick = (sources: string, order: string) => this.db.prepare(`SELECT l.id, l.sessionId, l.time, s.source, s.vehicle FROM laps l JOIN sessions s ON s.id=l.sessionId
       WHERE s.track=? AND s.className=? AND ${sources} AND l.valid=1 AND l.pit=0 AND l.time IS NOT NULL ORDER BY ${order} LIMIT 1`).get(track, className) as CoachLap | undefined;
-    const last = pick(demo ? "s.source='demo'" : "s.source NOT IN ('demo','reference','imported')", 'l.id DESC');
+    // verglichen wird die zuletzt gefahrene Runde, auch eine ungültige: sonst wiederholen sich alte Hinweise
+    const last = this.db.prepare(`SELECT l.id, l.sessionId, l.time, s.source, s.vehicle FROM laps l JOIN sessions s ON s.id=l.sessionId
+      WHERE s.track=? AND s.className=? AND ${demo ? "s.source='demo'" : "s.source NOT IN ('demo','reference','imported')"} AND l.pit=0 ORDER BY l.id DESC LIMIT 1`).get(track, className) as CoachLap | undefined;
     const ref = pick(demo ? "s.source='demo'" : "s.source!='demo'", 'l.time ASC');
     return ref && last ? { ref, last } : null;
+  }
+  /** Eigene gültige Runden für die Ideal-Runde, die schnellste zuerst; möglichst nur das aktuelle Auto. */
+  ownLaps(track: string, className: string, vehicle: string, demo: boolean): number[] {
+    const ids = (car: boolean) => (this.db.prepare(`SELECT l.id FROM laps l JOIN sessions s ON s.id=l.sessionId
+      WHERE s.track=? AND s.className=? ${car ? 'AND s.vehicle=?' : ''} AND ${demo ? "s.source='demo'" : "s.source NOT IN ('demo','reference','imported')"}
+      AND l.valid=1 AND l.pit=0 AND l.time IS NOT NULL ORDER BY l.time LIMIT 30`).all(...(car ? [track, className, vehicle] : [track, className])) as { id: number }[]).map((r) => r.id);
+    const own = ids(true);
+    return own.length >= 2 ? own : ids(false);
   }
   /** Schnellste selbst gefahrene Runde je Strecke und Klasse, zum Teilen. */
   shareLaps(): { id: number; track: string; className: string; vehicle: string; trackLength: number; time: number }[] {

@@ -92,11 +92,16 @@ function App() {
     say(t(state.settings.lang, stage === 1 ? 'say_pitSoon' : 'say_pitNow'), false, true);
   }, [snap?.frame.player?.lapDist]);
   useEffect(() => { if (state && snap?.learn) say(t(state.settings.lang, 'say_setup_' + snap.learn.event, [snap.learn.name]), false); }, [snap?.learn?.at]);
+  // Runde aus der Box heraus: Reifen kalt, die Vorgaben passen nicht. Bis Start/Ziel bleibt der Coach still.
+  const outLap = useRef<number | null>(null);
+  const meNow = snap?.frame.player;
+  if (meNow?.inPits) outLap.current = meNow.lap;
+  else if (meNow && outLap.current !== null && meNow.lap !== outLap.current) outLap.current = null;
   // Kurvenansagen vom Coach: jede Bremszone einmal je Runde
   const called = useRef('');
   const me = snap?.frame.player, notes = snap?.coach?.notes;
   useEffect(() => {
-    if (!state?.settings.coachVoice || !me || !notes || me.inPits || me.speedKmh < 40) return;
+    if (!state?.settings.coachVoice || !me || !notes || me.inPits || outLap.current !== null || me.speedKmh < 40) return;
     const length = snap!.frame.session?.trackLength ?? 0;
     const note = length ? dueNote(notes, me.lapDist, me.speedKmh, length, state.settings.coachLead) : null;
     const key = note ? `${me.lap}:${note.n}` : '';
@@ -118,7 +123,7 @@ function App() {
   // Pieptöne bis zum Bremspunkt: vorab auf die Tonuhr gelegt, damit sie nicht ruckeln
   const beeped = useRef('');
   useEffect(() => {
-    if (!state?.settings.coachBeep || !me || !notes || me.inPits || me.speedKmh < 80) return;
+    if (!state?.settings.coachBeep || !me || !notes || me.inPits || outLap.current !== null || me.speedKmh < 80) return;
     const length = snap!.frame.session?.trackLength ?? 0;
     const next = length ? nextNote(notes, me.lapDist, length) : null;
     if (!next) return;

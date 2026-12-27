@@ -14,7 +14,7 @@ import type { Tip } from '../../core/engine/coach';
 
 interface Compare { ref: Sample[]; cmp: Sample[]; delta: { d: number; dt: number }[]; corners: Corner[] }
 type Opt = { id: number; label: string };
-interface Help { refId: number; lapId: number; lapSession: number; refTime: number; lapTime: number; refName: string; tips: Tip[] }
+interface Help { refId: number; lapId: number; lapSession: number; refTime: number; lapTime: number; refName: string; tips: Tip[]; ideal: { time: number; gain: number; laps: number } | null }
 const REF = '#35e0c2', CMP = '#ffb020';
 
 export function Analysis({ lang, state }: PageProps) {
@@ -71,6 +71,7 @@ export function Analysis({ lang, state }: PageProps) {
         {!help && <p>{t(lang, 'coachWait')}</p>}
         {help && <>
           <p>{t(lang, 'coachVs', [fmtTime(help.lapTime), fmtTime(help.refTime)])}{help.refName && ` · ${help.refName}`}</p>
+          {help.ideal && <p><b>{t(lang, 'idealInfo', [fmtTime(help.ideal.time), help.ideal.laps])}</b> · {t(lang, 'idealGain', [help.ideal.gain.toFixed(2)])}</p>}
           {!help.tips.length && <p>{t(lang, 'coachBest')}</p>}
           <div className="coach-tips">{help.tips.slice(0, 5).map((x) => (
             <div key={x.n} className={cursor === x.d ? 'sel' : ''} onClick={() => setCursor(x.d)}>

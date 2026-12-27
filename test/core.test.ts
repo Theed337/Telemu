@@ -1,3 +1,4 @@
+import { idealLap } from '../src/core/engine/ideal';
 import { addBoard, fitBoards, removeBoard } from '../src/core/boards';
 import { crc32, simhubPackage } from '../src/core/simhub';
 import { radio } from '../src/core/engine/radio';
@@ -756,4 +757,19 @@ test('Mehrere Dashboards: anlegen, löschen, kaputte Daten', () => {
   assert.equal(addBoard(two, 'Noch eins', []).active, 'own2');
   assert.equal(removeBoard(two, 'own1').active, 'race');
   assert.equal(removeBoard(b, 'race'), b);
+});
+
+test('Ideal-Runde: beste Abschnitte zusammensetzen, unpassende Übergänge verwerfen', () => {
+  // 2 km, Bremszone bei 1000 m; Zeit je Abschnitt = Länge / Tempo
+  const lap = (v1: number, v2: number, seamV = 200) => Array.from({ length: 401 }, (_, i) => {
+    const d = i * 5, v = Math.abs(d - 850) < 10 ? seamV : 200;
+    const t = d <= 850 ? d / v1 : 850 / v1 + (d - 850) / v2;
+    return { d, t, v, th: d >= 1000 && d < 1100 ? 0 : 1, br: d >= 1000 && d < 1100 ? 1 : 0, st: 0, g: 4, rpm: 7000, x: 0, z: 0 };
+  });
+  const out = idealLap([lap(50, 50), lap(55, 45)])!;
+  assert.equal(out.sections, 2);
+  assert.ok(Math.abs(out.time - (850 / 55 + 1150 / 50)) < 0.01);
+  assert.ok(out.samples.every((s, i) => !i || s.t > out.samples[i - 1].t));
+  assert.equal(idealLap([lap(50, 50), lap(55, 45, 150)])!.gain, 0);
+  assert.equal(idealLap([lap(50, 50)]), null);
 });

@@ -11,7 +11,7 @@ import { Card } from './common';
 export function Sound({ lang, state, refresh }: PageProps) {
   const s = state.settings;
   const set = (patch: object) => void call('setSettings', patch).then(refresh);
-  const check = (k: 'speech' | 'spotter' | 'spotterSwap' | 'coachVoice' | 'coachVoiceLossOnly' | 'coachBeep' | 'pitRemind', label: string = k, disabled = false) =>
+  const check = (k: 'speech' | 'spotter' | 'spotterSwap' | 'coachVoice' | 'coachIdeal' | 'coachVoiceLossOnly' | 'coachBeep' | 'pitRemind', label: string = k, disabled = false) =>
     <label className="row"><input type="checkbox" checked={s[k]} disabled={disabled} onChange={(e) => set({ [k]: e.target.checked })} />{t(lang, label)}</label>;
   // Windows liefert die Stimmenliste erst kurz nach dem Start
   const [voices, setVoices] = useState(() => voicesFor(lang));
@@ -46,6 +46,8 @@ export function Sound({ lang, state, refresh }: PageProps) {
         <div className="toolbar"><button className="primary" onClick={() => beeps(1.6, s.beepVolume, s.beepStyle)}>{t(lang, 'beepTest')}</button></div>
       </Card>
       <Card title={t(lang, 'soundCorner')}>
+        {check('coachIdeal', 'idealOn')}
+        <p><small>{t(lang, 'idealHint')}</small></p>
         {check('coachVoice', 'voiceOn')}
         {check('coachVoiceLossOnly', 'voiceLoss', !s.coachVoice)}
         <label className="row">{t(lang, 'coachLead')} <select value={s.coachLead} onChange={(e) => set({ coachLead: Number(e.target.value) })}>{[4, 6, 8].map((n) => <option key={n} value={n}>{t(lang, 'lead_' + n)}</option>)}</select></label>

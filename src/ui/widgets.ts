@@ -24,7 +24,8 @@ export const noteText = (l: Lang, n: Note, parts: CallParts = CALL_ALL) => [
   parts.dir ? t(l, n.dir ? 'say_' + n.dir : 'say_corner') : '',
   parts.gear && n.gear > 0 ? t(l, 'say_gear', [n.gear]) : '',
   parts.kmh && n.kmh ? t(l, 'say_kmh', [n.kmh]) : '',
-  parts.tip && n.tip ? tipText(l, n.tip) : '',
+  // 'line' nennt nur verlorene Zeit ohne Ursache: steht in der Liste, wird aber nicht gerufen
+  parts.tip && n.tip && n.tip.code !== 'line' ? tipText(l, n.tip) : '',
 ].filter(Boolean).join(', ');
 const esc = (s: unknown) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const row = (cells: unknown[], cls = '') => `<tr class="${cls}">${cells.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`;
@@ -275,7 +276,7 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     const next = s.frame.player ? nextTip(c.tips, s.frame.player.lapDist, length) : null;
     const head = next ? `<div class="coach-next"><small>${esc(t(l, 'coachIn', [next.tip.n]))}</small><b>${esc(tipText(l, next.tip))}</b></div>` : '';
     return head + `<table><tbody>${c.tips.slice(0, 3).map((x) => row([t(l, 'corner') + ' ' + x.n, tipText(l, x), '+' + x.loss.toFixed(2)])).join('')}</tbody></table>`
-      + `<small>${esc(t(l, 'coachVs', [fmtTime(c.lapTime), fmtTime(c.refTime)]))}</small>`;
+      + `<small>${esc(t(l, 'coachVs', [fmtTime(c.lapTime), fmtTime(c.refTime)]))}${c.ideal ? ' · ' + esc(t(l, 'idealInfo', [fmtTime(c.ideal.time), c.ideal.laps])) : ''}</small>`;
   },
   brake: (s, l) => {
     const p = s.frame.player!, notes = s.coach?.notes;
@@ -504,7 +505,7 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     const b = [best('s1'), best('s2'), best('s3')];
     const ideal = b.every((v) => v !== null) ? b[0]! + b[1]! + b[2]! : null;
     const own = clean.map((x) => x.time).filter((v): v is number => !!v);
-    return `<div class="grid">${b.map((v, i) => stat(`${t(l, 'bestShort')} S${i + 1}`, v === null ? '–' : fmt(v, 3))).join('')}${stat(t(l, 'idealLap'), fmtTime(ideal))}${stat(t(l, 'bestLap'), fmtTime(own.length ? Math.min(...own) : null))}${stat(t(l, 'possible'), ideal && own.length ? '−' + Math.max(0, Math.min(...own) - ideal).toFixed(3) + ' s' : '–')}</div>`;
+    return `<div class="grid">${b.map((v, i) => stat(`${t(l, 'bestShort')} S${i + 1}`, v === null ? '–' : fmt(v, 3))).join('')}${stat(t(l, 'idealInfo'), fmtTime(ideal))}${stat(t(l, 'bestLap'), fmtTime(own.length ? Math.min(...own) : null))}${stat(t(l, 'possible'), ideal && own.length ? '−' + Math.max(0, Math.min(...own) - ideal).toFixed(3) + ' s' : '–')}</div>`;
   },
   classbest: (s) => {
     const me = s.frame.cars.find((c) => c.isPlayer);
