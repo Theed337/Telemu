@@ -275,9 +275,9 @@ let setupLearn: ReturnType<typeof createSetupLearn>;
 let coachCache: { key: string; info: CoachInfo | null } = { key: '', info: null };
 let coachChecked = 0;
 /** Vergleichsrunde (eigene Ideal-Runde oder schnellste Runde) und die Hinweise zur zuletzt gefahrenen. */
-function coachData(laps: NonNullable<ReturnType<Storage['coachLaps']>>, own: number[]) {
+function coachData(laps: NonNullable<ReturnType<Storage['coachLaps']>>, own: { id: number; time: number }[]) {
   const fastest = storage.trace(laps.ref.id), last = storage.trace(laps.last.id);
-  const ideal = idealLap(own.map((id) => storage.trace(id)));
+  const ideal = idealLap(own.map((l) => storage.trace(l.id)), own[0]?.time);
   // eine schnellere fremde Referenzrunde bleibt Vorbild, sonst die eigene Ideal-Runde
   const useIdeal = !!ideal && ideal.time < laps.ref.time;
   const ref = useIdeal ? ideal.samples : fastest;
@@ -293,7 +293,7 @@ function coachFor(s: Snapshot): CoachInfo | null {
   coachChecked = Date.now();
   const laps = storage.coachLaps(session.track, player.className, demo);
   const own = settings.coachIdeal && laps ? storage.ownLaps(session.track, player.className, player.vehicle, demo) : [];
-  const key = `${scope}|${laps?.ref.id ?? 0}|${laps?.last.id ?? 0}|${own.join(',')}`;
+  const key = `${scope}|${laps?.ref.id ?? 0}|${laps?.last.id ?? 0}|${own.map((l) => l.id).join(',')}`;
   if (key !== coachCache.key) {
     const c = laps && coachData(laps, own);
     coachCache = { key, info: c && { tips: c.tips, notes: paceNotes(c.ref, c.last, c.tips), refTime: c.refTime, lapTime: c.lapTime, refName: c.refName, ideal: c.ideal } };
@@ -480,7 +480,7 @@ const api: Record<string, (...a: any[]) => unknown> = {
   },
   /** Bild für ein Dash oder das virtuelle Lenkrad ablegen; nur kleine Bilddaten */
   imageAdd(data: string): string {
-    if (typeof data !== 'string' || data.length > 400_000 || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(data)) throw new Error('err_image');
+    if (typeof data !== 'string' || data.length > 1_400_000 || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(data)) throw new Error('err_image');
     const key = randomBytes(6).toString('hex');
     // nicht mehr verwendete Bilder dabei entfernen
     const used = new Set([settings.wheelDash, settings.rigDash].flatMap((d) => d.pages.flatMap((p) => p.items.map((i) => i.image))));

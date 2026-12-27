@@ -1,3 +1,4 @@
+import { photoWheel, fitItem } from '../src/core/dash';
 import { idealLap } from '../src/core/engine/ideal';
 import { addBoard, fitBoards, removeBoard } from '../src/core/boards';
 import { crc32, simhubPackage } from '../src/core/simhub';
@@ -772,4 +773,13 @@ test('Ideal-Runde: beste Abschnitte zusammensetzen, unpassende Übergänge verwe
   assert.ok(out.samples.every((s, i) => !i || s.t > out.samples[i - 1].t));
   assert.equal(idealLap([lap(50, 50), lap(55, 45, 150)])!.gain, 0);
   assert.equal(idealLap([lap(50, 50)]), null);
+});
+
+test('Lenkrad-Foto: Bild und Knöpfe überstehen das Speichern', () => {
+  const d = photoWheel('abc123def456');
+  d.pages[0].items.push(fitItem({ id: 2, field: 'hot', x: 3, y: 3, w: 0.6, h: 0.67, color: '', spin: true, bind: 'Rad|4' }));
+  const back = fitDesign(JSON.parse(JSON.stringify(d)));
+  assert.equal(back.ratio, '5:3');
+  assert.equal(back.pages[0].items[0].image, 'abc123def456');
+  assert.equal(back.pages[0].items[1].bind, 'Rad|4');
 });

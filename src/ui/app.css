@@ -181,7 +181,7 @@ button:disabled{opacity:.4;cursor:default}
 main.solo{height:100vh;box-sizing:border-box;overflow:auto}
 main.solo .gamebar label{width:auto;margin:0 0 0 18px}
 
-.hits{position:absolute;inset:0;outline:none}.hits>div{position:absolute;box-sizing:border-box;border:1px dashed #ffffff30;cursor:move;touch-action:none}.hits>div.sel{border:2px solid var(--accent);z-index:2}
+.hits{position:absolute;inset:0;outline:none}.hits>div.place{position:absolute;inset:0;z-index:3;cursor:crosshair;border:2px solid var(--accent)}.hits>div{position:absolute;box-sizing:border-box;border:1px dashed #ffffff30;cursor:move;touch-action:none}.hits>div.sel{border:2px solid var(--accent);z-index:2}
 .hits i{position:absolute;display:none;touch-action:none}.hits .sel i{display:block}.hits i.size{right:-7px;bottom:-7px;width:14px;height:14px;background:var(--accent);cursor:nwse-resize}.hits i.turn{left:calc(50% - 7px);top:-20px;width:14px;height:14px;border-radius:50%!important;background:var(--accent);cursor:grab}
 .props{display:flex;flex-wrap:wrap;gap:12px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:10px;margin-top:10px}.props>b{width:100%}.props label{display:flex;gap:6px;align-items:center}
 .filebtn{border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer}.filebtn input{display:none}.axisrow meter{width:160px}.axisrow small{min-width:90px}

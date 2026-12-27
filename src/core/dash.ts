@@ -5,7 +5,7 @@ export interface DashItem {
   text?: string; image?: string; bind?: string; spin?: boolean;
 }
 /** Bausteine neben den Messwerten */
-export const SHAPES = ['text', 'rect', 'ellipse', 'image', 'swheel', 'swGt', 'swProto', 'swFormula', 'paddleL', 'paddleR', 'sbutton', 'rotary', 'pedals', 'plates', 'pThrottle', 'pBrake', 'pClutch', 'pHandbrake', 'button'] as const;
+export const SHAPES = ['text', 'rect', 'ellipse', 'image', 'swheel', 'swGt', 'swProto', 'swFormula', 'swImage', 'hot', 'paddleL', 'paddleR', 'sbutton', 'rotary', 'pedals', 'plates', 'pThrottle', 'pBrake', 'pClutch', 'pHandbrake', 'button'] as const;
 export interface DashPage { name: string; items: DashItem[] }
 export interface DashDesign {
   /** eigene Hintergrundfarbe; leer = Farbe des Schemas */
@@ -67,6 +67,10 @@ export function fitItem(i: DashItem): DashItem {
   if (i.spin) out.spin = true;
   if (i.bind) out.bind = String(i.bind).slice(0, 160);
   return out;
+}
+/** Eigenes Lenkrad als Foto. Festes Seitenverhältnis, damit die Knöpfe überall auf dem Bild sitzen bleiben. */
+export function photoWheel(image: string): DashDesign {
+  return { bg: '', theme: 'clear', style: 'flat', popup: false, banner: false, ratio: '5:3', pages: [{ name: 'Rig', items: [fitItem({ id: 1, field: 'swImage', x: 2.94, y: 0.6, w: 6.12, h: 6.8, color: '', image })] }] };
 }
 /** Macht aus gespeicherten (auch beschädigten oder alten einseitigen) Daten ein gültiges Design. */
 export function fitDesign(d: unknown, fallback?: DashDesign): DashDesign {

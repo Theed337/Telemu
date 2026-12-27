@@ -174,6 +174,8 @@ function shape(i: DashItem, s: Snapshot | null, l: Lang, src: (key: string) => s
     case 'image': return i.image ? `<img src="${esc(src(i.image))}" alt="">` : '';
     case 'swheel': case 'swGt': case 'swProto': case 'swFormula':
       return `<div class="swheel" style="transform:rotate(${turn(s).toFixed(1)}deg)">${RIMS[i.field] ?? WHEEL_SVG}</div>`;
+    case 'swImage': return `<div class="swheel" style="transform:rotate(${turn(s).toFixed(1)}deg)">${i.image ? `<img src="${esc(src(i.image))}" alt="">` : ''}</div>`;
+    case 'hot': return '';
     case 'paddleL': case 'paddleR': return paddle(i.field === 'paddleL');
     case 'rotary': return `<i class="dial"></i><b class="free">${esc(i.text ?? '')}</b>`;
     case 'plates': return `<div class="plates">${(['pClutch', 'pBrake', 'pThrottle'] as const).map((k) => { const [role, color] = PEDAL[k], v = axis(s, role); return `<div class="plate"><i style="transform:perspective(200px) rotateX(${Math.round(v * 45)}deg);background:linear-gradient(0deg,${color} ${Math.round(v * 100)}%,#2a2f36 0)"></i>${i.nolabel ? '' : `<small>${PEDAL_LABEL[l][role]}</small>`}</div>`; }).join('')}</div>`;

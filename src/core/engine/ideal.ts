@@ -23,7 +23,7 @@ function cuts(base: Sample[]): number[] {
 }
 
 /** `laps`: gültige Runden derselben Strecke und desselben Autos, die schnellste zuerst. */
-export function idealLap(laps: Sample[][]): Ideal | null {
+export function idealLap(laps: Sample[][], official?: number): Ideal | null {
   const base = laps[0];
   if (!base || base.length < 50) return null;
   const start = base[0].d, end = base[base.length - 1].d;
@@ -44,5 +44,6 @@ export function idealLap(laps: Sample[][]): Ideal | null {
     for (const s of best) if (s.d >= from && (last ? s.d <= to : s.d < to)) samples.push({ ...s, t: time + s.t - t0 });
     time += dur(best);
   }
-  return { samples, time, gain: at(base, end, 't') - time, sections: edges.length - 1, laps: full.length };
+  const gain = at(base, end, 't') - time;
+  return { samples, time: official ? official - gain : time, gain, sections: edges.length - 1, laps: full.length };
 }

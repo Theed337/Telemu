@@ -11,25 +11,27 @@ interface Props {
   selected: number; select: (id: number) => void; onChange: (d: DashDesign) => void;
   /** zusätzliche Einstellungen zum gewählten Element */
   extra?: (item: DashItem, patch: (p: Partial<DashItem>) => void) => ReactNode;
+  /** gesetzt = ein Klick in die Fläche meldet die Stelle in Rastereinheiten */
+  onPlace?: (x: number, y: number) => void;
 }
 type Drag = { item: DashItem; px: number; py: number; mode: 'move' | 'size' | 'turn' };
 
 /** Bild verkleinern, damit die Einstellungsdatei und der Stream klein bleiben */
-async function smallImage(file: File): Promise<string> {
+export async function smallImage(file: File, start = 512, limit = 400_000): Promise<string> {
   const img = await createImageBitmap(file);
-  for (let max = 512; max >= 128; max /= 2) {
+  for (let max = start; max >= 128; max /= 2) {
     const f = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
     c.width = Math.max(1, Math.round(img.width * f)); c.height = Math.max(1, Math.round(img.height * f));
     c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
     const data = c.toDataURL('image/webp', 0.9);
-    if (data.length <= 400_000) return data;
+    if (data.length <= limit) return data;
   }
   throw new Error('err_image');
 }
 
 export const fieldName = (lang: Lang, field: string) => (field === 'leds' ? t(lang, 'dashLeds') : field === 'tyres' ? t(lang, 'dashTyres') : (SHAPES as readonly string[]).includes(field) ? t(lang, 'el_' + field) : t(lang, FIELDS[field]?.label ?? field));
 
-export function CanvasEditor({ design, page: no, images, snap, lang, selected, select, onChange, extra }: Props) {
+export function CanvasEditor({ design, page: no, images, snap, lang, selected, select, onChange, extra, onPlace }: Props) {
   const [snapOn, setSnapOn] = useState(false);
   const [draft, setDraft] = useState<DashDesign | null>(null);
   const [own, setOwn] = useState<Record<string, string>>({});
@@ -118,7 +120,7 @@ export function CanvasEditor({ design, page: no, images, snap, lang, selected, s
       <div className="toolbar">
         <select value="" onChange={(e) => e.target.value && add(e.target.value)}>
           <option value="">{t(lang, 'addField')}</option>{['leds', ...Object.keys(FIELDS), 'tyres'].map((f) => <option key={f} value={f}>{fieldName(lang, f)}</option>)}</select>
-        {SHAPES.filter((f) => f !== 'image').map((f) => <button key={f} onClick={() => add(f)}>+ {t(lang, 'el_' + f)}</button>)}
+        {SHAPES.filter((f) => !['image', 'swImage', 'hot'].includes(f)).map((f) => <button key={f} onClick={() => add(f)}>+ {t(lang, 'el_' + f)}</button>)}
         <label className="filebtn">+ {t(lang, 'el_image')}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void upload(f); }} /></label>
       </div>
       <div className="toolbar">
@@ -137,6 +139,11 @@ export function CanvasEditor({ design, page: no, images, snap, lang, selected, s
               <i className="turn" onPointerDown={(e) => down(e, i, 'turn')} onPointerMove={move} onPointerUp={up} />
             </div>
           ))}
+          {onPlace && <div className="place" onPointerDown={(e) => {
+            e.preventDefault(); e.stopPropagation();
+            const r = e.currentTarget.parentElement!.getBoundingClientRect();
+            onPlace(((e.clientX - r.left) / r.width) * DASH_COLS, ((e.clientY - r.top) / r.height) * DASH_ROWS);
+          }} />}
         </div>
       </div>
       {item && <div className="props">
@@ -148,7 +155,7 @@ export function CanvasEditor({ design, page: no, images, snap, lang, selected, s
           <button className="danger" onClick={remove}>{t(lang, 'delete')}</button>
         </div>
         {['text', 'button', 'sbutton', 'rotary'].includes(item.field) && <label>{t(lang, 'el_text')}<input value={item.text ?? ''} maxLength={60} onChange={(e) => patch({ text: e.target.value })} onKeyDown={(e) => e.stopPropagation()} /></label>}
-        {item.field !== 'leds' && item.field !== 'image' && colorInput('color', 'color')}
+        {item.field !== 'leds' && item.field !== 'image' && item.field !== 'swImage' && colorInput('color', 'color')}
         {item.field !== 'rect' && item.field !== 'ellipse' && colorInput('o_bg', 'fill')}
         {slider('opacity', item.opacity ?? 1, 0.1, 1, 0.05, (v) => patch({ opacity: v }))}
         {slider('rotation', item.rot ?? 0, -180, 180, 1, (v) => patch({ rot: v }))}

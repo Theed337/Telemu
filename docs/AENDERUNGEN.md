@@ -1,5 +1,9 @@
 # Änderungen
 
+**Neu in 0.54.0**
+- Eigenes Lenkrad-Foto für OBS: hochladen, Knöpfe im Bild anklicken und am echten Lenkrad zuweisen. Das Bild dreht sich mit, gedrückte Knöpfe leuchten.
+- Die angezeigte Ideal-Zeit bezieht sich auf deine gestoppte Rundenzeit (vorher etwa 0,1 s zu schnell).
+
 **Neu in 0.53.0**
 - Ideal-Runde: Telemu setzt aus deinen gültigen Runden je Abschnitt den schnellsten zusammen und richtet Bremspunkte, Gang, Tempo und Pieptöne danach (abschaltbar unter Ansagen).
 - Der Coach vergleicht mit der zuletzt gefahrenen Runde, auch wenn sie ungültig war. Vorher wiederholte er alte Hinweise.

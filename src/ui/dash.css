@@ -34,6 +34,8 @@
 .wdash .f.f-rect,.wdash .f.f-ellipse{background:var(--c,var(--tile))}.wdash .f.f-ellipse{border-radius:50%!important}
 .wdash .f img{width:100%;height:100%;object-fit:contain}.wdash .f b.free{font-size:min(70cqh,calc(150cqw / 8))}
 .wdash .f .scale{display:contents}.wdash .f>.scale{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%}
+.wdash .f.f-swImage{overflow:visible;background:transparent}
+.wdash .f.f-hot{background:transparent;border:0;border-radius:50%}.wdash .f.f-hot.pressed{background:color-mix(in srgb,var(--c,#35e0c2) 60%,transparent);box-shadow:0 0 12px 3px var(--c,#35e0c2)}
 .wdash .f.f-button{background:#2a2f36;border:2px solid var(--c,#8a939c);border-radius:50%}.wdash .f.f-button.pressed{background:var(--c,var(--acc));color:#05090c;box-shadow:0 0 14px var(--c,var(--acc))}
 .wdash .swheel{width:100cqmin;height:100cqmin;color:var(--c,#cfd6de);transition:transform .04s linear}.wdash .swheel svg{width:100%;height:100%}
 .wdash .pedals{display:flex;gap:6cqw;width:100%;height:100%;justify-content:center}.wdash .pedals .pedal{flex:1}

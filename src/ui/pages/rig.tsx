@@ -2,9 +2,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { t } from '../i18n';
 import { call, type PageProps } from '../bridge';
-import { CanvasEditor } from '../canvas';
+import { CanvasEditor, smallImage } from '../canvas';
 import { readDevices } from '../devices';
-import { MAX_ITEMS, RIG_PRESETS, fitDesign, fitItem, type DashDesign } from '../../core/dash';
+import { MAX_ITEMS, RIG_PRESETS, fitDesign, fitItem, photoWheel, type DashDesign } from '../../core/dash';
 import { RIG_MAP, ROLES, detectAxis, readInputs, zeroMap, type Device, type Role, type RigMap } from '../../core/rig';
 import { rigFromControls } from '../../core/rigBuild';
 import type { LmuControls } from '../../core/lmuControls';
@@ -66,6 +66,23 @@ export function Rig({ state, snap, lang, refresh }: PageProps) {
     storeMap(next); setSelected(0); store(rigFromControls(c));
     setFromGame(t(lang, 'rigLmuDone', [c.buttons.length]));
   };
+  const [placing, setPlacing] = useState(false);
+  const [uploaded, setUploaded] = useState<Record<string, string>>({});
+  const photo = design.pages[0].items.some((i) => i.field === 'swImage');
+  const uploadWheel = async (file: File) => {
+    const data = await smallImage(file, 1024, 1_400_000);
+    const key = await call<string>('imageAdd', data);
+    setUploaded((o) => ({ ...o, [key]: data }));
+    setSelected(0); store(photoWheel(key)); setPlacing(true);
+  };
+  // Klick auf das Foto: neuer Knopf an dieser Stelle, der nächste echte Tastendruck gehört dazu
+  const place = (x: number, y: number) => {
+    const d = designNow.current, page = d.pages[0];
+    if (page.items.length >= MAX_ITEMS) return;
+    const id = page.items.reduce((m, i) => Math.max(m, i.id), 0) + 1;
+    store({ ...d, pages: [{ ...page, items: [...page.items, fitItem({ id, field: 'hot', x: x - 0.3, y: y - 0.33, w: 0.6, h: 0.67, color: '', spin: true })] }] });
+    setSelected(id); start.current = readDevices(); held.current = readInputs(start.current, map).pressed; setLearn('button');
+  };
   const url = `http://127.0.0.1:${state.settings.port}/overlay?w=rig`;
   const on = !!state.settings.overlays.rig?.on;
   return (
@@ -93,6 +110,14 @@ export function Rig({ state, snap, lang, refresh }: PageProps) {
           {learn === 'all' && <small>{t(lang, 'rigAllHint')}</small>}
         </div>
       </Card>
+      <Card title={t(lang, 'rigPhoto')}>
+        <p>{t(lang, 'rigPhotoHint')}</p>
+        <div className="toolbar">
+          <label className="filebtn">{t(lang, 'rigPhotoUpload')}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void uploadWheel(f); }} /></label>
+          {photo && <button className={placing ? 'primary' : ''} onClick={() => { setLearn(''); setPlacing(!placing); }}>{t(lang, placing ? 'rigDone' : 'rigPhotoButtons')}</button>}
+        </div>
+        {placing && <p className="msg warn">{t(lang, learn === 'button' ? 'rigPhotoPress' : 'rigPhotoClick')}</p>}
+      </Card>
       <Card title={t(lang, 'rigStream')}>
         <div className="toolbar">
           <button className={on ? 'primary' : ''} onClick={() => call('popout', 'rig').then(refresh)}>{t(lang, 'rigWindow')}</button>
@@ -102,8 +127,8 @@ export function Rig({ state, snap, lang, refresh }: PageProps) {
         <div className="toolbar"><small>{t(lang, 'dashLayout')}</small>
           {Object.keys(RIG_PRESETS).map((k) => <button key={k} onClick={() => { setSelected(0); store(RIG_PRESETS[k]); }}>{t(lang, 'rp_' + k)}</button>)}</div>
       </Card>
-      <CanvasEditor design={design} page={0} images={state.settings.images} snap={snap ? { ...snap, inputs: live } : null} lang={lang} selected={selected} select={setSelected} onChange={store}
-        extra={(item) => (['button', 'sbutton', 'rotary', 'paddleL', 'paddleR'].includes(item.field) ? <div className="toolbar"><button className={learn === 'button' ? 'primary' : ''} onClick={() => begin('button')}>{t(lang, learn === 'button' ? 'rigPressButton' : 'rigBind')}</button><small>{item.bind ? t(lang, 'rigButtonNo', [Number(item.bind.split('|').pop()) + 1]) : t(lang, 'rigUnbound')}</small></div> : null)} />
+      <CanvasEditor design={design} page={0} images={{ ...state.settings.images, ...uploaded }} onPlace={placing ? place : undefined} snap={snap ? { ...snap, inputs: placing ? { ...live, steer: 0 } : live } : null} lang={lang} selected={selected} select={setSelected} onChange={store}
+        extra={(item) => (['button', 'sbutton', 'hot', 'rotary', 'paddleL', 'paddleR'].includes(item.field) ? <div className="toolbar"><button className={learn === 'button' ? 'primary' : ''} onClick={() => begin('button')}>{t(lang, learn === 'button' ? 'rigPressButton' : 'rigBind')}</button><small>{item.bind ? t(lang, 'rigButtonNo', [Number(item.bind.split('|').pop()) + 1]) : t(lang, 'rigUnbound')}</small></div> : null)} />
     </>
   );
 }

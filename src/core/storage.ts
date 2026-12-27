@@ -71,10 +71,10 @@ export class Storage {
     return ref && last ? { ref, last } : null;
   }
   /** Eigene gültige Runden für die Ideal-Runde, die schnellste zuerst; möglichst nur das aktuelle Auto. */
-  ownLaps(track: string, className: string, vehicle: string, demo: boolean): number[] {
-    const ids = (car: boolean) => (this.db.prepare(`SELECT l.id FROM laps l JOIN sessions s ON s.id=l.sessionId
+  ownLaps(track: string, className: string, vehicle: string, demo: boolean): { id: number; time: number }[] {
+    const ids = (car: boolean) => this.db.prepare(`SELECT l.id, l.time FROM laps l JOIN sessions s ON s.id=l.sessionId
       WHERE s.track=? AND s.className=? ${car ? 'AND s.vehicle=?' : ''} AND ${demo ? "s.source='demo'" : "s.source NOT IN ('demo','reference','imported')"}
-      AND l.valid=1 AND l.pit=0 AND l.time IS NOT NULL ORDER BY l.time LIMIT 30`).all(...(car ? [track, className, vehicle] : [track, className])) as { id: number }[]).map((r) => r.id);
+      AND l.valid=1 AND l.pit=0 AND l.time IS NOT NULL ORDER BY l.time LIMIT 30`).all(...(car ? [track, className, vehicle] : [track, className])) as { id: number; time: number }[];
     const own = ids(true);
     return own.length >= 2 ? own : ids(false);
   }
