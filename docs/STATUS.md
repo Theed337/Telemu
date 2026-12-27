@@ -81,3 +81,5 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 - 0.53.0: Ideal-Runde (core/engine/ideal.ts), an gespeicherten Spa-GT3-Runden gerechnet und per Test geprüft; Ansagen und Outlap-Stille noch nicht im Spiel gehört.
 
 - 0.54.0: Lenkrad-Foto mit Knöpfen (Seite Overlays → Lenkrad); im Demo-Aufbau geprüft, nicht mit echtem Lenkrad und OBS.
+
+- 0.54.1: Bremszonen und Delta auf der Outlap an der Fahrt vom 27.12. nachgerechnet; im Spiel noch nicht gehört.

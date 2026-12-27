@@ -53,6 +53,7 @@ export class Core {
   /** Auto in die Garage gerollt oder sie verlassen */
   onGarage?: (inGarage: boolean) => void;
   private inGarage = false;
+  private outLap: number | null = null;
   private history = new History();
   private recorder = new LapRecorder();
   private distance = new DistanceClock();
@@ -107,7 +108,9 @@ export class Core {
         if (frame.source !== 'demo') this.pb = this.storage.personalBest(s.track, p.className);
       }
       if (this.sessionId !== null && lap) this.storage.setPlace(this.sessionId, p.place, p.classPlace);
-      if (this.best && !p.inPits && p.lapDist > 20) delta = p.elapsed - p.lapStartET - at(this.best.samples, p.lapDist, 't');
+      // Runde aus Box oder Garage: die Rundenzeit läuft schon länger, ein Delta wäre sinnlos
+      if (p.inPits) this.outLap = p.lap; else if (p.lap !== this.outLap) this.outLap = null;
+      if (this.best && this.outLap === null && !p.inPits && p.lapDist > 20) delta = p.elapsed - p.lapStartET - at(this.best.samples, p.lapDist, 't');
     }
     const plan = s && p ? fuelPlan(frame, this.laps, this.reserveLaps) : null;
     const box = plan ? boxCall(frame, plan, this.laps, this.reserveLaps, this.treadLimit) : null;

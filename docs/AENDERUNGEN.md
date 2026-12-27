@@ -1,5 +1,9 @@
 # Änderungen
 
+**Neu in 0.54.1**
+- Bremsen, kurz nachlassen und neu treten zählt als eine Kurve. Vor der Bus Stop kam vorher eine zweite Ansage mit falschem Gang und Tempo.
+- Auf der Runde aus Box oder Garage wird kein Delta mehr angezeigt.
+
 **Neu in 0.54.0**
 - Eigenes Lenkrad-Foto für OBS: hochladen, Knöpfe im Bild anklicken und am echten Lenkrad zuweisen. Das Bild dreht sich mit, gedrückte Knöpfe leuchten.
 - Die angezeigte Ideal-Zeit bezieht sich auf deine gestoppte Rundenzeit (vorher etwa 0,1 s zu schnell).

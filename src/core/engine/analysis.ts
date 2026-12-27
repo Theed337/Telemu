@@ -26,8 +26,11 @@ export interface Corner {
 
 function brakeZones(s: Sample[]): number[] {
   const zones: number[] = [];
+  // eine neue Zone erst, wenn dazwischen wieder Gas gegeben wurde: kurz nachlassen und neu treten ist dieselbe Kurve
+  let gas = true;
   for (let i = 1; i < s.length; i++) {
-    if (s[i].br > 0.2 && s[i - 1].br <= 0.2 && (!zones.length || s[i].d - zones[zones.length - 1] > 120)) zones.push(s[i].d);
+    if (s[i].th > 0.5) gas = true;
+    if (s[i].br > 0.2 && s[i - 1].br <= 0.2 && gas && (!zones.length || s[i].d - zones[zones.length - 1] > 120)) { zones.push(s[i].d); gas = false; }
   }
   return zones;
 }
