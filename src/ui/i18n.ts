@@ -399,7 +399,7 @@ const d: Record<string, [string, string]> = {
   'learnBase': ['Vorhandenes Setup wählen…', 'Pick an existing setup…'],
   'learn_race': ['Rennen', 'Race'],
   'learn_quali': ['Quali', 'Quali'],
-  'learn_dry': ['trocken', 'dry'],
+  'learn_dry': ['Sonnig', 'Dry'],
   'learn_wet': ['Regen', 'wet'],
   'learnPaused': ['Lernt, sobald du mit diesem Auto auf dieser Strecke fährst.', 'Learns as soon as you drive this car on this track.'],
   'learnUse': ['Das fahre ich gerade', 'I am driving this'],

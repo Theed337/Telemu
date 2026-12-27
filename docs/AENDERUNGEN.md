@@ -1,5 +1,10 @@
 # Änderungen
 
+**Neu in 0.62.1**
+- Setups nach Strecke sortiert (seit 0.62.0): Die aktuelle Strecke ist offen, die anderen sind eingeklappt. Auch die Auswahllisten sind nach Strecke gruppiert.
+- Behoben: Unveränderte Setup-Kopien meldeten fälschlich „Neue Werte gespeichert“.
+- Überschriften heißen „Sonnig“ und „Regen“ wie die Dateien.
+
 **Neu in 0.61.0**
 - Neues Overlay „Telemetrie-Leiste“: Gang, Tempo, Drehzahl, Verlauf von Gas und Bremse, Pedale, Lenkrad und Fahrhilfen.
 
