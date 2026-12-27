@@ -225,3 +225,4 @@ label.row.sub{margin-left:26px}
 .cs-row{display:flex;justify-content:space-between;gap:8px;font-size:12px}.cs-row b{text-align:right}.cs-row.changed span{color:#4ade80}.cs-row em{color:#4ade80;font-style:normal}
 @media (max-width:900px){.carsetup{grid-template-columns:1fr 1fr;grid-template-areas:"car car" "fl fr" "front front" "rl rr" "rear rear"}.carsetup svg{max-width:140px;justify-self:center}}
 .banner-img{display:block;width:100%;max-width:600px;aspect-ratio:2/1;object-fit:cover;margin:6px 0}
+.track-group{margin-top:10px}.track-head{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;font-size:15px}

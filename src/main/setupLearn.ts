@@ -20,6 +20,8 @@ export function createSetupLearn(file: string, setupDir: () => string, log: (e: 
   let store: Store = { active: '', projects: [] };
   try { store = { ...store, ...JSON.parse(readFileSync(file, 'utf8')) }; } catch { /* noch nichts gelernt */ }
   store.waiting = 0; store.missing = null;
+  // Ältere Versionen legten neue Kopien als „neue Werte“ an, obwohl nichts geändert war
+  for (const p of store.projects) if (p.status === 'ready' && !p.change && !Object.keys(p.offsets ?? {}).length && !p.history?.length) p.status = 'measure';
   const save = () => writeFileSync(file, JSON.stringify(store));
   const read = (folder: string, name: string) => readFileSync(join(setupDir(), folder, name), 'latin1');
   const baseText = (p: Project) => read(p.folder, p.base);

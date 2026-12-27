@@ -4,11 +4,14 @@ import { t, type Lang } from '../i18n';
 import { call } from '../bridge';
 import { NEED_LAPS, cleanLaps, type Project } from '../../core/engine/setupCoach';
 import { Card, Table } from './common';
+import { TrackOptions } from './byTrack';
+import { folderMatches } from '../../core/engine/setupNames';
 import type { Preview } from '../../main/setupLearn';
 
-export function SetupLearn({ lang, files }: { lang: Lang; files: string[] }) {
+export function SetupLearn({ lang, files, track }: { lang: Lang; files: string[]; track?: string }) {
   const [store, setStore] = useState<{ active: string; unknown?: string; missing?: { track: string; car: string } | null; waiting?: number; projects: Project[] }>({ active: '', projects: [] });
   const [setup, setSetup] = useState(''), [error, setError] = useState('');
+  const [opened, setOpened] = useState<Record<string, boolean>>({});
   const when = (iso: string) => new Date(iso).toLocaleString(lang, { dateStyle: 'short', timeStyle: 'short' });
   const load = () => call<typeof store>('learnList').then(setStore);
   useEffect(() => { void load(); const timer = setInterval(load, 2000); return () => clearInterval(timer); }, []);
@@ -19,26 +22,19 @@ export function SetupLearn({ lang, files }: { lang: Lang; files: string[] }) {
     if (!p.names.length) return setError(t(lang, 'err_setup_exists'));
     if (confirm(`${t(lang, 'learnCreateAsk', [p.folder])}\n\n${p.names.join('\n')}`)) void run('learnCreate', setup).then(() => setSetup(''));
   }).catch(fail);
-  return (
-    <Card title={t(lang, 'learnTitle')} wide>
-      <p>{t(lang, 'learnHelp')}</p>
-      <div className="toolbar">
-        <select value={setup} onChange={(e) => setSetup(e.target.value)}><option value="">{t(lang, 'learnBase')}</option>{own.map((f) => <option key={f} value={f}>{f}</option>)}</select>
-        <button className="primary" disabled={!setup} onClick={() => void create()}>{t(lang, 'learnCreate')}</button>
-        <button onClick={() => void run('learnWait', !store.waiting)}>{t(lang, store.waiting ? 'cancel' : 'learnStandard')}</button>
-      </div>
-      {!!store.waiting && <p className="msg warn">{t(lang, 'learnWaiting')}</p>}
-      {store.missing && !store.waiting && <p className="msg warn">{t(lang, 'learnMissing', [store.missing.track, store.missing.car])} <button onClick={() => void run('learnWait', true)}>{t(lang, 'learnStandard')}</button></p>}
-      {store.unknown && <p><small>{t(lang, 'learnUnknown', [store.unknown])}</small></p>}
-      {error && <p className="msg alert">{error}</p>}
-      {store.projects.map((p) => {
+  // offen ist die Strecke, auf der gerade gelernt wird, sonst die zuletzt angelegte
+  const activeFolder = store.projects.find((p) => p.id === store.active)?.folder;
+  const here = track ? store.projects.find((p) => folderMatches(p.folder, track))?.folder : undefined;
+  const shown = here ?? activeFolder ?? store.projects.at(-1)?.folder;
+  const folders = [...new Set(store.projects.map((p) => p.folder))].sort((a, b) => Number(b === shown) - Number(a === shown) || a.localeCompare(b));
+  const entry = (p: Project) => {
         const active = p.id === store.active, laps = cleanLaps(p.status === 'testing' ? p.testLaps : p.baseLaps).length;
         const change = p.change && (
           <p>{t(lang, 'why_' + p.change.why, [p.change.value])}<br />
             <small>{Object.entries(p.change.keys).map(([k, v]) => `${k.replace('.', ' · ').replace('Setting', '')} ${v > 0 ? '+' : ''}${v}`).join(', ')}</small></p>);
         return (
           <div key={p.id} className="props">
-            <b>{p.out}</b> <small>{p.folder} · {t(lang, 'learn_' + p.purpose)} · {t(lang, 'learn_' + p.weather)}{p.track ? ` · ${p.track}` : ''}</small>
+            <b>{t(lang, 'learn_' + p.weather)} · {t(lang, 'learn_' + p.purpose)}</b> <small>{p.out}</small>
             {!active && p.status !== 'ready' ? <p><small>{t(lang, 'learnPaused')}</small></p> : <>
               <p className={p.status === 'ready' ? 'msg warn' : ''}>{t(lang, 'learnStatus_' + p.status, [p.out, laps, NEED_LAPS])}</p>
               {p.note === 'conditions' && <p><small>{t(lang, 'learnConditions')}</small></p>}
@@ -51,13 +47,36 @@ export function SetupLearn({ lang, files }: { lang: Lang; files: string[] }) {
               {p.status === 'locked' || p.status === 'done' ? <button onClick={() => void run('learnAction', p.id, 'unlock')}>{t(lang, 'learnUnlock')}</button> : <button onClick={() => void run('learnAction', p.id, 'lock')}>{t(lang, 'learnLock')}</button>}
               <button className="danger" onClick={() => { if (confirm(t(lang, 'learnRemoveAsk'))) void run('learnRemove', p.id); }}>{t(lang, 'delete')}</button>
             </div>
-            {!!p.log?.length && <>
-              <p><b>{t(lang, 'logLast', [when(p.log[p.log.length - 1].at)])}</b></p>
+            {!!p.log?.some((e) => e.why !== 'created') && <details>
+              <summary>{t(lang, 'logLast', [when(p.log[p.log.length - 1].at)])}</summary>
               <Table head={[t(lang, 'cWhen'), t(lang, 'logWhy'), t(lang, 'logWhat')]} rows={p.log.slice(-6).reverse().map((e) => [when(e.at),
                 ['created', 'locked', 'back'].includes(e.why) ? t(lang, 'log_' + e.why) : t(lang, 'why_' + e.why, [e.value]), e.changes.join(', ') || '–'])} />
-            </>}
+            </details>}
             {p.history.length > 0 && <Table head={[t(lang, 'learnChange'), t(lang, 'learnDelta'), t(lang, 'learnResult')]} rows={p.history.slice(-8).map((h) => [t(lang, 'step_' + h.id), `${h.delta > 0 ? '+' : ''}${h.delta.toFixed(3)} s`, t(lang, h.kept ? 'learnKept' : 'learnReverted')])} />}
           </div>);
+        };
+  return (
+    <Card title={t(lang, 'learnTitle')} wide>
+      <p>{t(lang, 'learnHelp')}</p>
+      <div className="toolbar">
+        <select value={setup} onChange={(e) => setSetup(e.target.value)}><option value="">{t(lang, 'learnBase')}</option><TrackOptions files={own} /></select>
+        <button className="primary" disabled={!setup} onClick={() => void create()}>{t(lang, 'learnCreate')}</button>
+        <button onClick={() => void run('learnWait', !store.waiting)}>{t(lang, store.waiting ? 'cancel' : 'learnStandard')}</button>
+      </div>
+      {!!store.waiting && <p className="msg warn">{t(lang, 'learnWaiting')}</p>}
+      {store.missing && !store.waiting && <p className="msg warn">{t(lang, 'learnMissing', [store.missing.track, store.missing.car])} <button onClick={() => void run('learnWait', true)}>{t(lang, 'learnStandard')}</button></p>}
+      {store.unknown && <p><small>{t(lang, 'learnUnknown', [store.unknown])}</small></p>}
+      {error && <p className="msg alert">{error}</p>}
+      {folders.map((folder) => {
+        const list = store.projects.filter((p) => p.folder === folder).sort((x, y) => x.weather.localeCompare(y.weather));
+        const current = folder === shown, isOpen = opened[folder] ?? current;
+        return (
+          <section key={folder} className="track-group">
+            <button className="track-head" aria-expanded={isOpen} onClick={() => setOpened({ ...opened, [folder]: !isOpen })}>
+              <span>{isOpen ? '▾' : '▸'} {folder}</span><small>{list.map((p) => t(lang, 'learn_' + p.weather)).join(' · ')}{list.some((p) => p.id === store.active) ? ` · ${t(lang, 'learnHere')}` : ''}</small>
+            </button>
+            {isOpen && list.map(entry)}
+          </section>);
       })}
     </Card>
   );

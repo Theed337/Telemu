@@ -1,5 +1,6 @@
 /** Das Setup rund um das Auto gezeichnet: eigene Werte normal, Telemus Anpassungen grün. */
 import { useEffect, useState } from 'react';
+import { TrackOptions } from './byTrack';
 import { t, type Lang } from '../i18n';
 import { call } from '../bridge';
 import type { ViewRow } from '../../core/engine/setupView';
@@ -42,7 +43,7 @@ export function CarSetup({ lang, files }: { lang: Lang; files: string[] }) {
   return (
     <Card title={t(lang, 'csTitle')} wide>
       <div className="toolbar">
-        <select value={shown} onChange={(e) => setName(e.target.value)}>{files.map((f) => <option key={f} value={f}>{f}</option>)}</select>
+        <select value={shown} onChange={(e) => setName(e.target.value)}><TrackOptions files={files} /></select>
         <small>{t(lang, 'csCount', [rows.filter((r) => r.steps).length])}</small>
       </div>
       <div className="carsetup">

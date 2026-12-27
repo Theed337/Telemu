@@ -5,8 +5,9 @@ import { diffSetups, parseSetup, type SetupValue } from '../../core/engine/setup
 import { Card, Table } from './common';
 import { SetupLearn } from './learn';
 import { CarSetup } from './carsetup';
+import { TrackOptions } from './byTrack';
 
-export function Setups({ lang }: PageProps) {
+export function Setups({ lang, snap }: PageProps) {
   const [files, setFiles] = useState<string[]>([]);
   const [names, setNames] = useState(['', '']);
   const [values, setValues] = useState<SetupValue[][]>([[], []]);
@@ -22,11 +23,11 @@ export function Setups({ lang }: PageProps) {
   return (
     <div className="cards">
       <CarSetup lang={lang} files={files} />
-      <SetupLearn lang={lang} files={files} />
+      <SetupLearn lang={lang} files={files} track={snap?.frame.source === 'live' ? snap.frame.session?.track : undefined} />
       <Card title={t(lang, 'setups')} wide>
         {!files.length && <p>{t(lang, 'noSetups')}</p>}
         <div className="form">{[0, 1].map((i) => (
-          <label key={i}>Setup {i ? 'B' : 'A'}<select value={names[i]} onChange={(e) => pick(i, e.target.value)}><option value="">–</option>{files.map((f) => <option key={f} value={f}>{f}</option>)}</select></label>
+          <label key={i}>Setup {i ? 'B' : 'A'}<select value={names[i]} onChange={(e) => pick(i, e.target.value)}><option value="">–</option><TrackOptions files={files} /></select></label>
         ))}</div>
         {names[0] && <button onClick={() => call<string>('setupBackup', names[0]).then((p) => setMsg(t(lang, 'backedUp', [p])))}>{t(lang, 'backupSetup')}</button>}
         {msg && <p>{msg}</p>}
