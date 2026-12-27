@@ -132,6 +132,14 @@ export class Community {
     return this.sync();
   }
 
+  /** Nur lesende Abfragen für „Ligen entdecken“. */
+  async query(action: string, data: Record<string, unknown>) {
+    const account = this.account();
+    if (!account || !['discover', 'banner'].includes(action)) return { error: 'auth' };
+    try { return await this.request(this.config().communityHost, { ...data, action }, account); }
+    catch (e) { return { error: (e as Error).message }; }
+  }
+
   async act(action: string, data: Record<string, unknown>) {
     const account = this.account();
     if (!account) return this.view();

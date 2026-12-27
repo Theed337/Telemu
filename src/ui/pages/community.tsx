@@ -1,4 +1,5 @@
 /** Freunde, Teams, Liga und Events über den eigenen Cloudflare-Vermittler. */
+import { Discover, ShowSettings, type Show } from './discover';
 import { useEffect, useState } from 'react';
 import { t, fmtTime } from '../i18n';
 import { call, type PageProps } from '../bridge';
@@ -8,11 +9,11 @@ import { CommunityLaps } from './shared';
 interface Status { state: string; track?: string; type?: string; car?: string; pos?: number; lap?: number; fuel?: number; ve?: number; box?: number }
 interface Best { track: string; cls: string; ms: number }
 interface Person { id: string; name: string; about: string; car: string; track: string; online: boolean; status: Status | null; bests?: Best[] }
-interface Group { id: string; kind: 'team' | 'league'; name: string; code: string; owner: boolean; members: Person[]; plan: { drivers?: unknown[] } | null; standings?: { id: string; fix?: number; name: string; points: number; rounds: number; wins: number }[]; rounds?: string[] }
+interface Group { id: string; kind: 'team' | 'league'; name: string; code: string; owner: boolean; members: Person[]; plan: { drivers?: unknown[] } | null; show?: Show; standings?: { id: string; fix?: number; name: string; points: number; rounds: number; wins: number }[]; rounds?: string[] }
 interface Event { id: string; title: string; track: string; type: string; start: number; note: string; by: string; group: string | null; mine: boolean; going: string[]; me: boolean }
-interface Data { me: { name: string; code: string; about: string; car: string; track: string; bests: Best[] }; friends: Person[]; requests: { id: string; name: string }[]; groups: Group[]; events: Event[]; ranking?: { name: string; km: number; me: boolean }[] }
+interface Data { me: { id: string; name: string; code: string; about: string; car: string; track: string; bests: Best[] }; friends: Person[]; requests: { id: string; name: string }[]; groups: Group[]; events: Event[]; ranking?: { name: string; km: number; me: boolean }[] }
 interface View { km: { month: string; km: number }; host: string; registered: boolean; data: Data | null; error: string }
-type Tab = 'friends' | 'laps' | 'teams' | 'league' | 'events' | 'km';
+type Tab = 'friends' | 'laps' | 'teams' | 'league' | 'discover' | 'events' | 'km';
 const TYPES = ['hotlap', 'quali', 'sprint', 'endurance', 'communityRace', 'privateRace', 'teamRace', 'season'];
 
 export function CommunityPage({ state, lang, refresh }: PageProps) {
@@ -58,12 +59,13 @@ export function CommunityPage({ state, lang, refresh }: PageProps) {
           <button className="primary" onClick={() => act('answer', { id: r.id, accept: true })}>{t(lang, 'accept')}</button><button onClick={() => act('answer', { id: r.id, accept: false })}>{t(lang, 'decline')}</button></div>)}
       </Card>}
       <div className="tabs" style={{ gridColumn: '1 / -1' }}>
-        {(['friends', 'laps', 'teams', 'league', 'events', 'km'] as const).map((k) => <button key={k} className={tab === k ? 'sel' : ''} onClick={() => setTab(k)}>{t(lang, 'tab_' + k)}{k === 'friends' && d.friends.length ? ` · ${d.friends.length}` : ''}</button>)}
+        {(['friends', 'laps', 'teams', 'league', 'discover', 'events', 'km'] as const).map((k) => <button key={k} className={tab === k ? 'sel' : ''} onClick={() => setTab(k)}>{t(lang, 'tab_' + k)}{k === 'friends' && d.friends.length ? ` · ${d.friends.length}` : ''}</button>)}
       </div>
       {tab === 'friends' && <Friends d={d} lang={lang} act={act} doing={doing} confirm={confirm} />}
       {tab === 'km' && <Kilometres lang={lang} own={view.km} ranking={d.ranking ?? []} shared={state.settings.share} />}
       {tab === 'laps' && <CommunityLaps lang={lang} />}
       {(tab === 'teams' || tab === 'league') && <Groups kind={tab === 'teams' ? 'team' : 'league'} d={d} lang={lang} act={act} doing={doing} share={share} confirm={confirm} />}
+      {tab === 'discover' && <Discover lang={lang} act={act} />}
       {tab === 'events' && <Events d={d} lang={lang} act={act} confirm={confirm} />}
       <details className="account" style={{ gridColumn: '1 / -1' }}>
         <summary>{t(lang, 'cAccount')} · {d.me.name}</summary>
@@ -189,6 +191,10 @@ function Groups({ kind, d, lang, act, doing, share, confirm }: Social & { kind: 
             <button onClick={() => sharePlan(g)}>{t(lang, 'cSharePlan')}</button> {g.plan?.drivers && <button onClick={() => takePlan(g)}>{t(lang, 'cTakePlan')}</button>}
           </> : <>
             <Table head={['P', t(lang, 'driver'), t(lang, 'cPoints'), t(lang, 'cRounds'), t(lang, 'cWins')]} rows={(g.standings ?? []).map((r, i) => [i + 1, r.name, r.points.toLocaleString(lang), r.rounds, r.wins])} />
+            {g.owner && g.show && <ShowSettings lang={lang} id={g.id} show={g.show} act={act} />}
+            {g.owner && g.members.length > 1 && <details><summary>{t(lang, 'dcKick')}</summary>
+              {g.members.filter((m) => m.id !== d.me.id).map((m) => <p key={m.id}>{m.name} {confirm('kick' + m.id, t(lang, 'dcRemove'), () => act('kick', { id: g.id, user: m.id }))}</p>)}
+            </details>}
             {g.owner && <details><summary>{t(lang, 'cAdjust')}</summary>
               {(g.standings ?? []).map((r) => <label key={r.id} className="row">{r.name}<input key={r.fix ?? 0} type="number" step="0.5" style={{ width: 80 }} defaultValue={r.fix ?? 0} onBlur={(e) => Number(e.target.value) !== (r.fix ?? 0) && act('adjust', { id: g.id, user: r.id, points: Number(e.target.value) })} /></label>)}
               <p><small>{t(lang, 'cAdjustHint')}</small></p>

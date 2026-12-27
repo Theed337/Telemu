@@ -1,5 +1,9 @@
 # Änderungen
 
+**Neu in 0.58.0**
+- Community → „Ligen entdecken“: öffentliche Ligen mit Banner, Beschreibung, Fahrerzahl, nächstem Rennen und Discord-Knopf.
+- Ligaleiter: Schaufenster einschalten, Beitritt ohne Code erlauben, Fahrer entfernen.
+
 **Neu in 0.57.0**
 - Hinweis bei Teamrennen, wenn dein Team nichts von dir sieht.
 - Broadcast: Rundenschnitt aller Autos, auch als OBS-Overlay.

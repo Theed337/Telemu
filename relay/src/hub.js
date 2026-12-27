@@ -31,6 +31,8 @@ export class Hub extends DurableObject {
       'bests(user TEXT, track TEXT, cls TEXT, ms INTEGER, PRIMARY KEY(user, track, cls))',
       'km(user TEXT PRIMARY KEY, month TEXT, km REAL)',
       'adjust(grp TEXT, user TEXT, points REAL, PRIMARY KEY(grp, user))',
+      'showcase(grp TEXT PRIMARY KEY, public INTEGER, open INTEGER, about TEXT, season TEXT, discord TEXT, banner TEXT)',
+      'banned(grp TEXT, user TEXT, PRIMARY KEY(grp, user))',
     ]) this.sql.exec(`CREATE TABLE IF NOT EXISTS ${table}`);
   }
 
@@ -100,9 +102,13 @@ export class Hub extends DurableObject {
     const requests = rows.filter((r) => r.state === 'open' && r.a !== me).map((r) => ({ id: r.id, name: r.name }));
 
     const groups = this.all('SELECT g.* FROM groups_ g JOIN members m ON m.grp = g.id WHERE m.user = ?', me).map((g) => {
-      const members = this.all('SELECT u.* FROM members m JOIN users u ON u.id = m.user WHERE m.grp = ?', g.id).map((u) => this.person(u, now, g.kind === 'team'));
+      const show = this.one("SELECT public, open, about, season, discord, banner != '' hasBanner FROM showcase WHERE grp = ?", g.id);
+      // In offenen Ligen kann jeder beitreten: dort sehen Mitglieder voneinander nur den Namen
+      const members = this.all('SELECT u.* FROM members m JOIN users u ON u.id = m.user WHERE m.grp = ?', g.id)
+        .map((u) => (show?.open ? { id: u.id, name: u.name, about: '', car: '', track: '', online: false, status: null } : this.person(u, now, g.kind === 'team')));
       const out = { id: g.id, kind: g.kind, name: g.name, code: g.code, owner: g.owner === me, members, plan: g.kind === 'team' ? parse(g.plan) : null };
       if (g.kind === 'league') {
+        out.show = { public: !!show?.public, open: !!show?.open, about: show?.about ?? '', season: show?.season ?? '', discord: show?.discord ?? '', hasBanner: !!show?.hasBanner };
         const results = this.all('SELECT r.round, r.pos, u.id, u.name FROM results r JOIN users u ON u.id = r.user WHERE r.grp = ?', g.id);
         const table = new Map(members.map((m) => [m.id, { name: m.name, points: 0, rounds: 0, wins: 0 }]));
         for (const r of results) {
@@ -127,7 +133,7 @@ export class Hub extends DurableObject {
         const going = this.all('SELECT u.id, u.name FROM rsvp r JOIN users u ON u.id = r.user WHERE r.event = ?', e.id);
         return { id: e.id, title: e.title, track: e.track, type: e.type, start: e.start, note: e.note, by: e.by, group: e.grp, mine: e.owner === me, going: going.map((x) => x.name), me: going.some((x) => x.id === me) };
       });
-    return { me: { name: user.name, code: user.code, about: user.about, car: user.car, track: user.track, bests: bests(me) }, friends, requests, groups, events, ranking };
+    return { me: { id: me, name: user.name, code: user.code, about: user.about, car: user.car, track: user.track, bests: bests(me) }, friends, requests, groups, events, ranking };
   }
 
   do_profile(user, b) {
@@ -149,8 +155,13 @@ export class Hub extends DurableObject {
     }
     const group = this.one('SELECT id FROM groups_ WHERE code = ?', wanted);
     if (!group) throw new Fail('code');
-    if (this.count('SELECT COUNT(*) n FROM members WHERE grp = ?', group.id) >= 100) throw new Fail('full');
-    this.run('INSERT OR IGNORE INTO members VALUES (?, ?)', group.id, me);
+    this.enter(group.id, me);
+  }
+
+  enter(grp, me) {
+    if (this.one('SELECT 1 FROM banned WHERE grp = ? AND user = ?', grp, me)) throw new Fail('forbidden', 403);
+    if (this.count('SELECT COUNT(*) n FROM members WHERE grp = ?', grp) >= 100) throw new Fail('full');
+    this.run('INSERT OR IGNORE INTO members VALUES (?, ?)', grp, me);
   }
 
   do_answer(user, b) {
@@ -170,7 +181,7 @@ export class Hub extends DurableObject {
 
   dropGroup(id) {
     for (const e of this.all('SELECT id FROM events WHERE grp = ?', id)) this.run('DELETE FROM rsvp WHERE event = ?', e.id);
-    for (const q of ['DELETE FROM events WHERE grp = ?', 'DELETE FROM results WHERE grp = ?', 'DELETE FROM adjust WHERE grp = ?', 'DELETE FROM members WHERE grp = ?', 'DELETE FROM groups_ WHERE id = ?']) this.run(q, id);
+    for (const q of ['DELETE FROM events WHERE grp = ?', 'DELETE FROM results WHERE grp = ?', 'DELETE FROM adjust WHERE grp = ?', 'DELETE FROM showcase WHERE grp = ?', 'DELETE FROM banned WHERE grp = ?', 'DELETE FROM members WHERE grp = ?', 'DELETE FROM groups_ WHERE id = ?']) this.run(q, id);
   }
   do_leaveGroup(user, b) {
     const g = this.one('SELECT * FROM groups_ WHERE id = ?', text(b.id));
@@ -212,6 +223,54 @@ export class Hub extends DurableObject {
     else this.run('DELETE FROM adjust WHERE grp = ? AND user = ?', g.id, who);
   }
 
+  league(user, id) {
+    const g = this.one("SELECT * FROM groups_ WHERE id = ? AND kind = 'league'", text(id));
+    if (!g || g.owner !== user.id) throw new Fail('forbidden', 403);
+    return g;
+  }
+
+  /** Schaufenster einer Liga. Ohne `banner` bleibt das alte Bild, '' entfernt es. */
+  do_showcase(user, b) {
+    const g = this.league(user, b.id);
+    const banner = typeof b.banner === 'string' ? b.banner : this.one('SELECT banner FROM showcase WHERE grp = ?', g.id)?.banner ?? '';
+    if (banner && (banner.length > 200_000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(banner))) throw new Fail('tooLarge', 413);
+    const link = text(b.discord, 80), discord = /^(?:https:\/\/)?(?:discord\.gg|discord\.com\/invite)\/([\w-]{2,32})\/?$/.exec(link)?.[1] ?? '';
+    if (link && !discord) throw new Fail('discord');
+    const about = String(b.about ?? '').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').trim().slice(0, 600);
+    this.run('INSERT OR REPLACE INTO showcase VALUES (?, ?, ?, ?, ?, ?, ?)', g.id, b.public ? 1 : 0, b.public && b.open ? 1 : 0, about, text(b.season, 30), discord, banner);
+  }
+
+  do_discover(user) {
+    const rows = this.all("SELECT g.id, g.name, s.open, s.about, s.season, s.discord, s.banner != '' hasBanner FROM showcase s JOIN groups_ g ON g.id = s.grp WHERE s.public = 1 LIMIT 100");
+    return { leagues: rows.map((l) => ({ ...l, open: !!l.open, hasBanner: !!l.hasBanner,
+      drivers: this.count('SELECT COUNT(*) n FROM members WHERE grp = ?', l.id),
+      rounds: this.count('SELECT COUNT(DISTINCT round) n FROM results WHERE grp = ?', l.id),
+      next: this.one('SELECT title, track, start FROM events WHERE grp = ? AND start > ? ORDER BY start LIMIT 1', l.id, Date.now()),
+      member: !!this.one('SELECT 1 FROM members WHERE grp = ? AND user = ?', l.id, user.id) })).sort((a, b) => b.drivers - a.drivers) };
+  }
+
+  do_banner(user, b) {
+    const id = text(b.id);
+    const row = this.one('SELECT public, banner FROM showcase WHERE grp = ?', id);
+    if (!row || (!row.public && !this.one('SELECT 1 FROM members WHERE grp = ? AND user = ?', id, user.id))) return { banner: '' };
+    return { banner: row.banner };
+  }
+
+  do_joinOpen(user, b) {
+    const id = text(b.id);
+    if (!this.one('SELECT 1 FROM showcase WHERE grp = ? AND public = 1 AND open = 1', id)) throw new Fail('forbidden', 403);
+    this.enter(id, user.id);
+  }
+
+  /** Der Ligaleiter entfernt jemanden; er kann danach nicht erneut beitreten. */
+  do_kick(user, b) {
+    const g = this.league(user, b.id), who = text(b.user);
+    if (who === user.id) throw new Fail('forbidden', 403);
+    this.run('INSERT OR IGNORE INTO banned VALUES (?, ?)', g.id, who);
+    this.run('DELETE FROM members WHERE grp = ? AND user = ?', g.id, who);
+    this.run('DELETE FROM rsvp WHERE user = ? AND event IN (SELECT id FROM events WHERE grp = ?)', who, g.id);
+  }
+
   do_createEvent(user, b) {
     const title = text(b.title), start = Number(b.start), grp = text(b.group);
     if (!title || !Number.isFinite(start)) throw new Fail('name');
@@ -236,7 +295,7 @@ export class Hub extends DurableObject {
   circle(me) {
     return new Set([me,
       ...this.all("SELECT CASE WHEN a = ? THEN b ELSE a END id FROM friends WHERE (a = ? OR b = ?) AND state = 'yes'", me, me, me).map((r) => r.id),
-      ...this.all('SELECT DISTINCT m.user id FROM members m JOIN members n ON n.grp = m.grp WHERE n.user = ?', me).map((r) => r.id)]);
+      ...this.all('SELECT DISTINCT m.user id FROM members m JOIN members n ON n.grp = m.grp WHERE n.user = ? AND m.grp NOT IN (SELECT grp FROM showcase WHERE open = 1)', me).map((r) => r.id)]);
   }
 
   /** Je Strecke und Klasse nur die schnellste eigene Runde (Fahrverlauf, gepackt). */
@@ -271,7 +330,7 @@ export class Hub extends DurableObject {
     const me = user.id;
     for (const g of this.all('SELECT id FROM groups_ WHERE owner = ?', me)) this.dropGroup(g.id);
     for (const e of this.all('SELECT id FROM events WHERE owner = ?', me)) this.run('DELETE FROM rsvp WHERE event = ?', e.id);
-    for (const q of ['DELETE FROM events WHERE owner = ?', 'DELETE FROM rsvp WHERE user = ?', 'DELETE FROM members WHERE user = ?', 'DELETE FROM results WHERE user = ?', 'DELETE FROM adjust WHERE user = ?', 'DELETE FROM bests WHERE user = ?', 'DELETE FROM users WHERE id = ?']) this.run(q, me);
+    for (const q of ['DELETE FROM events WHERE owner = ?', 'DELETE FROM rsvp WHERE user = ?', 'DELETE FROM members WHERE user = ?', 'DELETE FROM results WHERE user = ?', 'DELETE FROM adjust WHERE user = ?', 'DELETE FROM banned WHERE user = ?', 'DELETE FROM bests WHERE user = ?', 'DELETE FROM users WHERE id = ?']) this.run(q, me);
     this.run('DELETE FROM friends WHERE a = ? OR b = ?', me, me);
   }
 }

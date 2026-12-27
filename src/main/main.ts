@@ -618,6 +618,7 @@ const api: Record<string, (...a: any[]) => unknown> = {
   communitySync: () => community.sync(),
   communityJoin: (name: string, invite: string) => community.join(name, invite),
   communityAct: (action: string, data: Record<string, unknown>) => community.act(action, data),
+  communityQuery: (action: string, data: Record<string, unknown>) => community.query(action, data),
   communityLeave: () => community.leave(),
   communityForget: () => community.forget(),
   async camSources() {
@@ -632,6 +633,8 @@ const api: Record<string, (...a: any[]) => unknown> = {
   },
   /** Nur fest hinterlegte Adressen im Browser öffnen. */
   openExternal(what: string) {
+    const invite = /^discord:([\w-]{2,32})$/.exec(what)?.[1];
+    if (invite) return shell.openExternal(`https://discord.gg/${invite}`);
     if (what === 'voices') return shell.openExternal('ms-settings:speech');
     if (what === 'relay') return shell.openExternal('https://deploy.workers.cloudflare.com/?url=https://github.com/Theed337/Telemu/tree/main/relay');
   },
