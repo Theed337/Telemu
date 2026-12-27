@@ -1,6 +1,7 @@
 /** Telemu-Setup: speichert die Lernstände und schreibt die neuen Setup-Dateien. Eigene Setups bleiben unberührt. */
 import { existsSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
+import { setupView, type ViewRow } from '../core/engine/setupView';
 import { carMatches, carOfSetup, fileName, folderMatches, stamped } from '../core/engine/setupNames';
 import { learn, next, offsetsFor, readParams, weatherOf, writeSetup, type Feeling, type LapStats, type Project } from '../core/engine/setupCoach';
 
@@ -110,7 +111,19 @@ export function createSetupLearn(file: string, setupDir: () => string, log: (e: 
     return list.find((p) => p.purpose === purpose) ?? list[0];
   }
 
+  /** Werte einer Setup-Datei; bei Telemu-Dateien gegen die Vorlage, aus der sie entstanden sind. */
+  function view(setup: string): ViewRow[] {
+    const p = store.projects.find((x) => join(x.folder, x.out) === join(setup));
+    const folder = p?.folder ?? dirname(setup), base = p ? baseText(p) : read(folder, basename(setup)), car = carOfSetup(base);
+    const others: string[] = [];
+    for (const name of stamps().keys()) { const text = readFileSync(join(setupDir(), name), 'latin1'); if (carOfSetup(text) === car) others.push(text); }
+    // die Dateien sind UTF-8, gelesen werden sie byteweise (damit das Schreiben nichts verändert)
+    const utf8 = (t: string) => Buffer.from(t, 'latin1').toString('utf8');
+    return setupView(utf8(base), p ? offsetsFor(p) : {}, others.map(utf8));
+  }
+
   return {
+    view,
     list: () => store,
     preview, create, poll,
     /** „Standard-Datei erstellen“ ein- oder ausschalten */

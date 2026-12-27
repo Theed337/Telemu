@@ -1,5 +1,8 @@
 # Änderungen
 
+**Neu in 0.56.0**
+- Mein Setup: „Setup am Auto“ zeigt alle Werte rund um das gezeichnete Auto. Was Telemu angepasst hat, ist grün.
+
 **Neu in 0.55.0**
 - Die Ideal-Runde nimmt alle deine Runden. Abschnitte ungültiger Runden zählen, wenn du dort auf der Linie einer gültigen Runde warst.
 - Rundenanalyse: „Deine Bestwerte je Kurve“ mit Bremspunkt, Gang, Scheiteltempo und Herkunftsrunde.

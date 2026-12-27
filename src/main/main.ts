@@ -367,6 +367,7 @@ const api: Record<string, (...a: any[]) => unknown> = {
     return setupFiles;
   },
   setupRead: (name: string) => readFileSync(setupPath(name), 'latin1'),
+  setupCar(name: string) { setupPath(name); return setupLearn.view(name); },
   learnList: () => setupLearn.list(),
   learnPreview(name: string) { setupPath(name); return setupLearn.preview(name); },
   learnCreate(name: string) { setupPath(name); setupLearn.create(name); },

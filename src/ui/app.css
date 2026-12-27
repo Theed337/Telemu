@@ -218,3 +218,9 @@ label.row.sub{margin-left:26px}
 .tiles .card.floating,.tiles.edit .card.floating{border-color:var(--accent);border-width:2px}
 .picker{margin-bottom:12px}.picker ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px}
 .picker li{display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--sub);padding:5px 8px}.picker li label{margin:0;flex:1;color:inherit}.picker li button{margin:0;padding:2px 8px;font-size:12px}
+.carsetup{display:grid;grid-template-columns:1fr minmax(120px,200px) 1fr;grid-template-areas:"fl front fr" "fl car fr" "rl car rr" "rl rear rr";gap:8px;align-items:start}
+.carsetup svg{width:100%;align-self:center;color:var(--accent)}
+.carsetup section,.cs-rest{border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-width:0}.carsetup h4,.cs-rest h4{margin:0 0 4px}
+.cs-rest{margin-top:8px}.cs-rest>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:0 16px}
+.cs-row{display:flex;justify-content:space-between;gap:8px;font-size:12px}.cs-row b{text-align:right}.cs-row.changed span{color:#4ade80}.cs-row em{color:#4ade80;font-style:normal}
+@media (max-width:900px){.carsetup{grid-template-columns:1fr 1fr;grid-template-areas:"car car" "fl fr" "front front" "rl rr" "rear rear"}.carsetup svg{max-width:140px;justify-self:center}}

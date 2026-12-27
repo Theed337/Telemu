@@ -1,3 +1,4 @@
+import { setupView } from '../src/core/engine/setupView';
 import { stamped } from '../src/core/engine/setupNames';
 import { photoWheel, fitItem } from '../src/core/dash';
 import { idealLap } from '../src/core/engine/ideal';
@@ -798,4 +799,12 @@ test('Telemu-Setup: Dateiname trägt Datum und Uhrzeit, ein alter Stempel wird e
   const at = new Date(2026, 11, 27, 15, 4);
   assert.equal(stamped('Telemu_SPA_BMW_Sonnig.svm', at), 'Telemu_SPA_BMW_Sonnig_2026-12-27_15-04.svm');
   assert.equal(stamped('Telemu_SPA_BMW_Sonnig_2026-01-02_03-04.svm', at), 'Telemu_SPA_BMW_Sonnig_2026-12-27_15-04.svm');
+});
+
+test('Setup-Ansicht: Anpassung mit Klartext aus anderem Setup, sonst nur Stufen', () => {
+  const base = '[FRONTLEFT]\nPressureSetting=5//135 kPa\nCamberSetting=3//-3.0 deg\n[FRONTRIGHT]\nPressureSetting=6//138 kPa\n';
+  const rows = setupView(base, { 'FRONTLEFT.PressureSetting': 1, 'FRONTLEFT.CamberSetting': -1 });
+  assert.deepEqual(rows[0], { section: 'FRONTLEFT', key: 'PressureSetting', base: '135 kPa', steps: 1, now: '138 kPa' });
+  assert.deepEqual([rows[1].steps, rows[1].now], [-1, null]);
+  assert.equal(rows[2].steps, 0);
 });

@@ -4,6 +4,7 @@ import { call, type PageProps } from '../bridge';
 import { diffSetups, parseSetup, type SetupValue } from '../../core/engine/setup';
 import { Card, Table } from './common';
 import { SetupLearn } from './learn';
+import { CarSetup } from './carsetup';
 
 export function Setups({ lang }: PageProps) {
   const [files, setFiles] = useState<string[]>([]);
@@ -20,6 +21,7 @@ export function Setups({ lang }: PageProps) {
   const [a, b] = values;
   return (
     <div className="cards">
+      <CarSetup lang={lang} files={files} />
       <SetupLearn lang={lang} files={files} />
       <Card title={t(lang, 'setups')} wide>
         {!files.length && <p>{t(lang, 'noSetups')}</p>}
