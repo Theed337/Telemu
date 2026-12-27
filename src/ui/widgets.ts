@@ -225,6 +225,18 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     const leds = Array.from({ length: 12 }, (_, i) => `<i class="${r > 0.7 + i * 0.022 ? (i < 6 ? 'g' : i < 9 ? 'y' : 'r') : ''}"></i>`).join('');
     return `<div class="leds">${leds}</div><div class="gear">${p.gear < 0 ? 'R' : p.gear || 'N'}</div><div class="grid">${stat('km/h', fmt(p.speedKmh, 0))}${stat(t(l, 'delta'), s.delta === null ? '–' : (s.delta > 0 ? '+' : '') + s.delta.toFixed(2), s.delta === null ? '' : s.delta > 0 ? 'bad' : 'good')}${stat(t(l, 'lastLap'), fmtTime(p.lastLap))}${stat(t(l, 'bestLap'), fmtTime(p.bestLap))}${stat(t(l, 'position'), `P${p.classPlace} / P${p.place}`)}${stat(t(l, 'lap'), String(p.lap))}</div>`;
   },
+  // Leiste: Gang und Tempo links, Verlauf, Pedale mit Prozent, Lenkrad, Fahrhilfen darunter
+  telebar: (s, l) => {
+    const p = s.frame.player!, revs = p.maxRpm ? p.rpm / p.maxRpm : 0;
+    const bar = (v: number, c: string) => `<div class="tb-bar ${c}"><b>${Math.round(v * 100)}</b><div><i style="height:${Math.round(v * 100)}%"></i></div></div>`;
+    const aid = (k: string, v?: [number, number]) => `<div><small>${k}</small><b>${v ? aidText(v) : '–'}</b></div>`;
+    const lights = Array.from({ length: 24 }, (_, i) => `<i class="${revs > 0.7 + i * 0.012 ? (revs > 0.965 ? 'x' : i < 12 ? 'g' : i < 18 ? 'y' : 'r') : ''}"></i>`).join('');
+    return `<div class="telebar"><div class="tb-revs">${lights}</div><div class="tb-main">
+      <div class="tb-gear"><b>${p.gear < 0 ? 'R' : p.gear || 'N'}</b><span>${fmt(p.speedKmh, 0)}<small>km/h</small></span><span class="rpm">${fmt(p.rpm, 0)}<small>rpm</small></span></div>
+      ${traceSvg(p.elapsed, p.throttle, p.brake)}${bar(p.brake, 'r')}${bar(p.throttle, 'g')}
+      <div class="tb-wheel" style="transform:rotate(${turn(s).toFixed(1)}deg)">${RIMS.swGt}</div></div>
+      <div class="tb-aids">${aid('TC', p.aids.tc)}${aid('TC CUT', p.aids.tcCut)}${aid('TC SLIP', p.aids.tcSlip)}${aid('ABS', p.aids.abs)}<div><small>${esc(t(l, 'bbShort'))}</small><b>${fmt((1 - p.brakeBiasRear) * 100)}</b></div></div></div>`;
+  },
   inputs: (s) => {
     const p = s.frame.player!;
     const bar = (v: number, c: string) => `<div class="bar"><span class="${c}" style="height:${Math.round(v * 100)}%"></span></div>`;

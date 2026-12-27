@@ -1,5 +1,8 @@
 # Änderungen
 
+**Neu in 0.61.0**
+- Neues Overlay „Telemetrie-Leiste“: Gang, Tempo, Drehzahl, Verlauf von Gas und Bremse, Pedale, Lenkrad und Fahrhilfen.
+
 **Neu in 0.60.0**
 - Lackierungs-Editor: „Für iRacing speichern“ (car_<Kundennummer>.tga in Dokumente\iRacing\paint). Noch nicht mit iRacing getestet.
 

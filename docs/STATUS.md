@@ -95,3 +95,5 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 - 0.59.0: Rennleitung. Logik und Server lokal getestet; noch nicht im Rennen mit mehreren Fahrern geprüft.
 
 - 0.60.0: iRacing-Lackierung (24-Bit-TGA), nur per Test geprüft. Moza-Display: keine Direktansteuerung; Hersteller legt dafür nach unserer Recherche keine Schnittstelle offen. Weg über SimHub mit dem inoffiziellen Plugin AZOM, ungetestet.
+
+- 0.61.0: Telemetrie-Leiste, mit Beispielwerten als Bild geprüft; im Spiel noch nicht.
