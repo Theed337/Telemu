@@ -126,3 +126,6 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 
 ## 0.71.0 Streckenwahl in der Rundenanalyse
 - Typprüfung, Tests, Build ok. Nicht in der laufenden App angeklickt.
+
+## 0.72.0 Beispielwerte im Dashboard
+- Feste Daten aus src/ui/sample.json (tools/sample.ts). Per Screenshot geprüft.

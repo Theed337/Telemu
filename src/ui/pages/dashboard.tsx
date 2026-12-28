@@ -10,6 +10,11 @@ import { TILES } from '../helptext';
 import { TyreAdviceView, boxText } from './tyres';
 import { Card, Icon, Stat, Table } from './common';
 import { TILE_ICON } from '../icons';
+import sampleData from '../sample.json';
+import type { Snapshot } from '../../core/core';
+
+// feste Beispielwerte, solange noch kein Spiel Daten geliefert hat; ausgegraut angezeigt
+const SAMPLE = sampleData as unknown as Snapshot;
 
 // Standardhöhen in Rasterzeilen (30 px)
 const HEIGHTS: Record<string, number> = { controls: 14, car: 18, engine: 16, chassis: 14, live: 11, status: 6, spotter: 5, timing: 12, map: 12, live_tyres: 13, dash: 12, fuel: 12, lap: 6, inputs: 6, weather: 7, saving: 5, duel: 7, tyres: 11, relative: 9, trend: 8, chart_tyres: 8, chart_pressure: 8, chart_brakes: 8, chart_env: 8, chart_fuel: 8, standings: 12, recommend: 9, wear: 11, energy: 11, coast: 10, sectors: 7, classbest: 9 };
@@ -111,7 +116,8 @@ export function Dashboard({ state, snap, lang, refresh }: PageProps) {
   const last = useRef<typeof snap>(null);
   const live = !!(snap?.frame.session && snap.frame.player && snap.plan);
   if (live) last.current = snap;
-  const data = live ? snap : last.current;
+  const data = live ? snap : last.current ?? SAMPLE;
+  const sample = data === SAMPLE;
   const s = data?.frame.session, p = data?.frame.player, plan = data?.plan;
 
   const overlays = state.settings.overlays;
@@ -167,7 +173,7 @@ export function Dashboard({ state, snap, lang, refresh }: PageProps) {
         {edit && boards.list.length > 1 && <button className="danger" onClick={() => twice('del', () => { setLayout(null); save(removeBoard(boards, board.id)); })}>{t(lang, sure === 'del' ? 'boardDelSure' : 'boardDel')}</button>}
         {edit && PRESETS[board.id] && <button className={sure === 'reset' ? 'danger' : ''} onClick={() => twice('reset', () => store(PRESETS[board.id]))}>{t(lang, sure === 'reset' ? 'dashResetSure' : 'dashReset')}</button>}
         {edit && <label className="row"><input type="checkbox" checked={snapOn} onChange={(e) => { setSnapOn(e.target.checked); try { localStorage.setItem('dashSnap', e.target.checked ? 'on' : ''); } catch { /* gilt bis zum Neustart */ } }} />{t(lang, 'snapGrid')}</label>}
-        <span>{!live && data && <small>{t(lang, 'stale')}</small>}</span>
+        <span>{!live && <small>{t(lang, sample ? 'sampleNote' : 'stale')}</small>}</span>
         {!!active.length && <button className={state.edit ? 'primary' : ''} onClick={() => call('setEdit', !state.edit).then(refresh)}>{t(lang, 'editMode')}</button>}
         <button className={edit ? 'primary' : ''} onClick={() => setEdit(!edit)}>{t(lang, edit ? 'done' : 'customize')}</button>
       </div>
@@ -181,7 +187,7 @@ export function Dashboard({ state, snap, lang, refresh }: PageProps) {
       {edit && <p><small>{t(lang, 'layoutHint')}</small></p>}
       {snap?.box && snap.box.lapsLeft <= 5 && <div className={'boxcall' + (snap.box.lapsLeft ? '' : ' now')}>{boxText(lang, snap.box)}</div>}
       {info && <HelpDialog lang={lang} title={t(lang, TITLES[info])} body={TILES[info] ?? []} close={() => setInfo('')} />}
-      <div ref={grid} className={'tiles' + (edit ? ' edit' : '')} style={{ '--rows': Math.max(0, ...layout.map((x) => x.y + x.h)) } as CSSProperties}>
+      <div ref={grid} className={'tiles' + (edit ? ' edit' : '') + (sample ? ' sample' : '')} style={{ '--rows': Math.max(0, ...layout.map((x) => x.y + x.h)) } as CSSProperties}>
         {layout.map((tile) => (
           <section key={tile.id} data-tile={tile.id} data-title={t(lang, TITLES[tile.id])} className={`card t-${tile.id}` + (isFloating(tile.id) ? ' floating' : '')} style={{ '--x': tile.x, '--y': tile.y, '--w': tile.w, '--h': tile.h } as CSSProperties}>
             <h2 onPointerDown={(e) => down(e, tile, false)} onPointerMove={move} onPointerUp={up}><Icon name={TILE_ICON[tile.id]} />{t(lang, TITLES[tile.id])}

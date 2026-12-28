@@ -1,5 +1,8 @@
 # Änderungen
 
+**Neu in 0.72.0**
+- Dashboard: ohne Spiel stehen feste, ausgegraute Beispielwerte in den Kacheln, als „Beispiel“ markiert.
+
 **Neu in 0.71.0**
 - Rundenanalyse: Strecke und Klasse oben auswählbar, „Bestwerte je Kurve“ und „Runden-Coach“ zeigen sie in der Überschrift.
 

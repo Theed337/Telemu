@@ -236,3 +236,6 @@ label.row.sub{margin-left:26px}
 .applist input{width:100%;box-sizing:border-box;margin-bottom:6px}.applist>div{display:flex;flex-wrap:wrap;gap:6px;max-height:220px;overflow:auto}
 .ovgroup{margin:14px 0 4px}
 .ovgroup+* th:nth-child(2),.ovgroup+* td:nth-child(2){width:170px}.ovgroup+* th:nth-child(3),.ovgroup+* td:nth-child(3){width:380px}
+/* Beispielwerte ohne Spiel: grau und gedimmt, die Bedienung im Kachelkopf bleibt normal */
+.tiles.sample .card .body{filter:grayscale(1);opacity:.4;pointer-events:none}
+.tiles.sample .card h2::after{content:'Beispiel';font-size:9px;letter-spacing:.1em;color:#8a94a3;border:1px solid #8a94a355;border-radius:3px;padding:0 4px;margin-left:6px}

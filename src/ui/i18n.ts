@@ -256,6 +256,7 @@ const d: Record<string, [string, string]> = {
   deckAddApp: ['Programm als Taste hinzufügen', 'Add program as key'], deckAddKey: ['+ Fertige Taste', '+ Ready-made key'], deckKeyPage: ['+ Seite mit Tasten', '+ Page of keys'], deckKeys: ['Tasten', 'Keys'],
   deckSearch: ['Programm suchen (z. B. Discord, TeamSpeak, Pit House)', 'Search program'], deckNoApps: ['Keine Programme gefunden.', 'No programs found.'], deckSymbol: ['Symbol', 'Symbol'], deckPicture: ['Eigenes Bild', 'Own picture'],
   trackPick: ['Strecke und Klasse', 'Track and class'],
+  sampleNote: ['Beispielwerte: ohne Spiel keine echten Daten', 'Sample values: no real data without a game'],
   lineToggle: ['Ideallinie im Spiel einblenden', 'Show racing line in game'], lineToggleHint: ['Kleines Fenster mit deiner besten Linie. Verschieben mit Strg+Umschalt+E.', 'Small window with your best line. Move it with Ctrl+Shift+E.'],
   lineWait: ['Noch keine Vergleichsrunde auf dieser Strecke', 'No reference lap on this track yet'], lineOn: ['Auf der Linie', 'On the line'], lineLeft: ['Linie {0} m links', 'Line {0} m left'], lineRight: ['Linie {0} m rechts', 'Line {0} m right'],
   w_telebar: ['Telemetrie-Leiste', 'Telemetry bar'], ob_telebar: ['Gas und Bremse im Verlauf, Gang, Tempo, Drehzahl, Lenkrad und Fahrhilfen.', 'Throttle and brake trace, gear, speed, revs, wheel and driver aids.'], bbShort: ['BB vorn', 'BB front'],
