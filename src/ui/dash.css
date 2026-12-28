@@ -56,3 +56,11 @@
 .wdash .f{transition:transform .04s linear}
 .wdash.fixed{width:min(100%,calc(100cqh * var(--r)));height:auto;aspect-ratio:var(--r);margin:auto}
 .wdash.flash{animation:revflash .12s steps(2,end) infinite}@keyframes revflash{50%{box-shadow:inset 0 0 0 8px #ff2d2d}}
+/* Touch-Bildschirm */
+.deckkey{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4cqh;padding:4px;margin:0;background:var(--tile);color:var(--c,var(--txt));border:2px solid var(--c,var(--acc));border-radius:10px;font:inherit;cursor:pointer;touch-action:manipulation;user-select:none}
+.deckkey:active{filter:brightness(1.8);transform:scale(.96)}.deckkey img{width:auto!important;height:55cqh!important}.wdash .f .deckkey b{font-size:min(30cqh,calc(150cqw / 11));white-space:normal;text-align:center}
+.deckmedia{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4cqh;padding:6px;box-sizing:border-box}
+.wdash .f .deckmedia b{font-size:min(14cqh,6cqw);white-space:normal;text-align:center}.wdash .f .deckmedia small{font-size:min(9cqh,4cqw)}
+.deckmedia div{display:flex;gap:4cqw}.deckmedia button{font-size:min(20cqh,9cqw);min-width:22cqw;padding:4cqh 0;background:var(--tile);color:var(--txt);border:2px solid var(--acc);border-radius:10px;cursor:pointer}
+.deckweb{width:100%;height:100%;display:flex;align-items:center;justify-content:center;text-align:center;border:2px dashed var(--lab);box-sizing:border-box;padding:6px}
+.wdash .f .deckweb small{font-size:min(7cqh,4.5cqw);white-space:normal;line-height:1.3}

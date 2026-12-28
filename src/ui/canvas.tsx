@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { t, type Lang } from './i18n';
 import { dashHtml, itemBox, FIELDS } from './widgets';
-import { DASH_COLS, DASH_ROWS, MAX_ITEMS, SHAPES, fitItem, type DashDesign, type DashItem } from '../core/dash';
+import { DASH_COLS, DASH_ROWS, DECK_SHAPES, MAX_ITEMS, SHAPES, fitItem, type DashDesign, type DashItem } from '../core/dash';
 import type { Snapshot } from '../core/core';
 import { call } from './bridge';
 
@@ -13,6 +13,8 @@ interface Props {
   extra?: (item: DashItem, patch: (p: Partial<DashItem>) => void) => ReactNode;
   /** gesetzt = ein Klick in die Fläche meldet die Stelle in Rastereinheiten */
   onPlace?: (x: number, y: number) => void;
+  /** Touch-Bausteine anbieten */
+  deck?: boolean;
 }
 type Drag = { item: DashItem; px: number; py: number; mode: 'move' | 'size' | 'turn' };
 
@@ -31,7 +33,7 @@ export async function smallImage(file: File, start = 512, limit = 400_000): Prom
 
 export const fieldName = (lang: Lang, field: string) => (field === 'leds' ? t(lang, 'dashLeds') : field === 'tyres' ? t(lang, 'dashTyres') : (SHAPES as readonly string[]).includes(field) ? t(lang, 'el_' + field) : t(lang, FIELDS[field]?.label ?? field));
 
-export function CanvasEditor({ design, page: no, images, snap, lang, selected, select, onChange, extra, onPlace }: Props) {
+export function CanvasEditor({ design, page: no, images, snap, lang, selected, select, onChange, extra, onPlace, deck }: Props) {
   const [snapOn, setSnapOn] = useState(false);
   const [draft, setDraft] = useState<DashDesign | null>(null);
   const [own, setOwn] = useState<Record<string, string>>({});
@@ -52,10 +54,10 @@ export function CanvasEditor({ design, page: no, images, snap, lang, selected, s
   const nextId = () => page.items.reduce((m, i) => Math.max(m, i.id), 0) + 1;
   const add = (field: string, more: Partial<DashItem> = {}) => {
     if (page.items.length >= MAX_ITEMS) return;
-    const size: Record<string, [number, number]> = { leds: [12, 1], swheel: [6, 8], pedals: [4, 5], pThrottle: [1, 5], pBrake: [1, 5], pClutch: [1, 5], pHandbrake: [1, 4], swGt: [6, 6], swProto: [6, 6], swFormula: [6, 6], paddleL: [1, 3], paddleR: [1, 3], button: [0.6, 0.6], sbutton: [0.6, 0.6], rotary: [0.8, 0.8], plates: [4, 5], text: [4, 1], rect: [3, 2], ellipse: [2, 3], image: [3, 3] };
+    const size: Record<string, [number, number]> = { leds: [12, 1], swheel: [6, 8], pedals: [4, 5], pThrottle: [1, 5], pBrake: [1, 5], pClutch: [1, 5], pHandbrake: [1, 4], swGt: [6, 6], swProto: [6, 6], swFormula: [6, 6], paddleL: [1, 3], paddleR: [1, 3], button: [0.6, 0.6], sbutton: [0.6, 0.6], rotary: [0.8, 0.8], plates: [4, 5], text: [4, 1], rect: [3, 2], ellipse: [2, 3], image: [3, 3], key: [2.4, 2], media: [6, 4], web: [5, 5] };
     const [w, h] = size[field] ?? [3, 2], id = nextId();
     if (['button', 'sbutton', 'rotary', 'paddleL', 'paddleR'].includes(field) && page.items.some((i) => i.field.startsWith('sw'))) more = { spin: true, ...more };
-    commit(withItems([...page.items, fitItem({ id, field, x: (DASH_COLS - w) / 2, y: (DASH_ROWS - h) / 2, w, h, color: '', ...(field === 'text' ? { text: 'TEXT' } : {}), ...more })]));
+    commit(withItems([...page.items, fitItem({ id, field, x: (DASH_COLS - w) / 2, y: (DASH_ROWS - h) / 2, w, h, color: '', ...(field === 'text' ? { text: 'TEXT' } : field === 'key' ? { text: 'TASTE' } : {}), ...more })]));
     select(id);
   };
   const upload = async (file: File) => {
@@ -120,7 +122,7 @@ export function CanvasEditor({ design, page: no, images, snap, lang, selected, s
       <div className="toolbar">
         <select value="" onChange={(e) => e.target.value && add(e.target.value)}>
           <option value="">{t(lang, 'addField')}</option>{['leds', ...Object.keys(FIELDS), 'tyres'].map((f) => <option key={f} value={f}>{fieldName(lang, f)}</option>)}</select>
-        {SHAPES.filter((f) => !['image', 'swImage', 'hot'].includes(f)).map((f) => <button key={f} onClick={() => add(f)}>+ {t(lang, 'el_' + f)}</button>)}
+        {SHAPES.filter((f) => !['image', 'swImage', 'hot'].includes(f) && (deck || !DECK_SHAPES.includes(f))).map((f) => <button key={f} onClick={() => add(f)}>+ {t(lang, 'el_' + f)}</button>)}
         <label className="filebtn">+ {t(lang, 'el_image')}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void upload(f); }} /></label>
       </div>
       <div className="toolbar">
@@ -154,7 +156,7 @@ export function CanvasEditor({ design, page: no, images, snap, lang, selected, s
           <button onClick={() => stack('back')}>{t(lang, 'toBack')}</button>
           <button className="danger" onClick={remove}>{t(lang, 'delete')}</button>
         </div>
-        {['text', 'button', 'sbutton', 'rotary'].includes(item.field) && <label>{t(lang, 'el_text')}<input value={item.text ?? ''} maxLength={60} onChange={(e) => patch({ text: e.target.value })} onKeyDown={(e) => e.stopPropagation()} /></label>}
+        {['text', 'button', 'sbutton', 'rotary', 'key'].includes(item.field) && <label>{t(lang, 'el_text')}<input value={item.text ?? ''} maxLength={60} onChange={(e) => patch({ text: e.target.value })} onKeyDown={(e) => e.stopPropagation()} /></label>}
         {item.field !== 'leds' && item.field !== 'image' && item.field !== 'swImage' && colorInput('color', 'color')}
         {item.field !== 'rect' && item.field !== 'ellipse' && colorInput('o_bg', 'fill')}
         {slider('opacity', item.opacity ?? 1, 0.1, 1, 0.05, (v) => patch({ opacity: v }))}

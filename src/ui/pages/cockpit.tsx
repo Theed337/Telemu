@@ -1,5 +1,8 @@
 /** Zweitbildschirm: vorhandenes Dashboard und darunter Discord, Spotify oder Browser. */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { CanvasEditor } from '../canvas';
+import { MAX_PAGES, fitDesign, touchStart, type DashItem } from '../../core/dash';
+import { DECK_KINDS, MEDIA_KEYS, TELE_CMDS, parseAction, type DeckKind } from '../../core/deck';
 import { call, onSnapshot, type AppState, type PageProps } from '../bridge';
 import { t } from '../i18n';
 import { dashHtml } from '../widgets';
@@ -42,6 +45,70 @@ function Mirror({ slot, lang }: { slot: CockpitSlot; lang: PageProps['lang'] }) 
   );
 }
 
+/** Das Dashboard selbst: Antippen auswerten und melden, wo die Webfenster liegen. */
+function Dash({ html, page, share }: { html: string; page: number; share: number }) {
+  const box = useRef<HTMLDivElement>(null), sent = useRef({ key: '', at: 0 });
+  useEffect(() => {
+    const rects = [...box.current!.querySelectorAll<HTMLElement>('[data-web]')].map((el) => { const r = el.getBoundingClientRect(); return { id: Number(el.dataset.web), x: r.x, y: r.y, width: r.width, height: r.height }; });
+    const key = page + JSON.stringify(rects);
+    // auch ohne Änderung gelegentlich melden, damit eine geänderte Adresse ankommt
+    if (key === sent.current.key && Date.now() - sent.current.at < 2000) return;
+    sent.current = { key, at: Date.now() };
+    void call('deckViews', page, rects);
+  });
+  // Die Kacheln werden laufend neu gezeichnet: deshalb schon beim Aufsetzen des Fingers auslösen
+  const tap = (e: PointerEvent) => {
+    const el = (e.target as HTMLElement).closest<HTMLElement>('[data-key],[data-media]');
+    if (!el) return;
+    e.preventDefault();
+    el.animate([{ filter: 'brightness(2)' }, { filter: 'none' }], 250);
+    if (el.dataset.media) void call('deckMedia', el.dataset.media);
+    else void call('deckPress', page, Number(el.dataset.key));
+  };
+  return <div ref={box} className="cp-dash" style={{ height: `${share * 100}%` }} onPointerDown={tap} dangerouslySetInnerHTML={{ __html: html }} />;
+}
+
+/** Eigenes Layout fürs Touch-Display, mit demselben Editor wie beim Lenkrad-Dash. */
+function TouchCard({ state, lang, snap, refresh }: PageProps) {
+  const [design, setDesign] = useState<DashDesign | null>(() => (state.settings.touchDash ? fitDesign(state.settings.touchDash) : null));
+  const [page, setPage] = useState(0), [selected, select] = useState(0);
+  const store = (next: DashDesign | null) => { setDesign(next); void call('setSettings', { touchDash: next }).then(refresh); };
+  const create = () => { setPage(0); select(0); store(fitDesign(touchStart(state.settings.wheelDash as DashDesign))); };
+  const extra = (item: DashItem, patch: (p: Partial<DashItem>) => void) => {
+    const typing = (e: { stopPropagation: () => void }) => e.stopPropagation();
+    if (item.field === 'web') return <label>{t(lang, 'deckAddress')}<input value={item.action ?? ''} placeholder="https://streamkit.discord.com/overlay/voice/…" onChange={(e) => patch({ action: e.target.value })} onKeyDown={typing} /></label>;
+    if (item.field !== 'key') return null;
+    const at = item.action?.indexOf(':') ?? -1;
+    const kind = (at > 0 ? item.action!.slice(0, at) : 'keys') as DeckKind, value = at > 0 ? item.action!.slice(at + 1) : '';
+    const put = (k: string, v: string) => patch({ action: `${k}:${v}` });
+    return <>
+      <label>{t(lang, 'deckDoes')}<select value={kind} onChange={(e) => put(e.target.value, e.target.value === 'media' ? 'playpause' : e.target.value === 'tele' ? 'page' : '')}>{DECK_KINDS.map((k) => <option key={k} value={k}>{t(lang, 'deck_' + k)}</option>)}</select></label>
+      {kind === 'media' || kind === 'tele'
+        ? <label>{t(lang, 'deckWhich')}<select value={value} onChange={(e) => put(kind, e.target.value)}>{(kind === 'media' ? Object.keys(MEDIA_KEYS) : [...TELE_CMDS]).map((v) => <option key={v} value={v}>{t(lang, `deck_${kind}_${v}`)}</option>)}</select></label>
+        : <label>{t(lang, 'deck_v_' + kind)}<input value={value} onChange={(e) => put(kind, e.target.value)} onKeyDown={typing} /></label>}
+      {kind === 'app' && <button onClick={() => void call<string>('deckPickApp').then((p) => { if (p) put('app', p); })}>{t(lang, 'deckChoose')}</button>}
+      {!!value && !parseAction(item.action) && <p className="bad">{t(lang, 'deckBad')}</p>}
+    </>;
+  };
+  return (
+    <Card title={t(lang, 'deck')} wide>
+      <p>{t(lang, 'deckIntro')}</p>
+      {!design && <button className="primary" onClick={create}>{t(lang, 'deckCreate')}</button>}
+      {design && <>
+        <div className="toolbar">
+          {design.pages.map((p, n) => <button key={n} className={n === page ? 'primary' : ''} onClick={() => { setPage(n); select(0); }}>{p.name}</button>)}
+          {design.pages.length < MAX_PAGES && <button onClick={() => { store({ ...design, pages: [...design.pages, { name: String(design.pages.length + 1), items: [] }] }); setPage(design.pages.length); select(0); }}>+</button>}
+          {design.pages.length > 1 && <button className="danger" onClick={() => { if (confirm(t(lang, 'deckDropPage'))) { store({ ...design, pages: design.pages.filter((_, n) => n !== page) }); setPage(0); select(0); } }}>{t(lang, 'delete')}</button>}
+          <button onClick={() => { if (confirm(t(lang, 'deckResetAsk'))) create(); }}>{t(lang, 'deckReset')}</button>
+          <button onClick={() => { if (confirm(t(lang, 'deckResetAsk'))) store(null); }}>{t(lang, 'deckOff')}</button>
+        </div>
+        <CanvasEditor deck design={design} page={Math.min(page, design.pages.length - 1)} images={state.settings.images} snap={snap} lang={lang} selected={selected} select={select} onChange={store} extra={extra} />
+        <p><small>{t(lang, 'deckHelp')}</small></p>
+      </>}
+    </Card>
+  );
+}
+
 export function CockpitScreen() {
   const [state, setState] = useState<AppState | null>(null);
   const [snap, setSnap] = useState<Snapshot | null>(null);
@@ -52,15 +119,22 @@ export function CockpitScreen() {
     const off = onSnapshot(setSnap);
     return () => { clearInterval(timer); off(); };
   }, []);
+  // „Nur Apps“: Webfenster ausblenden, sonst lägen sie über den angelegten Programmen
+  const hidden = !!state && state.settings.cockpit.slots.some(Boolean) && DASH_SHARE[state.settings.cockpit.layout] === 0;
+  useEffect(() => { if (hidden) void call('deckViews', 0, []); }, [hidden]);
   if (!state) return null;
   const c = state.settings.cockpit, lang = state.settings.lang;
   const slots = c.slots.filter((x): x is CockpitSlot => !!x);
   const share = slots.length ? DASH_SHARE[c.layout] : 1;
   // dasselbe Dashboard wie unter „Lenkrad-Dash“, samt eigener Bilder
-  const html = share ? dashHtml(state.settings.wheelDash as DashDesign, snap, lang, (snap as { wheelPage?: number } | null)?.wheelPage ?? 0, (key) => state.settings.images[key] ?? '') : '';
+  // eigenes Touch-Layout, falls angelegt
+  const pages = snap as { wheelPage?: number; touchPage?: number } | null;
+  const design = (state.settings.touchDash ?? state.settings.wheelDash) as DashDesign;
+  const page = (state.settings.touchDash ? pages?.touchPage : pages?.wheelPage) ?? 0;
+  const html = share ? dashHtml(design, snap, lang, page, (key) => state.settings.images[key] ?? '') : '';
   return (
     <div className="cp">
-      {share > 0 && <div className="cp-dash" style={{ height: `${share * 100}%` }} dangerouslySetInnerHTML={{ __html: html }} />}
+      {share > 0 && <Dash html={html} page={page} share={share} />}
       {share < 1 && <div className="cp-media">{slots.map((s, i) => (c.real
         ? <div key={i + s.name} className="cp-slot"><p>{s.name}</p></div>
         : <Mirror key={i + s.name} slot={s} lang={lang} />))}</div>}
@@ -68,7 +142,8 @@ export function CockpitScreen() {
   );
 }
 
-export function CockpitPage({ state, lang, refresh }: PageProps) {
+export function CockpitPage(props: PageProps) {
+  const { state, lang, refresh } = props;
   const c = state.settings.cockpit;
   const set = (patch: Partial<CockpitSettings>) => void call('setSettings', { cockpit: { ...c, ...patch } }).then(refresh);
   const [displays, setDisplays] = useState<string[]>([]);
@@ -100,6 +175,7 @@ export function CockpitPage({ state, lang, refresh }: PageProps) {
           <small>{t(lang, 'cpKeys')}</small>
         </div>
       </Card>
+      <TouchCard {...props} />
       <Card title={t(lang, 'cpWindows')} wide>
         <p>{t(lang, 'cpWindowsHelp')}</p>
         <div className="toolbar">

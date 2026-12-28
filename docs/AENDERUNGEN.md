@@ -1,5 +1,8 @@
 # Änderungen
 
+**Neu in 0.69.0**
+- Zweitbildschirm: eigenes Touch-Layout mit dem Dash-Editor. Neue Bausteine: Touch-Tasten (Programm, Spiel oder Link öffnen, Tastenkombination z. B. Discord-Mute, Musik und Lautstärke, Seite wechseln), Spotify-Anzeige mit Knöpfen und Webfenster (z. B. Discord-Voice-Anzeige).
+
 **Neu in 0.68.0**
 - Die Ideallinie lässt sich jetzt auch direkt in der Rundenanalyse ein- und ausschalten.
 

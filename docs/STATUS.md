@@ -117,3 +117,6 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 
 ## 0.68.0 Ideallinie-Schalter in der Rundenanalyse
 - Typprüfung, Tests und Build ok. Nicht in der laufenden App angeklickt.
+
+## 0.69.0 Touch-Layout
+- Tests und Screenshots ok, Antippen im Browser-Nachbau löst den Aufruf aus. Nicht unter Windows/mit Touch geprüft: Tastendrücke (Discord-Mute), Programmstart, Spotify-Titel, Discord-StreamKit im Webfenster.

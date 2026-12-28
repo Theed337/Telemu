@@ -3,9 +3,13 @@ export interface DashItem {
   id: number; field: string; x: number; y: number; w: number; h: number; color: string;
   rot?: number; fill?: string; opacity?: number; size?: number; radius?: number; nolabel?: boolean;
   text?: string; image?: string; bind?: string; spin?: boolean;
+  /** Touch-Taste: was beim Antippen passiert; Webfenster: Adresse */
+  action?: string;
 }
 /** Bausteine neben den Messwerten */
-export const SHAPES = ['text', 'rect', 'ellipse', 'image', 'swheel', 'swGt', 'swProto', 'swFormula', 'swImage', 'hot', 'paddleL', 'paddleR', 'sbutton', 'rotary', 'pedals', 'plates', 'pThrottle', 'pBrake', 'pClutch', 'pHandbrake', 'button'] as const;
+export const SHAPES = ['text', 'rect', 'ellipse', 'image', 'swheel', 'swGt', 'swProto', 'swFormula', 'swImage', 'hot', 'paddleL', 'paddleR', 'sbutton', 'rotary', 'pedals', 'plates', 'pThrottle', 'pBrake', 'pClutch', 'pHandbrake', 'button', 'key', 'media', 'web'] as const;
+/** nur auf dem Touch-Bildschirm sinnvoll */
+export const DECK_SHAPES: readonly string[] = ['key', 'media', 'web'];
 export interface DashPage { name: string; items: DashItem[] }
 export interface DashDesign {
   /** eigene Hintergrundfarbe; leer = Farbe des Schemas */
@@ -66,6 +70,7 @@ export function fitItem(i: DashItem): DashItem {
   if (/^[a-z0-9]{6,16}$/.test(i.image ?? '')) out.image = i.image;
   if (i.spin) out.spin = true;
   if (i.bind) out.bind = String(i.bind).slice(0, 160);
+  if (i.action) out.action = String(i.action).slice(0, 500);
   return out;
 }
 /** Eigenes Lenkrad als Foto. Festes Seitenverhältnis, damit die Knöpfe überall auf dem Bild sitzen bleiben. */
@@ -122,3 +127,23 @@ export const RIG_PRESETS: Record<string, DashDesign> = {
   wheel: design([page('Rig', 'swheel:2:0:8:8')], 'clear', 'flat'),
   pedals: design([page('Rig', 'pClutch:1:0:3:8 pBrake:4.5:0:3:8 pThrottle:8:0:3:8')], 'clear', 'flat'),
 };
+
+/** Startvorschlag fürs Touch-Display: oben das Lenkrad-Dash (zusammengeschoben), darunter Tasten; zweite Seite Musik und Discord. */
+export function touchStart(wheel: DashDesign): DashDesign {
+  const base = fitDesign(wheel), share = 6 / DASH_ROWS;
+  const key = (id: number, x: number, text: string, action: string): DashItem => ({ id, field: 'key', x, y: 6.1, w: 2.4, h: 1.9, color: '', text, action });
+  const first = base.pages[0].items.filter((i) => !i.field.startsWith('sw')).slice(0, MAX_ITEMS - 5).map((i, n) => fitItem({ ...i, id: n + 1, y: i.y * share, h: i.h * share, spin: false }));
+  const next = first.length + 1;
+  const keys = [key(next, 0, 'LMU starten', 'url:steam://rungameid/2399420'), key(next + 1, 2.4, 'Discord Mute', 'keys:Strg+Umschalt+M'), key(next + 2, 4.8, '⏯ Musik', 'media:playpause'), key(next + 3, 7.2, '🔊 Lauter', 'media:volup'), key(next + 4, 9.6, 'Seite ▶', 'tele:page')];
+  return {
+    ...base, classDash: false, ratio: undefined,
+    pages: [
+      { name: 'Fahren', items: [...first, ...keys] },
+      { name: 'Medien', items: [
+        { id: 1, field: 'media', x: 0, y: 0, w: 7, h: 6, color: '' },
+        { id: 2, field: 'web', x: 7, y: 0, w: 5, h: 6, color: '' },
+        key(3, 0, '🔉 Leiser', 'media:voldown'), key(4, 2.4, '🔊 Lauter', 'media:volup'), key(5, 4.8, 'Discord Mute', 'keys:Strg+Umschalt+M'), key(6, 9.6, 'Seite ▶', 'tele:page'),
+      ] },
+    ],
+  };
+}
