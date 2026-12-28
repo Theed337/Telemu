@@ -18,7 +18,7 @@ export const tipText = (l: Lang, x: Tip) => {
   return t(l, 'tip_' + x.code + (big ? 'Big' : ''), [x.value]);
 };
 /** Gesprochene Ansage vor einer Bremszone. */
-export interface CallParts { dir: boolean; gear: boolean; kmh: boolean; tip: boolean }
+export interface CallParts { dir: boolean; gear: boolean; kmh: boolean; tip: boolean; lift?: boolean }
 export const CALL_ALL: CallParts = { dir: true, gear: true, kmh: true, tip: true };
 /** Einzelne Kurve „Linkskurve“, Kurvenfolge kurz: „links rechts links“. */
 const turnsText = (l: Lang, dir: 'left' | 'right', more: Note['dir'][] = []) => (more.length

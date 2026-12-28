@@ -108,3 +108,6 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 
 ## 0.65.0 Kurvenfolgen
 - Geprüft mit aufgezeichneten Imola-Runden (Text der Ansagen) und Test. Nicht im Spiel gehört; Spa nicht einzeln durchgesehen.
+
+## 0.66.0 Schalter für Lupf-Kurven
+- Typprüfung, Tests und Build ok. Nicht im Spiel geprüft.

@@ -1,5 +1,8 @@
 # Änderungen
 
+**Neu in 0.66.0**
+- Ansagen → „Lupf-Kurven ansagen“ lässt sich an- und abwählen.
+
 **Neu in 0.65.0**
 - Kurvenansagen: Schikanen und Kurvenfolgen werden vollständig angesagt („links rechts links“), statt eine Richtung auszulassen.
 - Jede Kurvenfolge wird nur einmal angesagt.
