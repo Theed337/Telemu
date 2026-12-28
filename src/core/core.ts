@@ -19,6 +19,8 @@ import type { Storage } from './storage';
 export interface Snapshot {
   /** Hinweise des Runden-Coachs, vom Hauptprozess ergänzt */
   coach?: CoachInfo | null;
+  /** Ideallinie voraus, nur wenn das Overlay an ist */
+  line?: import('./engine/line').LineView | null;
   frame: Frame; plan: FuelPlan | null; advice: Advice[]; laps: Omit<LapRecord, 'samples'>[];
   delta: number | null; personalBest: number | null; stint: number;
   spotter: SpotterState;

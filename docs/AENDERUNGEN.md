@@ -1,5 +1,8 @@
 # Änderungen
 
+**Neu in 0.67.0**
+- Neues Overlay „Ideallinie“: deine beste Linie von oben, dreht mit dem Auto, grün Gas, gelb lupfen, rot bremsen, mit Abstand zur Linie.
+
 **Neu in 0.66.0**
 - Ansagen → „Lupf-Kurven ansagen“ lässt sich an- und abwählen.
 

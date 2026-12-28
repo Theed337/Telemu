@@ -111,3 +111,6 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 
 ## 0.66.0 Schalter für Lupf-Kurven
 - Typprüfung, Tests und Build ok. Nicht im Spiel geprüft.
+
+## 0.67.0 Ideallinien-Overlay
+- Richtung an aufgezeichneten Runden (Imola, Spa) geprüft, Darstellung per Screenshot aus Imola-Daten. Nicht im Spiel geprüft.

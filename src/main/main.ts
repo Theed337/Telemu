@@ -1,4 +1,5 @@
 import { RaceControl } from './race';
+import { lineAhead } from '../core/engine/line';
 import { placeWindow, sendToBack } from './winPlace';
 import { COCKPIT_DEFAULT, LAYOUTS, exeOf, matchWindow, parseTasks, slotRects, type CockpitSettings, type CockpitSlot } from '../core/cockpit';
 import { toIracing } from '../core/livery/iracing';
@@ -57,7 +58,7 @@ let community: Community;
 let race: RaceControl;
 let wheelPage = 0, mfdIndex = 0, mfdHeld: string[] = [];
 let diag: DiagRecorder;
-const WIDGETS = ['dash', 'hud', 'telebar', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'brake', 'map', 'spotter', 'tower', 'race', 'averages', 'battle', 'ticker', 'custom', 'session', 'lap', 'pressure', 'weather', 'saving', 'trend', 'duel', 'status', 'timing', 'laps', 'controls', 'chart_tyres', 'chart_pressure', 'chart_brakes', 'chart_env', 'chart_fuel', 'wheel', 'rig', 'phonecam', 'pip', 'coach', 'recommend', 'wear', 'energy', 'coast', 'sectors', 'classbest', 'car', 'engine', 'chassis', 'live', 'mfd', 'deltabar', 'shift'] as const;
+const WIDGETS = ['dash', 'hud', 'telebar', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'brake', 'map', 'spotter', 'tower', 'race', 'averages', 'battle', 'ticker', 'custom', 'session', 'lap', 'pressure', 'weather', 'saving', 'trend', 'duel', 'status', 'timing', 'laps', 'controls', 'chart_tyres', 'chart_pressure', 'chart_brakes', 'chart_env', 'chart_fuel', 'wheel', 'rig', 'phonecam', 'pip', 'coach', 'recommend', 'wear', 'energy', 'coast', 'sectors', 'classbest', 'car', 'engine', 'chassis', 'live', 'mfd', 'deltabar', 'shift', 'line'] as const;
 interface Settings {
   lang: 'de' | 'en'; demo: boolean; diag: boolean; mapNames: boolean; game: GameChoice; iracingOk: boolean; track: TrackSettings; port: number; lan: boolean; reserveLaps: number; coachVoice: boolean; coachIdeal: boolean; raceLeague: string; raceAutoFcy: boolean; raceSpeed: number; iracingId: string; coachBrake: 'own' | 'best'; cockpit: CockpitSettings; coachVoiceLossOnly: boolean; coachBeep: boolean; coachLead: number; beepVolume: number; voiceVolume: number; beepStyle: string; radio: string[]; mfdPages: string[]; mfdNext: string; mfdPrev: string; voiceName: string; voiceRate: number; voicePitch: number; pitRemind: boolean; pitEntry: Record<string, number>; callParts: { dir: boolean; gear: boolean; kmh: boolean; tip: boolean; lift?: boolean }; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; wheelDash: DashDesign; rigDash: DashDesign; rigMap: RigMap; images: Record<string, string>; lanToken: string; relay: string; communityHost: string; accounts: Record<string, { id: string; secret: string }>; share: boolean; pip: { on: boolean; car: number; code?: string; source: 'none' | 'obs' | 'twitch' | 'cam'; channels: Record<string, string> };
   overlays: Record<string, { on: boolean; bounds?: Electron.Rectangle; scale?: number; opacity?: number; bg?: number; locked?: boolean }>;
@@ -158,7 +159,7 @@ function findTelemetryDir(): string {
 
 // Der Twitch-Player erlaubt als Einbettungsziel nur "localhost", nicht die IP-Adresse
 function overlayUrl(w: string) { return `http://${w === 'pip' ? 'localhost' : '127.0.0.1'}:${settings.port}/overlay?w=${w}&lang=${settings.lang}`; }
-const BASE: Record<string, [number, number]> = { deltabar: [460, 90], shift: [520, 70], mfd: [520, 520], car: [460, 520], engine: [520, 260], chassis: [520, 340], live: [520, 220], hud: [460, 150], telebar: [640, 190], standings: [480, 320], tower: [380, 520], relative: [380, 260], duel: [520, 150], ticker: [640, 80], battle: [520, 130], spotter: [420, 110], map: [390, 360], status: [900, 110], timing: [360, 330], laps: [520, 340], chart_tyres: [440, 240], chart_pressure: [440, 240], chart_brakes: [440, 240], chart_env: [440, 240], chart_fuel: [400, 260], wheel: [800, 480], coach: [420, 250], rig: [600, 400], phonecam: [480, 360], brake: [320, 230], recommend: [420, 240], wear: [360, 260], energy: [400, 280], coast: [440, 300], sectors: [400, 200], classbest: [420, 250], pip: [440, 330], tyres: [360, 320] };
+const BASE: Record<string, [number, number]> = { deltabar: [460, 90], shift: [520, 70], line: [300, 460], mfd: [520, 520], car: [460, 520], engine: [520, 260], chassis: [520, 340], live: [520, 220], hud: [460, 150], telebar: [640, 190], standings: [480, 320], tower: [380, 520], relative: [380, 260], duel: [520, 150], ticker: [640, 80], battle: [520, 130], spotter: [420, 110], map: [390, 360], status: [900, 110], timing: [360, 330], laps: [520, 340], chart_tyres: [440, 240], chart_pressure: [440, 240], chart_brakes: [440, 240], chart_env: [440, 240], chart_fuel: [400, 260], wheel: [800, 480], coach: [420, 250], rig: [600, 400], phonecam: [480, 360], brake: [320, 230], recommend: [420, 240], wear: [360, 260], energy: [400, 280], coast: [440, 300], sectors: [400, 200], classbest: [420, 250], pip: [440, 330], tyres: [360, 320] };
 const clamp = (v: number | undefined, min: number, max: number, fallback: number) => Math.min(max, Math.max(min, v ?? fallback));
 function syncOverlays() {
   for (const id of WIDGETS) {
@@ -283,6 +284,8 @@ let learnNotice: { at: number; event: NonNullable<LearnEvent>; name: string } | 
 let setupLearn: ReturnType<typeof createSetupLearn>;
 let coachCache: { key: string; info: CoachInfo | null } = { key: '', info: null };
 let coachChecked = 0;
+/** Verlauf der Vergleichsrunde für das Ideallinien-Overlay */
+let lineRef: Sample[] = [];
 /** Vergleichsrunde (eigene Ideal-Runde oder schnellste Runde) und die Hinweise zur zuletzt gefahrenen. */
 const traces = new Map<string, Sample[]>();
 /** Fahrverläufe bleiben im Speicher: nach jeder Runde werden alle neu verglichen */
@@ -326,6 +329,7 @@ function coachFor(s: Snapshot): CoachInfo | null {
   const key = `${scope}|${settings.coachBrake}|${settings.callParts.lift !== false}|${laps?.ref.id ?? 0}|${laps?.last.id ?? 0}|${own.map((l) => l.id).join(',')}`;
   if (key !== coachCache.key) {
     const c = laps && coachData(laps, own);
+    lineRef = c?.ref ?? [];
     coachCache = { key, info: c && { tips: c.tips, notes: coachNotes(c, own), refTime: c.refTime, lapTime: c.lapTime, refName: c.refName, ideal: c.ideal } };
   }
   return coachCache.info;
@@ -833,6 +837,8 @@ async function start() {
       else if (!settings.diag) diag.stop();
       snapshot.coach = coachFor(snapshot);
       snapshot.lmu = lmu;
+      const at = snapshot.frame.player, lap = snapshot.frame.session;
+      snapshot.line = settings.overlays.line?.on && at && lap && snapshot.coach ? lineAhead(lineRef, at.lapDist, lap.trackLength) : null;
       snapshot.race = race.tick(snapshot);
       snapshot.learn = learnNotice;
       snapshot.gameRunning = gameRunning;

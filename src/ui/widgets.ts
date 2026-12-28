@@ -8,6 +8,7 @@ import { boxText, changeText } from './tyreText';
 import { lineChart, WHEEL_COLORS } from './chart';
 import { autoDesign, DASH_COLS, DASH_PRESETS, DASH_ROWS, RIG_PRESETS, fitDesign, type DashDesign, type DashItem } from '../core/dash';
 import { nextNote, nextTip, type Note, type Tip } from '../core/engine/coach';
+import { carView } from '../core/engine/line';
 import { gapSeconds } from '../core/engine/insights';
 import { MIN_SECONDS } from '../core/engine/tyres';
 
@@ -279,6 +280,26 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     const cls = w.optimalC && core > w.optimalC + 15 ? 'hot' : w.optimalC && core < w.optimalC - 15 ? 'cold' : '';
     return `<div class="tyre ${cls}"><small>${(l === 'de' ? ['VL', 'VR', 'HL', 'HR'] : ['FL', 'FR', 'RL', 'RR'])[i]}</small><b>${fmt(core, 0)}°</b><span>${w.optimalC ? `Δ ${esc(t(l, 'optimal'))} ${fmt(core - w.optimalC, 0)}° · ` : ''}${esc(t(l, 'surface'))} ${fmt(w.tempC, 0)}°</span><span>${fmt(w.pressureKPa, 0)} kPa · ${fmt(w.treadLeft * 100, 0)}%</span><span>${esc(t(l, 'brake'))} ${fmt(w.brakeC, 0)}°</span>${s.tyres.wheels[i] ? `<span>${esc(changeText(l, s.tyres.wheels[i].changeKPa))}</span>` : ''}</div>`;
   }).join('')}</div>`,
+  // Draufsicht: die eigene beste Linie, das Auto steht unten, voraus ist oben
+  line: (s, l) => {
+    const p = s.frame.player!;
+    if (!s.line) return `<div class="msg">${esc(t(l, 'lineWait'))}</div>`;
+    const pts = carView(s.line, p);
+    const colors = ['#2fe08a', '#ffc933', '#ff4560'];
+    // zusammenhängende Stücke gleicher Farbe
+    let path = '', run: string[] = [], k = pts[0].k;
+    const flush = () => { if (run.length > 1) path += `<polyline points="${run.join(' ')}" stroke="${colors[k]}"/>`; };
+    for (const q of pts) {
+      const xy = `${q.r.toFixed(1)},${(-q.u).toFixed(1)}`;
+      run.push(xy);
+      if (q.k !== k) { flush(); run = [xy]; k = q.k; }
+    }
+    flush();
+    const off = pts[s.line.here].r;
+    const hint = Math.abs(off) < 1.5 ? t(l, 'lineOn') : t(l, off < 0 ? 'lineLeft' : 'lineRight', [Math.abs(off).toFixed(0)]);
+    return `<div class="idealline"><svg viewBox="-55 -150 110 175" preserveAspectRatio="xMidYMid slice"><g fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">${path}</g>`
+      + `<rect x="-1.7" y="-3.6" width="3.4" height="7.2" rx="1.2" fill="#fff" stroke="#000" stroke-width=".6"/></svg><small>${esc(hint)}</small></div>`;
+  },
   radar: (s) => {
     const p = s.frame.player!, sin = Math.sin(p.heading), cos = Math.cos(p.heading);
     const dots = s.frame.cars.filter((c) => !c.isPlayer && !c.inPits).map((c) => {
