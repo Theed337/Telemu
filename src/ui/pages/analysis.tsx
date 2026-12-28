@@ -18,7 +18,9 @@ interface Help { refId: number; lapId: number; lapSession: number; refTime: numb
   corners: { n: number; d: number; dir: 'left' | 'right' | ''; gear: number; kmh: number; started: string; time: number | null }[] }
 const REF = '#35e0c2', CMP = '#ffb020';
 
-export function Analysis({ lang, state }: PageProps) {
+export function Analysis({ lang, state, refresh }: PageProps) {
+  const line = state.settings.overlays.line;
+  const toggleLine = () => call('setSettings', { overlays: { ...state.settings.overlays, line: { ...line, on: !line?.on } } }).then(refresh);
   const [options, setOptions] = useState<Opt[]>([]);
   const [sessions, setSessions] = useState<SessionRow[]>([]);
   const [ref, setRef] = useState(0), [cmp, setCmp] = useState(0);
@@ -92,6 +94,8 @@ export function Analysis({ lang, state }: PageProps) {
           <button onClick={importLap}>{t(lang, 'lapImport')}</button>{' '}
           <button disabled={!cmp} onClick={() => { const s = sessions.find((x) => picked.includes(x.id)); if (s) void call('lapExport', cmp, s.id); }}>{t(lang, 'lapExport')}</button>
         </p>
+        <label className="row"><input type="checkbox" checked={!!line?.on} onChange={toggleLine} />{t(lang, 'lineToggle')}</label>
+        <p><small>{t(lang, 'lineToggleHint')}</small></p>
         {msg && <p>{msg}</p>}
         <p><small>{t(lang, 'soundWhere')}</small></p>
       </Card>

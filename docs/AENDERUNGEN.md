@@ -1,5 +1,8 @@
 # Änderungen
 
+**Neu in 0.68.0**
+- Die Ideallinie lässt sich jetzt auch direkt in der Rundenanalyse ein- und ausschalten.
+
 **Neu in 0.67.0**
 - Neues Overlay „Ideallinie“: deine beste Linie von oben, dreht mit dem Auto, grün Gas, gelb lupfen, rot bremsen, mit Abstand zur Linie.
 

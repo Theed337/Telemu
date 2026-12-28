@@ -114,3 +114,6 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 
 ## 0.67.0 Ideallinien-Overlay
 - Richtung an aufgezeichneten Runden (Imola, Spa) geprüft, Darstellung per Screenshot aus Imola-Daten. Nicht im Spiel geprüft.
+
+## 0.68.0 Ideallinie-Schalter in der Rundenanalyse
+- Typprüfung, Tests und Build ok. Nicht in der laufenden App angeklickt.
