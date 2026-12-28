@@ -41,6 +41,12 @@ export function Analysis({ lang, state, refresh }: PageProps) {
     if (!sessionId) return;
     void call<Help | null>('coachFor', sessionId).then((h) => { setHelp(h); if (h && h.refId !== h.lapId) { setPicked((now) => (now.includes(h.lapSession) ? now : [...now, h.lapSession])); setRef(h.refId); setCmp(h.lapId); } });
   }, [sessionId, sessions]);
+  // je Strecke und Klasse die neueste eigene Sitzung mit Zeit; dafür gelten Bestwerte und Coach
+  const combos = [...new Map(sessions.filter((s) => s.laps && s.source !== 'reference' && s.source !== 'imported').reverse()
+    .sort((a, b) => Number(!!a.best) - Number(!!b.best)).map((s) => [`${s.track}|${s.className}|${s.source === 'demo'}`, s])).values()].sort((a, b) => b.id - a.id);
+  const shown = sessions.find((s) => s.id === sessionId);
+  const where = shown ? `${shown.track} · ${shown.className}` : '';
+  const showTrack = (id: number) => { setHelp(null); setData(null); setRef(0); setCmp(0); setCursor(null); setPicked([id]); setSessionId(id); };
   const removePicked = async () => {
     if (!confirm(t(lang, 'confirmDeleteN', [picked.length]))) return;
     for (const id of picked) await call('deleteSession', id);
@@ -70,13 +76,17 @@ export function Analysis({ lang, state, refresh }: PageProps) {
   const x0 = Math.min(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), w = Math.max(...xs) - x0, h = z1 - z0, r = Math.max(w, h) / 80;
   return (
     <div className="cards">
-      {!!help?.corners.length && <Card title={t(lang, 'bestCorners')} wide>
+      {!!combos.length && <div className="toolbar" style={{ gridColumn: '1 / -1' }}>
+        <label className="row">{t(lang, 'trackPick')} <select value={combos.some((s) => s.id === sessionId) ? sessionId : ''} onChange={(e) => showTrack(Number(e.target.value))}>
+          {combos.map((s) => <option key={s.id} value={s.id}>{s.track} · {s.className}{s.source === 'demo' ? ` · ${t(lang, 'src_demo')}` : ''}</option>)}</select></label>
+      </div>}
+      {!!help?.corners.length && <Card title={`${t(lang, 'bestCorners')} · ${where}`} wide>
         <Table head={[t(lang, 'bcCorner'), t(lang, 'bcBrake'), t(lang, 'bcGear'), t(lang, 'bcSpeed'), t(lang, 'bcFrom')]} rows={help.corners.map((c) => [
           `${c.n}${c.dir ? ` · ${t(lang, 'say_' + c.dir)}` : ''}`, `${c.d} m`, c.gear, `${c.kmh} km/h`,
           c.started ? `${new Date(c.started).toLocaleString(lang, { dateStyle: 'short', timeStyle: 'short' })}${c.time ? ` · ${fmtTime(c.time)}` : ''}` : '–'])} />
         <p><small>{t(lang, 'bcNote')}</small></p>
       </Card>}
-      <Card title={t(lang, 'coach')} tag={t(lang, 'calculated')} wide>
+      <Card title={where ? `${t(lang, 'coach')} · ${where}` : t(lang, 'coach')} tag={t(lang, 'calculated')} wide>
         {!help && <p>{t(lang, 'coachWait')}</p>}
         {help && <>
           <p>{t(lang, 'coachVs', [fmtTime(help.lapTime), fmtTime(help.refTime)])}{help.refName && ` · ${help.refName}`}</p>

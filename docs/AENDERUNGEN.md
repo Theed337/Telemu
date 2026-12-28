@@ -1,5 +1,8 @@
 # Änderungen
 
+**Neu in 0.71.0**
+- Rundenanalyse: Strecke und Klasse oben auswählbar, „Bestwerte je Kurve“ und „Runden-Coach“ zeigen sie in der Überschrift.
+
 **Neu in 0.70.0**
 - Touch-Tasten mit Symbolen wie bei einem Stream Deck: installierte Programme und Spiele mit einem Klick als Taste, fertige Tasten (Discord, TeamSpeak, Musik, Lautstärke), ganze Tasten-Seite, Farben und Kachelstil.
 - „Zweitbildschirm“ liegt jetzt als Reiter unter „Lenkrad-Dash“.

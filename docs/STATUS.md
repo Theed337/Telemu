@@ -123,3 +123,6 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 
 ## 0.70.0 Tasten, Reiter, Kategorien
 - Tests und Screenshots ok. Nicht unter Windows geprüft: Programmliste, Programmsymbole, Tastendrücke in Discord/TeamSpeak.
+
+## 0.71.0 Streckenwahl in der Rundenanalyse
+- Typprüfung, Tests, Build ok. Nicht in der laufenden App angeklickt.
