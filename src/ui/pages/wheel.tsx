@@ -7,9 +7,20 @@ import { CanvasEditor } from '../canvas';
 import { FIELDS } from '../widgets';
 import { DASH_PRESETS, MAX_PAGES, POPUP_DEFAULT, POPUP_FIELDS, RATIOS, STYLES, THEMES, fitDesign, type DashDesign } from '../../core/dash';
 import { Card } from './common';
+import { CockpitPage } from './cockpit';
 import { SIMHUB_FIELDS } from '../../core/simhubFields';
 
-export function Wheel({ state, snap, lang, refresh }: PageProps) {
+export function Wheel(props: PageProps) {
+  const [touch, setTouch] = useState(false);
+  return (
+    <>
+      <div className="toolbar">{[false, true].map((x) => <button key={String(x)} className={touch === x ? 'primary' : ''} onClick={() => setTouch(x)}>{t(props.lang, x ? 'cockpit' : 'wheel')}</button>)}</div>
+      {touch ? <CockpitPage {...props} /> : <WheelEditor {...props} />}
+    </>
+  );
+}
+
+function WheelEditor({ state, snap, lang, refresh }: PageProps) {
   const [design, setDesign] = useState<DashDesign>(() => fitDesign(state.settings.wheelDash));
   const [selected, setSelected] = useState(0);
   const [pageNo, setPageNo] = useState(0);

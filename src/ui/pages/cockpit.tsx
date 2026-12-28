@@ -1,7 +1,9 @@
 /** Zweitbildschirm: vorhandenes Dashboard und darunter Discord, Spotify oder Browser. */
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { CanvasEditor } from '../canvas';
-import { MAX_PAGES, fitDesign, touchStart, type DashItem } from '../../core/dash';
+import { CanvasEditor, smallImage } from '../canvas';
+import { ICONS } from '../icons';
+import type { FoundApp } from '../../core/appList';
+import { KEY_PRESETS, MAX_PAGES, STYLES, THEMES, fitDesign, fitItem, freeSlot, keyItem, keyPage, touchStart, type DashItem } from '../../core/dash';
 import { DECK_KINDS, MEDIA_KEYS, TELE_CMDS, parseAction, type DeckKind } from '../../core/deck';
 import { call, onSnapshot, type AppState, type PageProps } from '../bridge';
 import { t } from '../i18n';
@@ -74,6 +76,23 @@ function TouchCard({ state, lang, snap, refresh }: PageProps) {
   const [page, setPage] = useState(0), [selected, select] = useState(0);
   const store = (next: DashDesign | null) => { setDesign(next); void call('setSettings', { touchDash: next }).then(refresh); };
   const create = () => { setPage(0); select(0); store(fitDesign(touchStart(state.settings.wheelDash as DashDesign))); };
+  const latest = useRef(design);
+  latest.current = design;
+  const [apps, setApps] = useState<FoundApp[] | null>(null), [find, setFind] = useState('');
+  /** Taste auf den nächsten freien Platz legen; ist die Seite voll, kommt eine neue dazu. */
+  const addKey = (text: string, action: string, icon: string, image?: string) => {
+    const d = latest.current!;
+    let no = Math.min(page, d.pages.length - 1), at = freeSlot(d.pages[no].items, 2, 2), pages = d.pages;
+    if (!at) {
+      if (pages.length >= MAX_PAGES) return;
+      no = pages.length; pages = [...pages, { name: String(no + 1), items: [] }]; at = { x: 0, y: 0 };
+    }
+    const id = pages[no].items.reduce((m, i) => Math.max(m, i.id), 0) + 1;
+    const item = fitItem({ ...keyItem(id, at.x, at.y, [text, action, icon]), ...(image ? { image, icon: undefined } : {}) });
+    const next = { ...d, pages: pages.map((p, n) => (n === no ? { ...p, items: [...p.items, item] } : p)) };
+    latest.current = next; store(next); setPage(no); select(id);
+  };
+  const addApp = async (a: FoundApp) => { const image = await call<string>('deckIcon', a.path); addKey(a.name.slice(0, 24), a.action, 'flag', image || undefined); };
   const extra = (item: DashItem, patch: (p: Partial<DashItem>) => void) => {
     const typing = (e: { stopPropagation: () => void }) => e.stopPropagation();
     if (item.field === 'web') return <label>{t(lang, 'deckAddress')}<input value={item.action ?? ''} placeholder="https://streamkit.discord.com/overlay/voice/…" onChange={(e) => patch({ action: e.target.value })} onKeyDown={typing} /></label>;
@@ -88,6 +107,8 @@ function TouchCard({ state, lang, snap, refresh }: PageProps) {
         : <label>{t(lang, 'deck_v_' + kind)}<input value={value} onChange={(e) => put(kind, e.target.value)} onKeyDown={typing} /></label>}
       {kind === 'app' && <button onClick={() => void call<string>('deckPickApp').then((p) => { if (p) put('app', p); })}>{t(lang, 'deckChoose')}</button>}
       {!!value && !parseAction(item.action) && <p className="bad">{t(lang, 'deckBad')}</p>}
+      <label>{t(lang, 'deckSymbol')}<select value={item.image ? '' : item.icon ?? ''} onChange={(e) => patch({ icon: e.target.value, image: undefined })}><option value="">–</option>{ICONS.map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
+      <label className="filebtn">{t(lang, 'deckPicture')}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void smallImage(f, 256).then((d) => call<string>('imageAdd', d)).then((key) => patch({ image: key })); }} /></label>
     </>;
   };
   return (
@@ -102,6 +123,21 @@ function TouchCard({ state, lang, snap, refresh }: PageProps) {
           <button onClick={() => { if (confirm(t(lang, 'deckResetAsk'))) create(); }}>{t(lang, 'deckReset')}</button>
           <button onClick={() => { if (confirm(t(lang, 'deckResetAsk'))) store(null); }}>{t(lang, 'deckOff')}</button>
         </div>
+        <div className="toolbar"><small>{t(lang, 'dashColors')}</small>
+          {THEMES.map((k) => <button key={k} className={'swatch wdash th-' + k + (design.theme === k ? ' on' : '')} onClick={() => store({ ...design, theme: k, bg: '' })}><i />{t(lang, 'th_' + k)}</button>)}</div>
+        <div className="toolbar"><small>{t(lang, 'dashStyleLabel')}</small>
+          {STYLES.map((k) => <button key={k} className={design.style === k ? 'primary' : ''} onClick={() => store({ ...design, style: k })}>{t(lang, 'st_' + k)}</button>)}
+          <label className="row">{t(lang, 'dashBg')}<input type="color" value={design.bg || '#000000'} onChange={(e) => store({ ...design, bg: e.target.value })} /></label></div>
+        <div className="toolbar">
+          <button className="primary" onClick={() => { if (apps) setApps(null); else void call<FoundApp[]>('deckApps').then(setApps); }}>{t(lang, 'deckAddApp')}</button>
+          <select value="" onChange={(e) => { const k = KEY_PRESETS[Number(e.target.value)]; if (e.target.value && k) addKey(...k); }}><option value="">{t(lang, 'deckAddKey')}</option>{KEY_PRESETS.map((k, n) => <option key={k[0]} value={n}>{k[0]}</option>)}</select>
+          {design.pages.length < MAX_PAGES && <button onClick={() => { store({ ...design, pages: [...design.pages, keyPage(t(lang, 'deckKeys'))] }); setPage(design.pages.length); select(0); }}>{t(lang, 'deckKeyPage')}</button>}
+        </div>
+        {apps && <div className="applist">
+          <input value={find} placeholder={t(lang, 'deckSearch')} onChange={(e) => setFind(e.target.value)} />
+          {!apps.length && <p>{t(lang, 'deckNoApps')}</p>}
+          <div>{apps.filter((a) => a.name.toLowerCase().includes(find.toLowerCase())).map((a) => <button key={a.path} onClick={() => void addApp(a)}>+ {a.name}</button>)}</div>
+        </div>}
         <CanvasEditor deck design={design} page={Math.min(page, design.pages.length - 1)} images={state.settings.images} snap={snap} lang={lang} selected={selected} select={select} onChange={store} extra={extra} />
         <p><small>{t(lang, 'deckHelp')}</small></p>
       </>}

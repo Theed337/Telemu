@@ -189,7 +189,7 @@ function shape(i: DashItem, s: Snapshot | null, l: Lang, src: (key: string) => s
     case 'plates': return `<div class="plates">${(['pClutch', 'pBrake', 'pThrottle'] as const).map((k) => { const [role, color] = PEDAL[k], v = axis(s, role); return `<div class="plate"><i style="transform:perspective(200px) rotateX(${Math.round(v * 45)}deg);background:linear-gradient(0deg,${color} ${Math.round(v * 100)}%,#2a2f36 0)"></i>${i.nolabel ? '' : `<small>${PEDAL_LABEL[l][role]}</small>`}</div>`; }).join('')}</div>`;
     case 'pedals': return `<div class="pedals">${(['pClutch', 'pBrake', 'pThrottle'] as const).map((k) => pedal(k, s, l, i.nolabel)).join('')}</div>`;
     case 'pThrottle': case 'pBrake': case 'pClutch': case 'pHandbrake': return pedal(i.field, s, l, i.nolabel);
-    case 'key': return `<button class="deckkey" data-key="${i.id}">${i.image ? `<img src="${esc(src(i.image))}" alt="">` : ''}<b>${esc(i.text ?? '')}</b></button>`;
+    case 'key': return `<button class="deckkey" data-key="${i.id}">${i.image ? `<img src="${esc(src(i.image))}" alt="">` : i.icon ? iconSvg(i.icon, 48) : ''}<b>${esc(i.text ?? '')}</b></button>`;
     case 'media': {
       const m = (s as (Snapshot & { media?: { title: string; artist: string; playing: boolean } }) | null)?.media;
       return `<div class="deckmedia"><b>${m?.playing ? esc(m.title) : 'Spotify'}</b><small>${m?.playing ? esc(m.artist) : l === 'de' ? 'pausiert oder nicht geöffnet' : 'paused or not open'}</small><div><button data-media="prev">⏮</button><button data-media="playpause">⏯</button><button data-media="next">⏭</button></div></div>`;

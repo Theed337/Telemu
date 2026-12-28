@@ -1,6 +1,7 @@
 import { RaceControl } from './race';
 import { lineAhead } from '../core/engine/line';
 import { placeWindow, sendToBack } from './winPlace';
+import { appIcon, listApps } from './apps';
 import { pressKeys, windowText } from './deckKeys';
 import { MEDIA_KEYS, parseAction, parseKeys, spotifyTitle, webUrl, type MediaCmd } from '../core/deck';
 import { COCKPIT_DEFAULT, LAYOUTS, exeOf, matchWindow, parseTasks, slotRects, type CockpitSettings, type CockpitSlot } from '../core/cockpit';
@@ -502,6 +503,13 @@ const api: Record<string, (...a: any[]) => unknown> = {
     const all = new Set(deckDesign().pages.flatMap((p) => p.items.filter((i) => i.field === 'web').map((i) => webUrl(i.action ?? '') + '#' + i.id)));
     for (const [key, v] of deckWeb) if (!keep.has(key)) v.view.setVisible(false);
     dropViews(all);
+  },
+  deckApps: () => listApps(),
+  /** Symbol eines Programms als Bild ablegen; leer, wenn es keines gibt. */
+  async deckIcon(path: string) {
+    if (!listApps().some((a) => a.path === path)) return '';
+    const data = await appIcon(path);
+    return data ? (api.imageAdd(data) as string) : '';
   },
   deckPickApp: async () => {
     const r = await dialog.showOpenDialog(win!, { properties: ['openFile'], filters: [{ name: 'Programm', extensions: ['exe', 'lnk'] }] });

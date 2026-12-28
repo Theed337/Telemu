@@ -1,5 +1,10 @@
 # Änderungen
 
+**Neu in 0.70.0**
+- Touch-Tasten mit Symbolen wie bei einem Stream Deck: installierte Programme und Spiele mit einem Klick als Taste, fertige Tasten (Discord, TeamSpeak, Musik, Lautstärke), ganze Tasten-Seite, Farben und Kachelstil.
+- „Zweitbildschirm“ liegt jetzt als Reiter unter „Lenkrad-Dash“.
+- Overlays & OBS nach Kategorien sortiert, mit Filter und Suche.
+
 **Neu in 0.69.0**
 - Zweitbildschirm: eigenes Touch-Layout mit dem Dash-Editor. Neue Bausteine: Touch-Tasten (Programm, Spiel oder Link öffnen, Tastenkombination z. B. Discord-Mute, Musik und Lautstärke, Seite wechseln), Spotify-Anzeige mit Knöpfen und Webfenster (z. B. Discord-Voice-Anzeige).
 

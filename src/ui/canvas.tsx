@@ -57,7 +57,7 @@ export function CanvasEditor({ design, page: no, images, snap, lang, selected, s
     const size: Record<string, [number, number]> = { leds: [12, 1], swheel: [6, 8], pedals: [4, 5], pThrottle: [1, 5], pBrake: [1, 5], pClutch: [1, 5], pHandbrake: [1, 4], swGt: [6, 6], swProto: [6, 6], swFormula: [6, 6], paddleL: [1, 3], paddleR: [1, 3], button: [0.6, 0.6], sbutton: [0.6, 0.6], rotary: [0.8, 0.8], plates: [4, 5], text: [4, 1], rect: [3, 2], ellipse: [2, 3], image: [3, 3], key: [2.4, 2], media: [6, 4], web: [5, 5] };
     const [w, h] = size[field] ?? [3, 2], id = nextId();
     if (['button', 'sbutton', 'rotary', 'paddleL', 'paddleR'].includes(field) && page.items.some((i) => i.field.startsWith('sw'))) more = { spin: true, ...more };
-    commit(withItems([...page.items, fitItem({ id, field, x: (DASH_COLS - w) / 2, y: (DASH_ROWS - h) / 2, w, h, color: '', ...(field === 'text' ? { text: 'TEXT' } : field === 'key' ? { text: 'TASTE' } : {}), ...more })]));
+    commit(withItems([...page.items, fitItem({ id, field, x: (DASH_COLS - w) / 2, y: (DASH_ROWS - h) / 2, w, h, color: '', ...(field === 'text' ? { text: 'TEXT' } : field === 'key' ? { text: 'TASTE', icon: 'flag' } : {}), ...more })]));
     select(id);
   };
   const upload = async (file: File) => {

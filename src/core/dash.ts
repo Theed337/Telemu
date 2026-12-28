@@ -5,6 +5,8 @@ export interface DashItem {
   text?: string; image?: string; bind?: string; spin?: boolean;
   /** Touch-Taste: was beim Antippen passiert; Webfenster: Adresse */
   action?: string;
+  /** Pixel-Symbol auf einer Touch-Taste */
+  icon?: string;
 }
 /** Bausteine neben den Messwerten */
 export const SHAPES = ['text', 'rect', 'ellipse', 'image', 'swheel', 'swGt', 'swProto', 'swFormula', 'swImage', 'hot', 'paddleL', 'paddleR', 'sbutton', 'rotary', 'pedals', 'plates', 'pThrottle', 'pBrake', 'pClutch', 'pHandbrake', 'button', 'key', 'media', 'web'] as const;
@@ -71,6 +73,7 @@ export function fitItem(i: DashItem): DashItem {
   if (i.spin) out.spin = true;
   if (i.bind) out.bind = String(i.bind).slice(0, 160);
   if (i.action) out.action = String(i.action).slice(0, 500);
+  if (/^[a-zA-Z_]{2,16}$/.test(i.icon ?? '')) out.icon = i.icon;
   return out;
 }
 /** Eigenes Lenkrad als Foto. Festes Seitenverhältnis, damit die Knöpfe überall auf dem Bild sitzen bleiben. */
@@ -131,10 +134,10 @@ export const RIG_PRESETS: Record<string, DashDesign> = {
 /** Startvorschlag fürs Touch-Display: oben das Lenkrad-Dash (zusammengeschoben), darunter Tasten; zweite Seite Musik und Discord. */
 export function touchStart(wheel: DashDesign): DashDesign {
   const base = fitDesign(wheel), share = 6 / DASH_ROWS;
-  const key = (id: number, x: number, text: string, action: string): DashItem => ({ id, field: 'key', x, y: 6.1, w: 2.4, h: 1.9, color: '', text, action });
+  const key = (id: number, x: number, text: string, action: string): DashItem => ({ id, field: 'key', x, y: 6.1, w: 2.4, h: 1.9, color: '', text, action, icon: { 'LMU starten': 'flag', 'Discord Mute': 'mic', Musik: 'play', Lauter: 'volUp', Leiser: 'volDown' }[text] ?? 'page' });
   const first = base.pages[0].items.filter((i) => !i.field.startsWith('sw')).slice(0, MAX_ITEMS - 5).map((i, n) => fitItem({ ...i, id: n + 1, y: i.y * share, h: i.h * share, spin: false }));
   const next = first.length + 1;
-  const keys = [key(next, 0, 'LMU starten', 'url:steam://rungameid/2399420'), key(next + 1, 2.4, 'Discord Mute', 'keys:Strg+Umschalt+M'), key(next + 2, 4.8, '⏯ Musik', 'media:playpause'), key(next + 3, 7.2, '🔊 Lauter', 'media:volup'), key(next + 4, 9.6, 'Seite ▶', 'tele:page')];
+  const keys = [key(next, 0, 'LMU starten', 'url:steam://rungameid/2399420'), key(next + 1, 2.4, 'Discord Mute', 'keys:Strg+Umschalt+M'), key(next + 2, 4.8, 'Musik', 'media:playpause'), key(next + 3, 7.2, 'Lauter', 'media:volup'), key(next + 4, 9.6, 'Seite', 'tele:page')];
   return {
     ...base, classDash: false, ratio: undefined,
     pages: [
@@ -142,8 +145,26 @@ export function touchStart(wheel: DashDesign): DashDesign {
       { name: 'Medien', items: [
         { id: 1, field: 'media', x: 0, y: 0, w: 7, h: 6, color: '' },
         { id: 2, field: 'web', x: 7, y: 0, w: 5, h: 6, color: '' },
-        key(3, 0, '🔉 Leiser', 'media:voldown'), key(4, 2.4, '🔊 Lauter', 'media:volup'), key(5, 4.8, 'Discord Mute', 'keys:Strg+Umschalt+M'), key(6, 9.6, 'Seite ▶', 'tele:page'),
+        key(3, 0, 'Leiser', 'media:voldown'), key(4, 2.4, 'Lauter', 'media:volup'), key(5, 4.8, 'Discord Mute', 'keys:Strg+Umschalt+M'), key(6, 9.6, 'Seite', 'tele:page'),
       ] },
     ],
   };
 }
+
+/** Erster freier Platz von links oben; null, wenn die Seite voll ist. */
+export function freeSlot(items: DashItem[], w: number, h: number): { x: number; y: number } | null {
+  for (let y = 0; y + h <= DASH_ROWS; y += 0.5) for (let x = 0; x + w <= DASH_COLS; x += 0.5) {
+    if (!items.some((i) => x < i.x + i.w - 0.01 && x + w > i.x + 0.01 && y < i.y + i.h - 0.01 && y + h > i.y + 0.01)) return { x, y };
+  }
+  return null;
+}
+/** Fertige Tasten zum Antippen: [Beschriftung, Aktion, Symbol] */
+export const KEY_PRESETS: [string, string, string][] = [
+  ['Discord Mute', 'keys:Strg+Umschalt+M', 'mic'], ['Discord taub', 'keys:Strg+Umschalt+H', 'headset'], ['TeamSpeak Mute', 'keys:Strg+Umschalt+T', 'mic'],
+  ['Start/Pause', 'media:playpause', 'play'], ['Zurück', 'media:prev', 'prev'], ['Weiter', 'media:next', 'next'],
+  ['Lauter', 'media:volup', 'volUp'], ['Leiser', 'media:voldown', 'volDown'], ['Ton aus', 'media:mute', 'volOff'],
+  ['LMU', 'url:steam://rungameid/2399420', 'flag'], ['MFD ▶', 'tele:mfd', 'dashboard'], ['Seite ▶', 'tele:page', 'page'],
+];
+export const keyItem = (id: number, x: number, y: number, [text, action, icon]: [string, string, string]): DashItem => ({ id, field: 'key', x, y, w: 2, h: 2, color: '', text, action, icon });
+/** Seite wie ein Stream Deck: 6 × 4 gleich große Tasten. */
+export const keyPage = (name: string): DashPage => ({ name, items: KEY_PRESETS.map((k, n) => keyItem(n + 1, (n % 6) * 2, Math.floor(n / 6) * 2, k)) });

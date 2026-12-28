@@ -120,3 +120,6 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 
 ## 0.69.0 Touch-Layout
 - Tests und Screenshots ok, Antippen im Browser-Nachbau löst den Aufruf aus. Nicht unter Windows/mit Touch geprüft: Tastendrücke (Discord-Mute), Programmstart, Spotify-Titel, Discord-StreamKit im Webfenster.
+
+## 0.70.0 Tasten, Reiter, Kategorien
+- Tests und Screenshots ok. Nicht unter Windows geprüft: Programmliste, Programmsymbole, Tastendrücke in Discord/TeamSpeak.
