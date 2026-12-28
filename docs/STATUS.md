@@ -105,3 +105,6 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 ## 0.64.0 Zweitbildschirm
 - Geprüft: Tests (Wiederfinden, Fensterplätze), Screenshots mit simulierten Daten.
 - Nicht geprüft: Verschieben echter Fenster unter Windows, Live-Bild, Vollbild auf zweitem Monitor, DPI-Skalierung.
+
+## 0.65.0 Kurvenfolgen
+- Geprüft mit aufgezeichneten Imola-Runden (Text der Ansagen) und Test. Nicht im Spiel gehört; Spa nicht einzeln durchgesehen.

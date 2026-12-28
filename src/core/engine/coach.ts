@@ -11,10 +11,52 @@ export interface Note {
   /** Kurve ohne Bremsen: nur Gas lupfen */
   lift?: boolean;
   /** Folgekurve kurz danach: wird mit dieser zusammen angesagt, `chained` selbst nicht mehr */
-  then?: { dir: Note['dir']; gear: number }; chained?: boolean;
+  then?: { dir: Note['dir']; gear: number; more?: Note['dir'][] }; chained?: boolean;
+  /** Schikane oder Kurvenfolge: die Richtungen nach der ersten */
+  more?: Note['dir'][];
 }
 /** Kurven näher als so viele Meter werden in einem Satz angesagt */
 const CHAIN_M = 180;
+
+/** Zusammenhängende Kurven (Schikane, Doppelkurve) aus dem Lenkverlauf. LMU: negativ = links */
+export interface Bend { from: number; to: number; dirs: ('left' | 'right')[]; gear: number; kmh: number }
+export function bends(ref: Sample[]): Bend[] {
+  const out: (Bend & { v: number })[] = [];
+  for (let i = 0; i < ref.length; i++) {
+    if (Math.abs(ref[i].st) <= 0.06) continue;
+    const sign = Math.sign(ref[i].st);
+    let j = i, peak = 0;
+    for (; j < ref.length && Math.sign(ref[j].st) === sign && Math.abs(ref[j].st) > 0.04; j++) peak = Math.max(peak, Math.abs(ref[j].st));
+    const zone = ref.slice(i, j);
+    i = j - 1;
+    // Zucken am Lenkrad und lange, fast gerade Bögen sind keine Ansage wert
+    if (peak < 0.12 || zone.at(-1)!.d - zone[0].d < 20) continue;
+    const apex = zone.reduce((a, b) => (b.v < a.v ? b : a)), dir = sign < 0 ? 'left' as const : 'right' as const;
+    const prev = out.at(-1);
+    if (prev && zone[0].d - prev.to < 60) {
+      prev.to = zone.at(-1)!.d;
+      if (prev.dirs.at(-1) !== dir) prev.dirs.push(dir);
+      if (apex.v < prev.v) { prev.v = apex.v; prev.gear = apex.g; prev.kmh = Math.round(apex.v); }
+    } else out.push({ from: zone[0].d, to: zone.at(-1)!.d, dirs: [dir], gear: apex.g, kmh: Math.round(apex.v), v: apex.v });
+  }
+  return out;
+}
+
+/** Jede Kurvenfolge wird nur einmal angesagt, am ersten Bremspunkt und mit allen Richtungen. */
+function byBend(notes: Note[], all: Bend[]): Note[] {
+  const used = new Map<Bend, Note>(), out: Note[] = [];
+  for (const n of [...notes].sort((a, b) => a.d - b.d)) {
+    // die Folge, in oder vor der dieser Punkt liegt
+    const bend = all.find((x) => x.to > n.d && x.from < n.d + 250);
+    if (!bend) { out.push(n); continue; }
+    const first = used.get(bend);
+    if (first) { first.tip ??= n.tip && { ...n.tip, n: first.n }; continue; }
+    const note: Note = { ...n, dir: bend.dirs[0], more: bend.dirs.slice(1), gear: bend.gear, kmh: bend.kmh };
+    used.set(bend, note);
+    out.push(note);
+  }
+  return out;
+}
 
 /** Kurven, in denen die Vergleichsrunde nur vom Gas geht: Lenkeinschlag ohne Bremszone davor. */
 function liftCorners(ref: Sample[], braked: number[]): Note[] {
@@ -40,7 +82,8 @@ export function ownBrakePoints(notes: Note[], laps: Sample[][]): Note[] {
     if (n.lift) return n;
     // nicht in die Bremsung der Kurve davor greifen
     const after = Math.max(n.d - 150, ...notes.filter((x) => !x.lift && x.d < n.d).map((x) => x.d + 80));
-    const mine = laps.flatMap((s) => { const hit = s.find((x) => x.d > after && x.d < n.d + 60 && x.br > 0.2); return hit ? [hit.d] : []; }).sort((a, b) => a - b);
+    const mine = laps.flatMap((s) => { // nur der Beginn einer Bremsung zählt, nicht das Ausklingen der vorigen
+      const hit = s.find((x, i) => x.d > after && x.d < n.d + 60 && x.br > 0.2 && i > 0 && s[i - 1].br <= 0.2); return hit ? [hit.d] : []; }).sort((a, b) => a - b);
     return mine.length < 3 ? n : { ...n, d: Math.min(n.d, mine[mine.length >> 1]) };
   });
 }
@@ -92,14 +135,14 @@ export function paceNotes(ref: Sample[], lap: Sample[], tips: Tip[]): Note[] {
     const turn = zone.find((s) => Math.abs(s.st) > 0.08)?.st ?? 0;
     return { n: c.n, d, dir: turn < 0 ? 'left' as const : turn > 0 ? 'right' as const : '' as const, gear: apex?.g ?? 0, kmh: apex ? Math.round(apex.v) : 0, tip: tips.find((t) => t.n === c.n) };
   });
-  return chain([...braked, ...liftCorners(ref, braked.map((n) => n.d))]);
+  return chain(byBend([...braked, ...liftCorners(ref, braked.map((n) => n.d))], bends(ref)));
 }
 
 export function chain(notes: Note[]): Note[] {
   const sorted = [...notes].sort((a, b) => a.d - b.d).map((n, i) => ({ ...n, n: n.tip ? n.n : n.n || 100 + i, then: undefined as Note['then'], chained: false }));
   for (let i = 1; i < sorted.length; i++) {
     const before = sorted[i - 1];
-    if (sorted[i].d - before.d < CHAIN_M && !before.chained) { before.then = { dir: sorted[i].dir, gear: sorted[i].gear }; sorted[i].chained = true; }
+    if (sorted[i].d - before.d < CHAIN_M && !before.chained) { before.then = { dir: sorted[i].dir, gear: sorted[i].gear, ...(sorted[i].more?.length ? { more: sorted[i].more } : {}) }; sorted[i].chained = true; }
   }
   return sorted;
 }

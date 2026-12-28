@@ -1,3 +1,4 @@
+import { noteText } from '../src/ui/widgets';
 import { chain, ownBrakePoints } from '../src/core/engine/coach';
 import { encodeTga24 } from '../src/core/livery/iracing';
 import { SpeedWatch, StoppedWatch } from '../src/core/engine/race';
@@ -862,4 +863,15 @@ test('Kurvenansagen: eigener Bremspunkt, Folgekurve im selben Satz, Lupfen wird 
   assert.equal(ownBrakePoints(two, [lap(500), lap(500), lap(500)])[1].d, 640);
   const chained = chain([{ n: 1, d: 100, dir: 'left', gear: 2 }, { n: 2, d: 200, dir: 'right', gear: 3 }]);
   assert.deepEqual([chained[0].then, chained[1].chained], [{ dir: 'right', gear: 3 }, true]);
+});
+
+test('Kurvenansagen: Schikane nennt alle Richtungen, nur einmal', () => {
+  const lap = Array.from({ length: 400 }, (_, i) => { const d = i * 5;
+    const br = d >= 500 && d < 560 ? 0.8 : 0;
+    const st = d >= 600 && d < 660 ? -0.3 : d >= 675 && d < 750 ? 0.2 : d >= 765 && d < 870 ? -0.2 : 0;
+    return { d, t: d / 50, v: d >= 500 && d < 870 ? 100 : 250, th: d >= 500 && d < 870 ? 0.3 : 1, br, st, g: 2, rpm: 0, x: 0, z: 0 };
+  });
+  const notes = paceNotes(lap, lap, []);
+  assert.deepEqual(notes.map((n) => [n.d, n.dir, n.more]), [[500, 'left', ['right', 'left']]]);
+  assert.match(noteText('de', notes[0]), /^links rechts links, Gang 2/);
 });

@@ -20,14 +20,18 @@ export const tipText = (l: Lang, x: Tip) => {
 /** Gesprochene Ansage vor einer Bremszone. */
 export interface CallParts { dir: boolean; gear: boolean; kmh: boolean; tip: boolean }
 export const CALL_ALL: CallParts = { dir: true, gear: true, kmh: true, tip: true };
+/** Einzelne Kurve „Linkskurve“, Kurvenfolge kurz: „links rechts links“. */
+const turnsText = (l: Lang, dir: 'left' | 'right', more: Note['dir'][] = []) => (more.length
+  ? [dir, ...more].map((d) => t(l, d === 'left' ? 'say_l' : 'say_r')).join(' ')
+  : t(l, 'say_' + dir));
 export const noteText = (l: Lang, n: Note, parts: CallParts = CALL_ALL) => [
-  parts.dir ? t(l, n.dir ? 'say_' + n.dir : 'say_corner') : '',
+  parts.dir ? (n.dir ? turnsText(l, n.dir, n.more) : t(l, 'say_corner')) : '',
   n.lift ? t(l, 'say_lift') : '',
   parts.gear && n.gear > 0 ? t(l, 'say_gear', [n.gear]) : '',
   parts.kmh && n.kmh ? t(l, 'say_kmh', [n.kmh]) : '',
   // 'line' nennt nur verlorene Zeit ohne Ursache: steht in der Liste, wird aber nicht gerufen
   parts.tip && n.tip && n.tip.code !== 'line' ? tipText(l, n.tip) : '',
-  n.then ? t(l, 'say_then', [parts.dir && n.then.dir ? t(l, n.then.dir === 'left' ? 'say_left' : 'say_right') : '', parts.gear && n.then.gear > 0 ? t(l, 'say_gear', [n.then.gear]) : '']).replace(/\s+/g, ' ').trim() : '',
+  n.then ? t(l, 'say_then', [parts.dir && n.then.dir ? turnsText(l, n.then.dir, n.then.more) : '', parts.gear && n.then.gear > 0 ? t(l, 'say_gear', [n.then.gear]) : '']).replace(/\s+/g, ' ').trim() : '',
 ].filter(Boolean).join(', ');
 const esc = (s: unknown) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const row = (cells: unknown[], cls = '') => `<tr class="${cls}">${cells.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`;

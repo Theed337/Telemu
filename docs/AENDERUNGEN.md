@@ -1,5 +1,10 @@
 # Änderungen
 
+**Neu in 0.65.0**
+- Kurvenansagen: Schikanen und Kurvenfolgen werden vollständig angesagt („links rechts links“), statt eine Richtung auszulassen.
+- Jede Kurvenfolge wird nur einmal angesagt.
+- Der eigene Bremspunkt rutscht nicht mehr in die Bremsung der Kurve davor.
+
 **Neu in 0.64.0**
 - Neue Seite „Zweitbildschirm“: dein Lenkrad-Dash auf einem zweiten Monitor, auf Wunsch mit bis zu zwei Fenstern wie Discord, Spotify oder Browser darunter.
 - Die Fenster sind wahlweise bedienbar (echtes Fenster wird angelegt) oder nur als Live-Bild zu sehen.
