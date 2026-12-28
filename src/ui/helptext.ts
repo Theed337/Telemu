@@ -65,6 +65,9 @@ export const PAGES: Record<string, Text2[]> = {
   rig: [
     ['Ein gezeichnetes Lenkrad mit Pedalen und Knöpfen, das zeigt, was du gerade drückst. Als Fenster über dem Spiel oder als Browserquelle in OBS.', 'A drawn wheel with pedals and buttons showing your inputs. As a window over the game or an OBS browser source.'],
     ['Ohne Anlernen kommen Lenkung, Gas, Bremse und Kupplung aus den Werten des Spiels. Für Knöpfe, Wippen und Handbremse liest Telemu deine Geräte.', 'Without learning, steering and pedals come from the game. For buttons, paddles and handbrake Telemu reads your devices.']],
+  cockpit: [
+    ['Ein zweiter Bildschirm neben dem Spiel: oben dein Lenkrad-Dash, darunter wenn du möchtest Discord, Spotify oder dein Browser.', 'A second screen next to the game: your wheel dash on top and, if you like, Discord, Spotify or your browser below.'],
+    ['„Bedienbar“ legt die echten Fenster auf den Bildschirm. „Nur Live-Bild“ lässt sie, wo sie sind, und zeigt eine Kopie.', '“Usable” puts the real windows on that screen. “Live picture only” leaves them where they are and shows a copy.']],
   wheel: [
     ['Baue dir eine Anzeige für Handy, Tablet oder zweiten Bildschirm: fertiges Layout wählen oder Felder selbst ziehen, mehrere Seiten sind möglich.', 'Build a display for phone, tablet or second screen: pick a preset or drag fields yourself, several pages are possible.'],
     ['Fürs Handy den Netzwerkzugriff einschalten und den QR-Code scannen. Seiten blätterst du durch Antippen oder mit Strg+Umschalt+D.', 'For a phone, enable network access and scan the QR code. Switch pages by tapping or with Ctrl+Shift+D.']],

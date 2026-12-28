@@ -1,5 +1,10 @@
 # Änderungen
 
+**Neu in 0.64.0**
+- Neue Seite „Zweitbildschirm“: dein Lenkrad-Dash auf einem zweiten Monitor, auf Wunsch mit bis zu zwei Fenstern wie Discord, Spotify oder Browser darunter.
+- Die Fenster sind wahlweise bedienbar (echtes Fenster wird angelegt) oder nur als Live-Bild zu sehen.
+- Ansichten: nur Dashboard, Dashboard + Apps, Apps groß, nur Apps (Strg+Umschalt+K).
+
 **Neu in 0.63.0**
 - Kurvenansagen: Der Bremspunkt richtet sich standardmäßig danach, wo du meist bremst (Sound → Bremspunkt: Sicher oder Angriff).
 - Kurven, in denen man nur lupft, werden jetzt angesagt.

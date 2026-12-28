@@ -1,4 +1,6 @@
 import { RaceControl } from './race';
+import { placeWindow, sendToBack } from './winPlace';
+import { COCKPIT_DEFAULT, LAYOUTS, exeOf, matchWindow, parseTasks, slotRects, type CockpitSettings, type CockpitSlot } from '../core/cockpit';
 import { toIracing } from '../core/livery/iracing';
 import { createSetupLearn, type LearnEvent } from './setupLearn';
 import { PitEntryFinder } from '../core/engine/pitReminder';
@@ -57,10 +59,10 @@ let wheelPage = 0, mfdIndex = 0, mfdHeld: string[] = [];
 let diag: DiagRecorder;
 const WIDGETS = ['dash', 'hud', 'telebar', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'brake', 'map', 'spotter', 'tower', 'race', 'averages', 'battle', 'ticker', 'custom', 'session', 'lap', 'pressure', 'weather', 'saving', 'trend', 'duel', 'status', 'timing', 'laps', 'controls', 'chart_tyres', 'chart_pressure', 'chart_brakes', 'chart_env', 'chart_fuel', 'wheel', 'rig', 'phonecam', 'pip', 'coach', 'recommend', 'wear', 'energy', 'coast', 'sectors', 'classbest', 'car', 'engine', 'chassis', 'live', 'mfd', 'deltabar', 'shift'] as const;
 interface Settings {
-  lang: 'de' | 'en'; demo: boolean; diag: boolean; mapNames: boolean; game: GameChoice; iracingOk: boolean; track: TrackSettings; port: number; lan: boolean; reserveLaps: number; coachVoice: boolean; coachIdeal: boolean; raceLeague: string; raceAutoFcy: boolean; raceSpeed: number; iracingId: string; coachBrake: 'own' | 'best'; coachVoiceLossOnly: boolean; coachBeep: boolean; coachLead: number; beepVolume: number; voiceVolume: number; beepStyle: string; radio: string[]; mfdPages: string[]; mfdNext: string; mfdPrev: string; voiceName: string; voiceRate: number; voicePitch: number; pitRemind: boolean; pitEntry: Record<string, number>; callParts: { dir: boolean; gear: boolean; kmh: boolean; tip: boolean }; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; wheelDash: DashDesign; rigDash: DashDesign; rigMap: RigMap; images: Record<string, string>; lanToken: string; relay: string; communityHost: string; accounts: Record<string, { id: string; secret: string }>; share: boolean; pip: { on: boolean; car: number; code?: string; source: 'none' | 'obs' | 'twitch' | 'cam'; channels: Record<string, string> };
+  lang: 'de' | 'en'; demo: boolean; diag: boolean; mapNames: boolean; game: GameChoice; iracingOk: boolean; track: TrackSettings; port: number; lan: boolean; reserveLaps: number; coachVoice: boolean; coachIdeal: boolean; raceLeague: string; raceAutoFcy: boolean; raceSpeed: number; iracingId: string; coachBrake: 'own' | 'best'; cockpit: CockpitSettings; coachVoiceLossOnly: boolean; coachBeep: boolean; coachLead: number; beepVolume: number; voiceVolume: number; beepStyle: string; radio: string[]; mfdPages: string[]; mfdNext: string; mfdPrev: string; voiceName: string; voiceRate: number; voicePitch: number; pitRemind: boolean; pitEntry: Record<string, number>; callParts: { dir: boolean; gear: boolean; kmh: boolean; tip: boolean }; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; wheelDash: DashDesign; rigDash: DashDesign; rigMap: RigMap; images: Record<string, string>; lanToken: string; relay: string; communityHost: string; accounts: Record<string, { id: string; secret: string }>; share: boolean; pip: { on: boolean; car: number; code?: string; source: 'none' | 'obs' | 'twitch' | 'cam'; channels: Record<string, string> };
   overlays: Record<string, { on: boolean; bounds?: Electron.Rectangle; scale?: number; opacity?: number; bg?: number; locked?: boolean }>;
 }
-const defaults: Settings = { raceLeague: '', raceAutoFcy: false, raceSpeed: 80, iracingId: '', coachBrake: 'own', lang: 'de', demo: false, diag: false, mapNames: false, game: 'auto', iracingOk: false, track: TRACK_DEFAULTS, port: 8642, coachVoice: false, coachIdeal: true, coachVoiceLossOnly: false, coachBeep: false, coachLead: 6, beepVolume: 30, voiceVolume: 100, beepStyle: 'classic', radio: [], mfdPages: MFD_DEFAULT, mfdNext: '', mfdPrev: '', voiceName: '', voiceRate: 1, voicePitch: 1, pitRemind: true, pitEntry: {}, callParts: { dir: true, gear: true, kmh: true, tip: true }, lan: false, reserveLaps: 1, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, wheelDash: DASH_PRESETS.classic, rigDash: RIG_PRESETS.full, rigMap: RIG_MAP, images: {}, lanToken: '', relay: '', communityHost: '', accounts: {}, share: true, pip: { on: false, car: -1, source: 'obs', channels: {} }, overlays: {} };
+const defaults: Settings = { cockpit: COCKPIT_DEFAULT, raceLeague: '', raceAutoFcy: false, raceSpeed: 80, iracingId: '', coachBrake: 'own', lang: 'de', demo: false, diag: false, mapNames: false, game: 'auto', iracingOk: false, track: TRACK_DEFAULTS, port: 8642, coachVoice: false, coachIdeal: true, coachVoiceLossOnly: false, coachBeep: false, coachLead: 6, beepVolume: 30, voiceVolume: 100, beepStyle: 'classic', radio: [], mfdPages: MFD_DEFAULT, mfdNext: '', mfdPrev: '', voiceName: '', voiceRate: 1, voicePitch: 1, pitRemind: true, pitEntry: {}, callParts: { dir: true, gear: true, kmh: true, tip: true }, lan: false, reserveLaps: 1, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, wheelDash: DASH_PRESETS.classic, rigDash: RIG_PRESETS.full, rigMap: RIG_MAP, images: {}, lanToken: '', relay: '', communityHost: '', accounts: {}, share: true, pip: { on: false, car: -1, source: 'obs', channels: {} }, overlays: {} };
 
 let settings: Settings;
 let inputs: InputState | null = null, inputsAt = 0;
@@ -347,10 +349,82 @@ async function openEditor() {
   await w.loadFile(join(__dirname, 'index.html'), { hash: 'editor' });
 }
 
+/** Cockpit-Bildschirm: eigenes Fenster, auf Wunsch formatfüllend auf einem zweiten Monitor. */
+let cockpit: BrowserWindow | null = null, cockpitOn = -2;
+const COCKPIT_CALLS = /^(state|cockpitResolve)$/;
+function syncCockpit() {
+  const c = settings.cockpit;
+  const display = c.display >= 0 ? screen.getAllDisplays()[c.display] : undefined;
+  // Auf dem Hauptbildschirm bleibt es ein normales Fenster, damit man es wieder schließen kann
+  const full = display && display.id !== screen.getPrimaryDisplay().id ? display : undefined;
+  const want = c.on ? (full ? c.display : -1) : -2;
+  if (cockpit && want === cockpitOn) { arrangeSoon(); return; }
+  if (cockpit) { const old = cockpit; cockpit = null; old.destroy(); }
+  cockpitOn = want;
+  if (!c.on) return;
+  const w = new BrowserWindow({
+    ...(full ? { ...full.bounds, frame: false, skipTaskbar: true, focusable: false } : { width: 1024, height: 600, useContentSize: true }),
+    title: 'Telemu Cockpit', icon: join(__dirname, 'icon.png'), backgroundColor: '#000000', autoHideMenuBar: true,
+    webPreferences: { preload: join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, backgroundThrottling: false },
+  });
+  cockpit = w;
+  w.removeMenu();
+  if (full) { w.setBounds(full.bounds); w.setFullScreen(true); }
+  w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  w.webContents.on('will-navigate', (e) => e.preventDefault());
+  w.on('page-title-updated', (e) => e.preventDefault());
+  w.on('closed', () => { if (quitting || cockpit !== w) return; cockpit = null; settings.cockpit = { ...settings.cockpit, on: false }; save(); });
+  w.on('moved', arrangeSoon);
+  w.on('resized', arrangeSoon);
+  void w.loadFile(join(__dirname, 'index.html'), { hash: 'cockpit' }).then(arrangeSoon);
+}
+async function findWindow(slot: CockpitSlot): Promise<string> {
+  const list = (await desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: 0, height: 0 } })).filter((x) => !x.name.startsWith('Telemu'));
+  const same = list.find((x) => x.id === slot?.id && x.name === slot.name);
+  return same?.id ?? matchWindow(slot, list, await tasks())?.id ?? '';
+}
+/** Die echten Fenster unter das Dashboard legen. Liefert die Namen derer, die nicht gefunden wurden. */
+async function arrange(): Promise<string[]> {
+  const c = settings.cockpit, w = cockpit;
+  if (!w || w.isDestroyed() || !c.on || !c.real) return [];
+  const slots = c.slots.filter((x): x is CockpitSlot => !!x);
+  const content = w.getContentBounds();
+  const area = process.platform === 'win32' ? screen.dipToScreenRect(w, content) : content;
+  const rects = slotRects(area, c.layout, slots.length), missing: string[] = [];
+  // „Nur Dashboard“: die angelegten Fenster wieder verdecken
+  if (!rects.length) { w.moveTop(); return []; }
+  sendToBack(w.getNativeWindowHandle());
+  for (let i = 0; i < rects.length; i++) {
+    const id = await findWindow(slots[i]);
+    if (!id || !placeWindow(id, rects[i])) missing.push(slots[i].name);
+  }
+  return missing;
+}
+let arrangeTimer: NodeJS.Timeout | undefined;
+function arrangeSoon() { clearTimeout(arrangeTimer); arrangeTimer = setTimeout(() => void arrange().catch(log), 600); }
+/** Programmnamen zu den Fenstertiteln, damit ein Fenster nach dem Neustart wiedergefunden wird. */
+let taskCache: { at: number; list: Promise<ReturnType<typeof parseTasks>> } | null = null;
+function tasks() {
+  if (process.platform !== 'win32') return Promise.resolve([]);
+  if (!taskCache || Date.now() - taskCache.at > 4000) taskCache = { at: Date.now(), list: new Promise((done) => runFile('tasklist', ['/V', '/FO', 'CSV', '/NH'], { windowsHide: true, timeout: 15000, maxBuffer: 4e6 }, (_e, out) => done(parseTasks(String(out ?? ''))))) };
+  return taskCache.list;
+}
+
 const tracking = createTracking(() => settings.track, log);
 
 const api: Record<string, (...a: any[]) => unknown> = {
   editorOpen: () => openEditor(),
+  async cockpitPick(index: number, win: { id: string; name: string } | null) {
+    if (index !== 0 && index !== 1) throw new Error('forbidden');
+    const slot: CockpitSlot | null = win && { id: String(win.id), name: String(win.name).slice(0, 300), exe: exeOf(String(win.name), await tasks()) };
+    const slots = [0, 1].map((i) => (i === index ? slot : settings.cockpit.slots[i] ?? null));
+    settings.cockpit = { ...settings.cockpit, slots };
+    save();
+    arrangeSoon();
+  },
+  cockpitArrange: () => arrange(),
+  /** Kennung des gemerkten Fensters, falls es gerade offen ist. */
+  cockpitResolve: (slot: CockpitSlot) => findWindow(slot),
   editorTop: (on: boolean) => editor?.setAlwaysOnTop(!!on, 'screen-saver'),
   editorOpacity: (v: number) => editor?.setOpacity(Math.max(0.4, Math.min(1, Number(v) || 1))),
   async opentrackSetup() {
@@ -490,6 +564,7 @@ const api: Record<string, (...a: any[]) => unknown> = {
     if (before.demo !== settings.demo || before.game !== settings.game || before.iracingOk !== settings.iracingOk) setSource();
     if (before.port !== settings.port || before.lan !== settings.lan) await server.start(settings.port, settings.lan);
     syncOverlays();
+    syncCockpit();
   },
   setEdit: (v: boolean) => setEdit(v),
   /** Kachel als Fenster über dem Spiel öffnen bzw. schließen. */
@@ -705,7 +780,8 @@ async function start() {
     // Das Kamerafenster darf ausschließlich seine Werte melden
     if (name === 'trackFrame' && tracking.isCamera(e.sender)) return { ...tracking.frame(args[0] as TrackStatus, args[1] as Pose | null), lang: settings.lang, relay: settings.relay };
     const fromEditor = !!editor && e.sender === editor.webContents && EDITOR_CALLS.test(name);
-    if ((e.sender !== win?.webContents && !fromEditor) || !Object.hasOwn(api, name)) throw new Error('forbidden');
+    const fromCockpit = !!cockpit && e.sender === cockpit.webContents && COCKPIT_CALLS.test(name);
+    if ((e.sender !== win?.webContents && !fromEditor && !fromCockpit) || !Object.hasOwn(api, name)) throw new Error('forbidden');
     return api[name](...args);
   });
   ipcMain.on('overlay-ctl', (e, action) => overlayControl(e.sender, action));
@@ -722,17 +798,25 @@ async function start() {
   win.removeMenu();
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
-  win.on('closed', () => { quitting = true; win = null; tracking.close(); editor?.destroy(); app.quit(); });
+  win.on('closed', () => { quitting = true; win = null; tracking.close(); editor?.destroy(); cockpit?.destroy(); app.quit(); });
   await win.loadFile(join(__dirname, 'index.html'));
   await introDone;
   win?.show();
   syncOverlays();
+  syncCockpit();
+  screen.on('display-added', syncCockpit);
+  screen.on('display-removed', syncCockpit);
   updater.start(log);
   globalShortcut.register('Control+Shift+Z', () => tracking.center());
   if (settings.track?.autostart && (settings.track.head || settings.track.fov)) void tracking.start().catch(log);
   globalShortcut.register('Control+Shift+E', () => setEdit(!edit));
   // Lenkrad-Dash im Fenster auf die nächste Seite blättern
   globalShortcut.register('Control+Shift+D', () => { wheelPage++; });
+  globalShortcut.register('Control+Shift+K', () => {
+    settings.cockpit = { ...settings.cockpit, layout: LAYOUTS[(LAYOUTS.indexOf(settings.cockpit.layout) + 1) % LAYOUTS.length] };
+    save();
+    arrangeSoon();
+  });
   globalShortcut.register('Control+Shift+PageDown', () => { mfdIndex++; });
   globalShortcut.register('Control+Shift+PageUp', () => { mfdIndex--; });
   globalShortcut.register('Control+Shift+O', () => {
@@ -763,6 +847,7 @@ async function start() {
       }
       if (++n % 2 === 0) server.broadcast({ ...snapshot, lang: settings.lang, custom: { fields: settings.customFields, columns: settings.customColumns }, mfd: { pages: settings.mfdPages, index: mfdIndex }, wheel: settings.wheelDash, rig: settings.rigDash, phone: settings.track?.camera === 'phone' && settings.track.phoneCode ? `${settings.track.phoneCode}@${settings.relay}` : undefined, wheelPage, pip: settings.pip });
       if (n % 4 === 0) win?.webContents.send('snapshot', snapshot);
+      if (n % 2 === 0 && cockpit && !cockpit.isDestroyed()) cockpit.webContents.send('snapshot', { ...snapshot, wheelPage });
     } catch (e) { log(e); }
   }, 33);
   void pollLmu();

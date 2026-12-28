@@ -101,3 +101,7 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 - 0.62.x: Setup-Liste je Strecke (als Bild mit echten Lernständen geprüft), falsche Meldung bei unveränderten Kopien behoben.
 
 - 0.63.0: Kurvenansagen überarbeitet, an den Imola- und Spa-Runden nachgerechnet; im Spiel noch nicht gehört.
+
+## 0.64.0 Zweitbildschirm
+- Geprüft: Tests (Wiederfinden, Fensterplätze), Screenshots mit simulierten Daten.
+- Nicht geprüft: Verschieben echter Fenster unter Windows, Live-Bild, Vollbild auf zweitem Monitor, DPI-Skalierung.

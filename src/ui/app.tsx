@@ -4,6 +4,7 @@ import { utterance } from './speech';
 import { radio, type RadioState } from '../core/engine/radio';
 import { createRoot } from 'react-dom/client';
 import { EditorWindow } from './editor';
+import { CockpitScreen } from './pages/cockpit';
 import { dueNote, nextNote } from '../core/engine/coach';
 import { RIG_MAP, readInputs } from '../core/rig';
 import { readDevices } from './devices';
@@ -243,4 +244,4 @@ function TeamHint({ lang, sharing, on }: { lang: Lang; sharing: boolean; on: () 
   if (!title || sharing) return null;
   return <div className="banner update"><b>{t(lang, 'teamHint', [title])}</b><button className="primary" onClick={on}>{t(lang, 'teamHintOn')}</button></div>;
 }
-createRoot(document.getElementById('root')!).render(location.hash === '#editor' ? <EditorWindow /> : <App />);
+createRoot(document.getElementById('root')!).render(location.hash === '#editor' ? <EditorWindow /> : location.hash === '#cockpit' ? <CockpitScreen /> : <App />);
