@@ -8,7 +8,8 @@ import { MEDIA_KEYS, parseAction, parseKeys, spotifyTitle, webUrl, type MediaCmd
 import { COCKPIT_DEFAULT, LAYOUTS, exeOf, matchWindow, parseTasks, slotRects, type CockpitSettings, type CockpitSlot } from '../core/cockpit';
 import { toIracing } from '../core/livery/iracing';
 import { createSetupLearn, type LearnEvent } from './setupLearn';
-import { PitEntryFinder } from '../core/engine/pitReminder';
+import { PitEntryFinder, PitExitFinder } from '../core/engine/pitReminder';
+import { PitLimitLearner, pitView } from '../core/engine/pitHelper';
 import { parseLmuControls } from '../core/lmuControls';
 import { openTrackProfile } from '../core/opentrack';
 import { execFile as runFile, spawn } from 'node:child_process';
@@ -62,12 +63,12 @@ let community: Community;
 let race: RaceControl;
 let wheelPage = 0, mfdIndex = 0, mfdHeld: string[] = [];
 let diag: DiagRecorder;
-const WIDGETS = ['dash', 'hud', 'telebar', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'brake', 'map', 'spotter', 'tower', 'race', 'averages', 'battle', 'ticker', 'custom', 'session', 'lap', 'pressure', 'weather', 'saving', 'trend', 'duel', 'status', 'timing', 'laps', 'controls', 'chart_tyres', 'chart_pressure', 'chart_brakes', 'chart_env', 'chart_fuel', 'wheel', 'rig', 'phonecam', 'pip', 'coach', 'recommend', 'wear', 'energy', 'coast', 'sectors', 'classbest', 'car', 'engine', 'chassis', 'live', 'mfd', 'deltabar', 'shift', 'line', 'offset'] as const;
+const WIDGETS = ['dash', 'hud', 'telebar', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'brake', 'map', 'spotter', 'tower', 'race', 'averages', 'battle', 'ticker', 'custom', 'session', 'lap', 'pressure', 'weather', 'saving', 'trend', 'duel', 'status', 'timing', 'laps', 'controls', 'chart_tyres', 'chart_pressure', 'chart_brakes', 'chart_env', 'chart_fuel', 'wheel', 'rig', 'phonecam', 'pip', 'coach', 'recommend', 'wear', 'energy', 'coast', 'sectors', 'classbest', 'car', 'engine', 'chassis', 'live', 'mfd', 'deltabar', 'shift', 'line', 'offset', 'pit'] as const;
 interface Settings {
-  lang: 'de' | 'en'; demo: boolean; diag: boolean; mapNames: boolean; lineHint: boolean; game: GameChoice; iracingOk: boolean; track: TrackSettings; port: number; lan: boolean; reserveLaps: number; coachVoice: boolean; coachIdeal: boolean; raceLeague: string; raceAutoFcy: boolean; raceSpeed: number; iracingId: string; coachBrake: 'own' | 'best'; cockpit: CockpitSettings; coachVoiceLossOnly: boolean; coachBeep: boolean; coachLead: number; beepVolume: number; voiceVolume: number; beepStyle: string; radio: string[]; mfdPages: string[]; mfdNext: string; mfdPrev: string; voiceName: string; voiceRate: number; voicePitch: number; pitRemind: boolean; pitEntry: Record<string, number>; callParts: { dir: boolean; gear: boolean; kmh: boolean; tip: boolean; lift?: boolean }; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; touchDash: DashDesign | null; wheelDash: DashDesign; rigDash: DashDesign; rigMap: RigMap; images: Record<string, string>; lanToken: string; relay: string; communityHost: string; accounts: Record<string, { id: string; secret: string }>; share: boolean; pip: { on: boolean; car: number; code?: string; source: 'none' | 'obs' | 'twitch' | 'cam'; channels: Record<string, string> };
+  lang: 'de' | 'en'; demo: boolean; diag: boolean; mapNames: boolean; lineHint: boolean; game: GameChoice; iracingOk: boolean; track: TrackSettings; port: number; lan: boolean; reserveLaps: number; coachVoice: boolean; coachIdeal: boolean; raceLeague: string; raceAutoFcy: boolean; raceSpeed: number; iracingId: string; coachBrake: 'own' | 'best'; cockpit: CockpitSettings; coachVoiceLossOnly: boolean; coachBeep: boolean; coachLead: number; beepVolume: number; voiceVolume: number; beepStyle: string; radio: string[]; mfdPages: string[]; mfdNext: string; mfdPrev: string; voiceName: string; voiceRate: number; voicePitch: number; pitRemind: boolean; pitEntry: Record<string, number>; pitExit: Record<string, number>; pitLimit: Record<string, number>; callParts: { dir: boolean; gear: boolean; kmh: boolean; tip: boolean; lift?: boolean }; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; touchDash: DashDesign | null; wheelDash: DashDesign; rigDash: DashDesign; rigMap: RigMap; images: Record<string, string>; lanToken: string; relay: string; communityHost: string; accounts: Record<string, { id: string; secret: string }>; share: boolean; pip: { on: boolean; car: number; code?: string; source: 'none' | 'obs' | 'twitch' | 'cam'; channels: Record<string, string> };
   overlays: Record<string, { on: boolean; bounds?: Electron.Rectangle; scale?: number; opacity?: number; bg?: number; locked?: boolean }>;
 }
-const defaults: Settings = { cockpit: COCKPIT_DEFAULT, lineHint: false, raceLeague: '', raceAutoFcy: false, raceSpeed: 80, iracingId: '', coachBrake: 'own', lang: 'de', demo: false, diag: false, mapNames: false, game: 'auto', iracingOk: false, track: TRACK_DEFAULTS, port: 8642, coachVoice: false, coachIdeal: true, coachVoiceLossOnly: false, coachBeep: false, coachLead: 6, beepVolume: 30, voiceVolume: 100, beepStyle: 'classic', radio: [], mfdPages: MFD_DEFAULT, mfdNext: '', mfdPrev: '', voiceName: '', voiceRate: 1, voicePitch: 1, pitRemind: true, pitEntry: {}, callParts: { dir: true, gear: true, kmh: true, tip: true }, lan: false, reserveLaps: 1, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, touchDash: null, wheelDash: DASH_PRESETS.classic, rigDash: RIG_PRESETS.full, rigMap: RIG_MAP, images: {}, lanToken: '', relay: '', communityHost: '', accounts: {}, share: true, pip: { on: false, car: -1, source: 'obs', channels: {} }, overlays: {} };
+const defaults: Settings = { cockpit: COCKPIT_DEFAULT, lineHint: false, raceLeague: '', raceAutoFcy: false, raceSpeed: 80, iracingId: '', coachBrake: 'own', lang: 'de', demo: false, diag: false, mapNames: false, game: 'auto', iracingOk: false, track: TRACK_DEFAULTS, port: 8642, coachVoice: false, coachIdeal: true, coachVoiceLossOnly: false, coachBeep: false, coachLead: 6, beepVolume: 30, voiceVolume: 100, beepStyle: 'classic', radio: [], mfdPages: MFD_DEFAULT, mfdNext: '', mfdPrev: '', voiceName: '', voiceRate: 1, voicePitch: 1, pitRemind: true, pitEntry: {}, pitExit: {}, pitLimit: {}, callParts: { dir: true, gear: true, kmh: true, tip: true }, lan: false, reserveLaps: 1, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, touchDash: null, wheelDash: DASH_PRESETS.classic, rigDash: RIG_PRESETS.full, rigMap: RIG_MAP, images: {}, lanToken: '', relay: '', communityHost: '', accounts: {}, share: true, pip: { on: false, car: -1, source: 'obs', channels: {} }, overlays: {} };
 
 let settings: Settings;
 let inputs: InputState | null = null, inputsAt = 0;
@@ -88,7 +89,7 @@ const updater = new Updater();
 
 const dataDir = () => app.getPath('userData');
 const log = (e: unknown) => { try { appendFileSync(join(dataDir(), 'error.log'), `${new Date().toISOString()} ${e instanceof Error ? e.stack : e}\n`); } catch {} };
-const pitEntry = new PitEntryFinder();
+const pitEntry = new PitEntryFinder(), pitExit = new PitExitFinder(), pitLimit = new PitLimitLearner();
 const save = () => writeFileSync(join(dataDir(), 'settings.json'), JSON.stringify(settings, null, 2));
 function load(): Settings {
   try { return { ...defaults, ...JSON.parse(readFileSync(join(dataDir(), 'settings.json'), 'utf8')) }; }
@@ -163,7 +164,7 @@ function findTelemetryDir(): string {
 
 // Der Twitch-Player erlaubt als Einbettungsziel nur "localhost", nicht die IP-Adresse
 function overlayUrl(w: string) { return `http://${w === 'pip' ? 'localhost' : '127.0.0.1'}:${settings.port}/overlay?w=${w}&lang=${settings.lang}`; }
-const BASE: Record<string, [number, number]> = { deltabar: [460, 90], shift: [520, 70], line: [300, 460], offset: [360, 130], mfd: [520, 520], car: [460, 520], engine: [520, 260], chassis: [520, 340], live: [520, 220], hud: [460, 150], telebar: [640, 190], standings: [480, 320], tower: [380, 520], relative: [380, 260], duel: [520, 150], ticker: [640, 80], battle: [520, 130], spotter: [420, 110], map: [390, 360], status: [900, 110], timing: [360, 330], laps: [520, 340], chart_tyres: [440, 240], chart_pressure: [440, 240], chart_brakes: [440, 240], chart_env: [440, 240], chart_fuel: [400, 260], wheel: [800, 480], coach: [420, 250], rig: [600, 400], phonecam: [480, 360], brake: [320, 230], recommend: [420, 240], wear: [360, 260], energy: [400, 280], coast: [440, 300], sectors: [400, 200], classbest: [420, 250], pip: [440, 330], tyres: [360, 320] };
+const BASE: Record<string, [number, number]> = { deltabar: [460, 90], shift: [520, 70], line: [300, 460], offset: [360, 130], pit: [360, 210], mfd: [520, 520], car: [460, 520], engine: [520, 260], chassis: [520, 340], live: [520, 220], hud: [460, 150], telebar: [640, 190], standings: [480, 320], tower: [380, 520], relative: [380, 260], duel: [520, 150], ticker: [640, 80], battle: [520, 130], spotter: [420, 110], map: [390, 360], status: [900, 110], timing: [360, 330], laps: [520, 340], chart_tyres: [440, 240], chart_pressure: [440, 240], chart_brakes: [440, 240], chart_env: [440, 240], chart_fuel: [400, 260], wheel: [800, 480], coach: [420, 250], rig: [600, 400], phonecam: [480, 360], brake: [320, 230], recommend: [420, 240], wear: [360, 260], energy: [400, 280], coast: [440, 300], sectors: [400, 200], classbest: [420, 250], pip: [440, 330], tyres: [360, 320] };
 const clamp = (v: number | undefined, min: number, max: number, fallback: number) => Math.min(max, Math.max(min, v ?? fallback));
 function syncOverlays() {
   for (const id of WIDGETS) {
@@ -943,7 +944,16 @@ async function start() {
       if (track && p) {
         const found = pitEntry.update(p.lapDist, p.inPits, p.speedKmh, Date.now());
         if (found !== null) { settings.pitEntry = { ...settings.pitEntry, [track]: found }; save(); }
+        const out = pitExit.update(p.lapDist, p.inPits, p.speedKmh, Date.now());
+        if (out !== null) { settings.pitExit = { ...settings.pitExit, [track]: out }; save(); }
+        const lim = pitLimit.update(p.speedKmh, p.inPits && !!p.limiter && !!p.limiterActive, Date.now());
+        if (lim !== null && lim !== settings.pitLimit[track]) { settings.pitLimit = { ...settings.pitLimit, [track]: lim }; save(); }
       }
+      const s = snapshot.frame.session;
+      snapshot.pit = p && s ? pitView({
+        lapDist: p.lapDist, trackLength: s.trackLength, speedKmh: p.speedKmh, inPits: p.inPits, inGarage: p.inGarage, limiter: p.limiter,
+        wanted: !!p.pitRequested || snapshot.box?.lapsLeft === 0, entry: settings.pitEntry[s.track], exit: settings.pitExit[s.track], limit: settings.pitLimit[s.track],
+      }) : null;
       if (++n % 2 === 0) server.broadcast({ ...snapshot, lang: settings.lang, custom: { fields: settings.customFields, columns: settings.customColumns }, mfd: { pages: settings.mfdPages, index: mfdIndex }, wheel: settings.wheelDash, rig: settings.rigDash, phone: settings.track?.camera === 'phone' && settings.track.phoneCode ? `${settings.track.phoneCode}@${settings.relay}` : undefined, wheelPage, pip: settings.pip });
       if (n % 4 === 0) win?.webContents.send('snapshot', snapshot);
       if (n % 2 === 0 && cockpit && !cockpit.isDestroyed()) cockpit.webContents.send('snapshot', { ...snapshot, wheelPage, touchPage, media });

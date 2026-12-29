@@ -23,6 +23,8 @@ export interface Snapshot {
   line?: import('./engine/line').LineView | null;
   /** Abstand zur Linie auch in Coach und Bremspunkt zeigen */
   lineHint?: boolean;
+  /** Boxen-Helfer, vom Hauptprozess ergänzt */
+  pit?: import('./engine/pitHelper').PitView | null;
   frame: Frame; plan: FuelPlan | null; advice: Advice[]; laps: Omit<LapRecord, 'samples'>[];
   delta: number | null; personalBest: number | null; stint: number;
   spotter: SpotterState;

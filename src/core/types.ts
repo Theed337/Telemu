@@ -35,7 +35,7 @@ export interface Player {
   x: number; z: number; heading: number; wheels: Wheel[];
   extra?: Extra;
   /** nicht jede Quelle liefert das */
-  limiter?: boolean; tcActive?: boolean; absActive?: boolean; flag?: 'red' | 'fcy' | 'yellow' | 'blue' | null;
+  limiter?: boolean; limiterActive?: boolean; pitRequested?: boolean; tcActive?: boolean; absActive?: boolean; flag?: 'red' | 'fcy' | 'yellow' | 'blue' | null;
   /** Auto neben mir, wenn das Spiel es selbst meldet (statt aus Positionen) */
   sides?: { left: boolean; right: boolean };
 }

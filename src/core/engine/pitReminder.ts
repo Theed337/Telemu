@@ -11,6 +11,16 @@ export class PitEntryFinder {
   }
 }
 
+/** Ebenso die Stelle, an der die Boxengasse endet. */
+export class PitExitFinder {
+  private last: { d: number; pits: boolean; at: number } | null = null;
+  update(lapDist: number, inPits: boolean, speedKmh: number, now: number): number | null {
+    const was = this.last;
+    this.last = { d: lapDist, pits: inPits, at: now };
+    return was && was.pits && !inPits && speedKmh > 40 && now - was.at < 1000 && Math.abs(lapDist - was.d) < 100 ? Math.round(lapDist) : null;
+  }
+}
+
 /** 0 = noch nichts, 1 = etwa zwei Kurven vor der Einfahrt, 2 = letzte Kurve davor.
  *  braking = Bremspunkte der Vergleichsrunde; entry unbekannt = kurz vor Start/Ziel angenommen. */
 export function pitStage(lapDist: number, trackLength: number, entry: number | undefined, braking: number[]): 0 | 1 | 2 {

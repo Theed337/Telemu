@@ -95,3 +95,18 @@ tr.gone{opacity:.45}
 .lineoff.left .l,.lineoff.right .r{opacity:1;color:#ffc933}.lineoff.on b{color:#2fe08a}
 /* in Coach und Bremspunkt kompakt, damit das Fenster nicht größer sein muss */
 .w-coach .lineoff,.w-brake .lineoff{padding:0 4px}.w-coach .lineoff span,.w-brake .lineoff span{font-size:24px}.w-coach .lineoff b,.w-brake .lineoff b{font-size:22px}.w-coach .lineoff small,.w-brake .lineoff small{display:none}
+
+/* Boxen-Helfer */
+body.w-pit:not(.edit) #root:empty{display:none}
+.pith{display:flex;flex-direction:column;gap:6px;text-align:center}
+.pit-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pit-limit{width:66px;height:66px;box-sizing:border-box;border-radius:50%;border:8px solid #e53935;background:#fff;color:#111;font-weight:800;font-size:25px;display:flex;align-items:center;justify-content:center;flex:none}
+.pit-limit.guess{opacity:.65}
+.pit-speed b{font-size:44px;line-height:1;display:block}
+.pit-m b{font-size:30px;display:block;white-space:nowrap}
+.pith small{opacity:.75}
+.pit-say{font-size:24px;font-weight:800;padding:5px;border-radius:8px;background:rgba(255,255,255,.1)}
+.pith.ok .pit-say,.pith.ok .pit-speed b{color:#4ade80}
+.pith.brake .pit-say,.pith.tooFast .pit-say{background:#e53935;color:#fff}
+.pith.tooFast .pit-speed b{color:#ff5a52}
+.pith.limiterOn .pit-say{background:#ffc400;color:#111}

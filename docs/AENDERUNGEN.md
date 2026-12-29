@@ -1,5 +1,8 @@
 # Änderungen
 
+**Neu in 0.76.0**
+- Neues Overlay „Boxen-Helfer“: Tempolimit, Tempo, Meter bis Anfang und Ende der Boxengasse, Bremshinweis, Limiter-Warnung und „Zu schnell“. Mit „Vor der Boxeneinfahrt erinnern“ zusätzlich die Ansage „Limiter an“.
+
 **Neu in 0.75.1**
 - Importierte Runden zählen nicht mehr in Bestzeiten und Fahrerprofil.
 

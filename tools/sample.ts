@@ -18,5 +18,6 @@ snap.lmu = { weather: [0, 0.25, 0.5, 0.75, 1].map((at, i) => ({ at, tempC: 21 + 
 // Streckenlinie für die Karte: dieselbe Form, auf der die Demo-Autos fahren
 const line = Array.from({ length: 120 }, (_, i) => { const a = (i / 120) * Math.PI * 2; return [Math.cos(a) * 700 + Math.cos(a * 3) * 110, Math.sin(a) * 420 + Math.sin(a * 2) * 90] as [number, number]; });
 snap.trackLine = { track: s.track, racing: line, pit: [] };
+snap.pit = { limit: 60, learned: true, speed: 142, meters: 180, inLane: false, state: 'approach' };
 writeFileSync('src/ui/sample.json', JSON.stringify(snap, (_k, v) => (typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 1000) / 1000 : v)));
 console.log(snap.laps.length, 'Runden');

@@ -162,7 +162,7 @@ export function parseFrame(buf: Buffer): Frame | null {
         abs: [t.num('mABS'), t.num('mABSMax')], motorMap: [t.num('mMotorMap'), t.num('mMotorMapMax')],
         migration: [t.num('mMigration'), t.num('mMigrationMax')], swayF: [t.num('mFrontAntiSway'), t.num('mFrontAntiSwayMax')], swayR: [t.num('mRearAntiSway'), t.num('mRearAntiSwayMax')],
       },
-      limiter: t.bool('mSpeedLimiter'), tcActive: t.bool('mTCActive'), absActive: t.bool('mABSActive'), flag: flagFor(info.num('mGamePhase'), sc.bool('mUnderYellow'), sc.num('mFlag')),
+      limiter: t.bool('mSpeedLimiter'), limiterActive: t.bool('mSpeedLimiterActive'), pitRequested: sc.num('mPitState') === 1, tcActive: t.bool('mTCActive'), absActive: t.bool('mABSActive'), flag: flagFor(info.num('mGamePhase'), sc.bool('mUnderYellow'), sc.num('mFlag')),
       pitstops: sc.num('mNumPitstops'), penalties: sc.num('mNumPenalties'),
       damage: t.list('mDentSeverity').reduce((a, b) => a + b, 0),
       x: car.x, z: car.z,

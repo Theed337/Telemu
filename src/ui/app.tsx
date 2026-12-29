@@ -81,6 +81,10 @@ function App() {
     if (!state || !box || !boxKey || !(state.settings.speech || state.settings.coachVoice)) return;
     say(t(state.settings.lang, box.lapsLeft ? 'say_boxNext' : 'say_boxThis', [t(state.settings.lang, 'r_' + box.reason)]), false, true);
   }, [boxKey]);
+  // Limiter vergessen: einmal ansagen, sobald der Boxen-Helfer es meldet
+  useEffect(() => {
+    if (state?.settings.pitRemind && snap?.pit?.state === 'limiterOn') say(t(state.settings.lang, 'say_limiter'), false, true);
+  }, [snap?.pit?.state === 'limiterOn']);
   // kurz vor der Boxeneinfahrt noch zweimal erinnern, wenn diese Runde gestoppt werden soll
   const reminded = useRef('');
   useEffect(() => {

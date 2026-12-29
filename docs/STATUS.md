@@ -141,3 +141,6 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 
 ## 0.75.1
 - Importierte Runden aus Bestzeiten und Fahrerprofil ausgeschlossen. Tests und Build ok.
+
+## 0.76.0 Boxen-Helfer
+- Logik getestet, Darstellung per Bild geprüft. Nicht im Spiel geprüft. Limit wird gemessen (bis dahin 60 angenommen), Einfahrt/Ausfahrt aus mInPits gelernt, Bremshinweis mit 10 m/s² gerechnet.

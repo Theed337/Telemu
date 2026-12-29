@@ -325,6 +325,13 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     }).join('');
     return `<svg viewBox="-20 -27 40 54"><rect x="-1" y="-2.4" width="2" height="4.8" class="self"/>${dots}</svg>`;
   },
+  pit: (s, l) => {
+    const v = s.pit;
+    if (!v) return '';
+    const where = v.meters === null ? '' : `<div class="pit-m"><b>${v.meters} m</b><small>${esc(t(l, v.inLane ? 'pitToExit' : 'pitToEntry'))}</small></div>`;
+    return `<div class="pith ${v.state}"><div class="pit-top"><div class="pit-limit${v.learned ? '' : ' guess'}">${v.limit}</div><div class="pit-speed"><b>${v.speed}</b><small>km/h</small></div>${where}</div>`
+      + `<div class="pit-say">${esc(t(l, 'pit_' + v.state))}</div>${v.learned ? '' : `<small class="pit-note">${esc(t(l, 'pitGuess'))}</small>`}</div>`;
+  },
   offset: (s, l) => `${lineOffsetHtml(s, l) || `<div class="msg">${esc(t(l, 'lineWait'))}</div>`}`,
   coach: (s, l) => {
     const c = s.coach, off = s.lineHint ? lineOffsetHtml(s, l) : '';
