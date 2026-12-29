@@ -1,5 +1,8 @@
 # Änderungen
 
+**Neu in 0.73.0**
+- Fehler behoben: Neu eingeschaltete Overlays (u. a. die Ideallinie) konnten außerhalb des Bildschirms starten. Sie erscheinen jetzt auf dem Spielbildschirm, die Ideallinie unten in der Mitte.
+
 **Neu in 0.72.0**
 - Dashboard: ohne Spiel stehen feste, ausgegraute Beispielwerte in den Kacheln, als „Beispiel“ markiert.
 

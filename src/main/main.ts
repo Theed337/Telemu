@@ -2,6 +2,7 @@ import { RaceControl } from './race';
 import { lineAhead } from '../core/engine/line';
 import { placeWindow, sendToBack } from './winPlace';
 import { appIcon, listApps } from './apps';
+import { gameScreen, startBounds, visible } from '../core/placement';
 import { pressKeys, windowText } from './deckKeys';
 import { MEDIA_KEYS, parseAction, parseKeys, spotifyTitle, webUrl, type MediaCmd } from '../core/deck';
 import { COCKPIT_DEFAULT, LAYOUTS, exeOf, matchWindow, parseTasks, slotRects, type CockpitSettings, type CockpitSlot } from '../core/cockpit';
@@ -177,9 +178,11 @@ function syncOverlays() {
     // Fensterart ändert sich (anklickbar <-> durchklickbar): neu aufbauen
     if (o && before && before.interactive !== interactive) { overlays.delete(id); o.destroy(); o = undefined; before = undefined; }
     if (!o) {
-      const i = WIDGETS.indexOf(id);
-      const fallback = { x: 40 + (i % 3) * 380, y: 40 + Math.floor(i / 7) * 280, width: Math.round(w * scale), height: Math.round(h * scale) };
-      const b = cfg.bounds && screen.getAllDisplays().some((d) => cfg.bounds!.x < d.bounds.x + d.bounds.width && cfg.bounds!.x + cfg.bounds!.width > d.bounds.x) ? cfg.bounds : fallback;
+      // gespeicherter Platz nur, wenn er sichtbar ist; sonst auf dem Spielbildschirm neu platzieren
+      const screens = screen.getAllDisplays().map((d) => d.bounds);
+      const placed = Object.values(settings.overlays).flatMap((c) => (c.on && c.bounds && visible(c.bounds, screens) ? [c.bounds] : []));
+      const b = cfg.bounds && visible(cfg.bounds, screens) ? cfg.bounds
+        : startBounds(id, WIDGETS.indexOf(id), Math.round(w * scale), Math.round(h * scale), gameScreen(placed, screens, screen.getPrimaryDisplay().bounds));
       o = new BrowserWindow({ ...b, title: 'Telemu', frame: false, transparent: true, resizable: true, skipTaskbar: true, hasShadow: false, focusable: interactive, maximizable: false, fullscreenable: false,
         webPreferences: { preload: join(__dirname, 'overlayPreload.js'), sandbox: true, contextIsolation: true, backgroundThrottling: false } });
       o.setAlwaysOnTop(true, 'screen-saver');

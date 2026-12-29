@@ -129,3 +129,6 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 
 ## 0.72.0 Beispielwerte im Dashboard
 - Feste Daten aus src/ui/sample.json (tools/sample.ts). Per Screenshot geprüft.
+
+## 0.73.0 Overlay-Startposition
+- Ursache an den Einstellungen des Nutzers nachvollzogen (line an, ohne gespeicherte Position, Startplatz bei y=2000). Platzierung per Test geprüft, nicht unter Windows.
