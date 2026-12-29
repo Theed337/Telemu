@@ -132,3 +132,6 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 
 ## 0.73.0 Overlay-Startposition
 - Ursache an den Einstellungen des Nutzers nachvollzogen (line an, ohne gespeicherte Position, Startplatz bei y=2000). Platzierung per Test geprüft, nicht unter Windows.
+
+## 0.74.0 Pfeil-Anzeige zum Linienabstand
+- Richtung per Test, Darstellung per Screenshot. Nicht im Spiel geprüft.

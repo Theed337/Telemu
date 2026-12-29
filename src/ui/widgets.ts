@@ -232,6 +232,15 @@ export function dashHtml(design: DashDesign, s: Snapshot | null, l: Lang, page =
   return `<div class="wdash th-${d.theme} st-${d.style}${flash}${rw && rh ? ' fixed' : ''}"${look ? ` style="${look}"` : ''}>${items}${banner}${d.pages.length > 1 ? `<div class="wp">${d.pages.map((x) => `<i class="${x === shown ? 'on' : ''}"></i>`).join('')}</div>` : ''}</div>`;
 }
 
+/** Abstand zur Ideallinie: Pfeil dorthin, wo die Linie liegt, Meter in der Mitte. Leer ohne Vergleichsrunde oder in der Box. */
+function lineOffsetHtml(s: Snapshot, l: Lang): string {
+  const p = s.frame.player;
+  if (!p || !s.line || p.inPits) return '';
+  const off = carView(s.line, p)[s.line.here].r;
+  const side = Math.abs(off) < 1.5 ? 'on' : off < 0 ? 'left' : 'right';
+  const hint = t(l, side === 'on' ? 'lineOn' : side === 'left' ? 'offLeft' : 'offRight');
+  return `<div class="lineoff ${side}"><span class="l">◀</span><b>${side === 'on' ? '✓' : Math.abs(off).toFixed(0) + ' m'}</b><span class="r">▶</span><small>${esc(hint)}</small></div>`;
+}
 export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
   dash: (s, l) => {
     const p = s.frame.player!;
@@ -316,14 +325,15 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     }).join('');
     return `<svg viewBox="-20 -27 40 54"><rect x="-1" y="-2.4" width="2" height="4.8" class="self"/>${dots}</svg>`;
   },
+  offset: (s, l) => `${lineOffsetHtml(s, l) || `<div class="msg">${esc(t(l, 'lineWait'))}</div>`}`,
   coach: (s, l) => {
-    const c = s.coach;
+    const c = s.coach, off = s.lineHint ? lineOffsetHtml(s, l) : '';
     if (!c) return `<div class="msg">${esc(t(l, 'coachWait'))}</div>`;
-    if (!c.tips.length) return `<div class="msg">${esc(t(l, 'coachBest'))}</div>`;
+    if (!c.tips.length) return off + `<div class="msg">${esc(t(l, 'coachBest'))}</div>`;
     const length = s.frame.session?.trackLength || Math.max(...c.tips.map((x) => x.d)) + 500;
     const next = s.frame.player ? nextTip(c.tips, s.frame.player.lapDist, length) : null;
     const head = next ? `<div class="coach-next"><small>${esc(t(l, 'coachIn', [next.tip.n]))}</small><b>${esc(tipText(l, next.tip))}</b></div>` : '';
-    return head + `<table><tbody>${c.tips.slice(0, 3).map((x) => row([t(l, 'corner') + ' ' + x.n, tipText(l, x), '+' + x.loss.toFixed(2)])).join('')}</tbody></table>`
+    return off + head + `<table><tbody>${c.tips.slice(0, 3).map((x) => row([t(l, 'corner') + ' ' + x.n, tipText(l, x), '+' + x.loss.toFixed(2)])).join('')}</tbody></table>`
       + `<small>${esc(t(l, 'coachVs', [fmtTime(c.lapTime), fmtTime(c.refTime)]))}${c.ideal ? ' · ' + esc(t(l, 'idealInfo', [fmtTime(c.ideal.time), c.ideal.laps])) : ''}</small>`;
   },
   brake: (s, l) => {
@@ -335,7 +345,7 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     const lamps = [1.5, 1, 0.5].map((at) => `<i class="${now || sec <= at ? 'on' : ''}"></i>`).join('');
     const arrow = note.dir === 'left' ? '←' : note.dir === 'right' ? '→' : '↑';
     const fill = now ? 100 : Math.max(0, Math.min(100, (1 - sec / 5) * 100));
-    return `<div class="bp${now ? ' now' : ''}"><div class="bp-head"><span>${arrow}</span><b>${note.gear > 0 ? note.gear : ''}</b></div><div class="bp-lamps">${lamps}</div><div class="bp-bar"><i style="width:${fill.toFixed(0)}%"></i></div><div class="bp-text">${esc(now ? t(l, 'brakeNow') : note.tip ? tipText(l, note.tip) : '')}</div></div>`;
+    return (s.lineHint ? lineOffsetHtml(s, l) : '') + `<div class="bp${now ? ' now' : ''}"><div class="bp-head"><span>${arrow}</span><b>${note.gear > 0 ? note.gear : ''}</b></div><div class="bp-lamps">${lamps}</div><div class="bp-bar"><i style="width:${fill.toFixed(0)}%"></i></div><div class="bp-text">${esc(now ? t(l, 'brakeNow') : note.tip ? tipText(l, note.tip) : '')}</div></div>`;
   },
   engineer: (s, l) => s.advice.map((a) => `<div class="msg ${a.level}">${esc(t(l, 'a_' + a.id, a.values))}</div>`).join(''),
   spotter: (s, l) => {

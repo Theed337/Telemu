@@ -16,6 +16,7 @@ export function gameScreen(placed: Rect[], screens: Rect[], primary: Rect): Rect
 export function startBounds(id: string, index: number, width: number, height: number, area: Rect): Rect {
   const w = Math.min(width, area.width), h = Math.min(height, area.height);
   if (id === 'line') return { x: area.x + Math.round((area.width - w) / 2), y: area.y + Math.max(0, area.height - h - 40), width: w, height: h };
+  if (id === 'offset') return { x: area.x + Math.round((area.width - w) / 2), y: area.y + Math.round((area.height - h) * 0.2), width: w, height: h };
   const cols = Math.max(1, Math.floor((area.width - 40) / 380)), rows = Math.max(1, Math.floor((area.height - 40) / 280));
   const cell = index % (cols * rows), shift = Math.floor(index / (cols * rows)) * 30;
   const at = (start: number, size: number, own: number, pos: number) => Math.min(start + pos, start + size - own);

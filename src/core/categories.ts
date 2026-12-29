@@ -1,7 +1,7 @@
 /** Overlays nach Zweck sortiert. Was hier fehlt, steht in der Liste ohne Überschrift am Ende. */
 export const OVERLAY_GROUPS: [string, string[]][] = [
   ['ov_drive', ['dash', 'hud', 'telebar', 'inputs', 'deltabar', 'shift', 'custom', 'mfd', 'status', 'controls']],
-  ['ov_coach', ['line', 'coach', 'brake', 'lap', 'timing', 'laps', 'sectors', 'classbest', 'trend', 'averages', 'duel']],
+  ['ov_coach', ['line', 'offset', 'coach', 'brake', 'lap', 'timing', 'laps', 'sectors', 'classbest', 'trend', 'averages', 'duel']],
   ['ov_race', ['relative', 'standings', 'radar', 'spotter', 'battle', 'race', 'tower', 'ticker', 'map', 'session', 'engineer']],
   ['ov_strategy', ['fuel', 'tyres', 'pressure', 'wear', 'energy', 'saving', 'coast', 'recommend', 'weather']],
   ['ov_car', ['car', 'engine', 'chassis', 'live']],

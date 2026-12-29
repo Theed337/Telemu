@@ -20,7 +20,7 @@ const REF = '#35e0c2', CMP = '#ffb020';
 
 export function Analysis({ lang, state, refresh }: PageProps) {
   const line = state.settings.overlays.line;
-  const toggleLine = () => call('setSettings', { overlays: { ...state.settings.overlays, line: { ...line, on: !line?.on } } }).then(refresh);
+  const toggle = (id: string) => call('setSettings', { overlays: { ...state.settings.overlays, [id]: { ...state.settings.overlays[id], on: !state.settings.overlays[id]?.on } } }).then(refresh);
   const [options, setOptions] = useState<Opt[]>([]);
   const [sessions, setSessions] = useState<SessionRow[]>([]);
   const [ref, setRef] = useState(0), [cmp, setCmp] = useState(0);
@@ -104,7 +104,9 @@ export function Analysis({ lang, state, refresh }: PageProps) {
           <button onClick={importLap}>{t(lang, 'lapImport')}</button>{' '}
           <button disabled={!cmp} onClick={() => { const s = sessions.find((x) => picked.includes(x.id)); if (s) void call('lapExport', cmp, s.id); }}>{t(lang, 'lapExport')}</button>
         </p>
-        <label className="row"><input type="checkbox" checked={!!line?.on} onChange={toggleLine} />{t(lang, 'lineToggle')}</label>
+        <label className="row"><input type="checkbox" checked={!!line?.on} onChange={() => toggle('line')} />{t(lang, 'lineToggle')}</label>
+        <label className="row"><input type="checkbox" checked={!!state.settings.overlays.offset?.on} onChange={() => toggle('offset')} />{t(lang, 'offToggle')}</label>
+        <label className="row"><input type="checkbox" checked={state.settings.lineHint} onChange={(e) => void call('setSettings', { lineHint: e.target.checked }).then(refresh)} />{t(lang, 'offInside')}</label>
         <p><small>{t(lang, 'lineToggleHint')}</small></p>
         {msg && <p>{msg}</p>}
         <p><small>{t(lang, 'soundWhere')}</small></p>

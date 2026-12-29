@@ -1,5 +1,8 @@
 # Änderungen
 
+**Neu in 0.74.0**
+- Neues Overlay „Abstand zur Ideallinie“: Pfeil nach links oder rechts mit Meterzahl. Auf Wunsch auch im Coach- und Bremspunkt-Overlay.
+
 **Neu in 0.73.0**
 - Fehler behoben: Neu eingeschaltete Overlays (u. a. die Ideallinie) konnten außerhalb des Bildschirms starten. Sie erscheinen jetzt auf dem Spielbildschirm, die Ideallinie unten in der Mitte.
 

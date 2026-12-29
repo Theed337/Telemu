@@ -32,6 +32,7 @@ function OverlayList({ state, lang, refresh, ...rest }: PageProps) {
         <p>{t(lang, 'overlayHelp')}</p>
         {state.serverError && <p className="bad">{state.serverError}</p>}
         <button className={state.edit ? 'primary' : ''} onClick={() => call('setEdit', !state.edit).then(refresh)}>{t(lang, 'editMode')}</button>
+        <label className="row"><input type="checkbox" checked={settings.lineHint} onChange={(e) => void call('setSettings', { lineHint: e.target.checked }).then(refresh)} />{t(lang, 'offInside')}</label>
         <label className="row"><input type="checkbox" checked={settings.mapNames} onChange={(e) => call('setSettings', { mapNames: e.target.checked }).then(refresh)} />{t(lang, 'mapNames')}</label>
         <label className="row">{t(lang, 'port')} <input type="number" defaultValue={settings.port} onBlur={(e) => void call('setSettings', { port: Number(e.target.value) }).then(refresh)} /></label>
         <div className="toolbar">

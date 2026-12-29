@@ -90,3 +90,8 @@ tr.gone{opacity:.45}
 .tb-aids{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid #1c272e;padding-top:5px}.tb-aids div{display:flex;justify-content:center;align-items:baseline;gap:6px}.tb-aids div+div{border-left:1px solid #1c272e}.tb-aids small{font-size:11px;color:#7d8d96}.tb-aids b{font-size:18px}
 .idealline{display:flex;flex-direction:column;height:calc(100vh - 16px);background:rgba(9,14,18,var(--bg,.78));border-radius:8px;overflow:hidden}
 .idealline svg{flex:1;min-height:0;width:100%}.idealline small{text-align:center;color:#fff;padding:4px;font-size:13px}
+.lineoff{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;justify-items:center;column-gap:14px;padding:4px 8px;text-align:center}
+.lineoff span{font-size:46px;line-height:1;opacity:.15}.lineoff b{font-size:40px;line-height:1.1;min-width:3.4em}.lineoff small{grid-column:1/-1;opacity:.8}
+.lineoff.left .l,.lineoff.right .r{opacity:1;color:#ffc933}.lineoff.on b{color:#2fe08a}
+/* in Coach und Bremspunkt kompakt, damit das Fenster nicht größer sein muss */
+.w-coach .lineoff,.w-brake .lineoff{padding:0 4px}.w-coach .lineoff span,.w-brake .lineoff span{font-size:24px}.w-coach .lineoff b,.w-brake .lineoff b{font-size:22px}.w-coach .lineoff small,.w-brake .lineoff small{display:none}
