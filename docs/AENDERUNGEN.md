@@ -1,5 +1,8 @@
 # Änderungen
 
+**Neu in 0.75.1**
+- Importierte Runden zählen nicht mehr in Bestzeiten und Fahrerprofil.
+
 **Neu in 0.75.0**
 - Neue Seite „Bestzeiten“ unter Auswerten: schnellste gültige Runde je Strecke und Klasse mit Auto und Datum, Suche und Kopieren.
 

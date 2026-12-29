@@ -138,3 +138,6 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 
 ## 0.75.0 Bestzeiten
 - Werte an der Datenbank des Nutzers nachgerechnet, Tests und Build ok. Nicht in der laufenden App angeklickt.
+
+## 0.75.1
+- Importierte Runden aus Bestzeiten und Fahrerprofil ausgeschlossen. Tests und Build ok.

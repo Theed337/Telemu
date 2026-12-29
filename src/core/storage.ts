@@ -50,7 +50,7 @@ export class Storage {
   }
   profileLaps(): ProfileLap[] {
     return (this.db.prepare(`SELECT s.id AS sessionId, s.started, s.track, s.className, s.vehicle, s.trackLength, l.time, l.valid, l.pit
-      FROM laps l JOIN sessions s ON s.id=l.sessionId WHERE s.source NOT IN ('demo','reference') ORDER BY l.id`).all() as any[]).map((r) => ({ ...r, valid: !!r.valid, pit: !!r.pit }));
+      FROM laps l JOIN sessions s ON s.id=l.sessionId WHERE s.source NOT IN ('demo','reference','imported') ORDER BY l.id`).all() as any[]).map((r) => ({ ...r, valid: !!r.valid, pit: !!r.pit }));
   }
   /** Die letzten gültigen Runden je Strecke und Klasse (ohne Demo) für das Training. */
   recentLaps(track: string, className: string, limit = 15): number[] {
