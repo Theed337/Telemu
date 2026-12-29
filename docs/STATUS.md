@@ -135,3 +135,6 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 
 ## 0.74.0 Pfeil-Anzeige zum Linienabstand
 - Richtung per Test, Darstellung per Screenshot. Nicht im Spiel geprüft.
+
+## 0.75.0 Bestzeiten
+- Werte an der Datenbank des Nutzers nachgerechnet, Tests und Build ok. Nicht in der laufenden App angeklickt.

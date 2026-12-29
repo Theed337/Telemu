@@ -16,6 +16,7 @@ import { Tracks } from './pages/tracks';
 import { Broadcast } from './pages/broadcast';
 import { LiveryOpen } from './pages/liveryopen';
 import { ProfilePage } from './pages/profile';
+import { RecordsPage } from './pages/records';
 import { Wheel } from './pages/wheel';
 import { Sound } from './pages/sound';
 
@@ -28,6 +29,7 @@ export const modules: { id: string; group: string; page: ComponentType<PageProps
   { id: 'strategy', group: 'g_plan', page: Strategy },
   { id: 'team', group: 'g_plan', page: Team },
   { id: 'setups', group: 'g_plan', page: Setups },
+  { id: 'records', group: 'g_review', page: RecordsPage },
   { id: 'tracks', group: 'g_review', page: Tracks },
   { id: 'analysis', group: 'g_review', page: Analysis },
   { id: 'archive', group: 'g_review', page: Archive },

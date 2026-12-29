@@ -1,5 +1,8 @@
 # Änderungen
 
+**Neu in 0.75.0**
+- Neue Seite „Bestzeiten“ unter Auswerten: schnellste gültige Runde je Strecke und Klasse mit Auto und Datum, Suche und Kopieren.
+
 **Neu in 0.74.0**
 - Neues Overlay „Abstand zur Ideallinie“: Pfeil nach links oder rechts mit Meterzahl. Auf Wunsch auch im Coach- und Bremspunkt-Overlay.
 

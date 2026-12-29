@@ -162,6 +162,7 @@ test('Profil: Bewertung nur mit genug Daten, Ausreißer zählen nicht', () => {
   assert.equal(p.scores.pace, 100);
   assert.equal(p.scores.clean, 86);
   assert.equal(p.records[0].best, 100);
+  assert.equal(typeof p.records[0].date, 'string');
 });
 
 test('Datenbank aus 0.1.x wird ohne Verlust erweitert', () => {

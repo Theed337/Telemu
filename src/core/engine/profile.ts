@@ -3,7 +3,7 @@ export interface ProfileLap { sessionId: number; started: string; track: string;
 export interface Scores { consistency: number | null; clean: number | null; pace: number | null; total: number | null }
 export interface Profile {
   sessions: number; laps: number; km: number; driveSec: number; scores: Scores;
-  records: { track: string; className: string; vehicle: string; best: number; laps: number }[];
+  records: { track: string; className: string; vehicle: string; best: number; laps: number; date: string }[];
   history: { sessionId: number; started: string; track: string; scores: Scores }[];
 }
 export const MIN_LAPS = 5;
@@ -42,8 +42,8 @@ export function buildProfile(laps: ProfileLap[]): Profile {
     if (!l.valid || l.pit || !l.time) continue;
     best.set(key(l), Math.min(best.get(key(l)) ?? Infinity, l.time));
     const r = records.get(key(l));
-    if (!r) records.set(key(l), { track: l.track, className: l.className, vehicle: l.vehicle, best: l.time, laps: 1 });
-    else { r.laps++; if (l.time < r.best) { r.best = l.time; r.vehicle = l.vehicle; } }
+    if (!r) records.set(key(l), { track: l.track, className: l.className, vehicle: l.vehicle, best: l.time, laps: 1, date: l.started });
+    else { r.laps++; if (l.time < r.best) { r.best = l.time; r.vehicle = l.vehicle; r.date = l.started; } }
   }
   return {
     sessions: sessions.size, laps: laps.length,

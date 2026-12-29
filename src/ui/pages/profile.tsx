@@ -25,9 +25,6 @@ export function ProfilePage({ lang }: PageProps) {
         </div>
         <p><small>{t(lang, 'ownRating')}</small></p>
       </Card>
-      <Card title={t(lang, 'records')} wide>
-        <Table head={[t(lang, 'track'), t(lang, 'class'), t(lang, 'vehicle'), t(lang, 'best'), t(lang, 'laps')]} rows={p.records.map((r) => [r.track, r.className, r.vehicle, fmtTime(r.best), r.laps])} />
-      </Card>
       <Card title={t(lang, 'history')} wide>
         <Table head={[t(lang, 'date'), t(lang, 'track'), t(lang, 'totalScore'), t(lang, 'consistencyScore'), t(lang, 'paceScore'), t(lang, 'cleanScore')]}
           rows={p.history.slice(-30).reverse().map((h) => [new Date(h.started).toLocaleDateString(lang), h.track, v(h.scores.total), v(h.scores.consistency), v(h.scores.pace), v(h.scores.clean)])} />
