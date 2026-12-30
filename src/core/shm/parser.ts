@@ -179,6 +179,7 @@ export function parseFrame(buf: Buffer): Frame | null {
           rideMm: w.num('mRideHeight') * 1000, suspMm: w.num('mSuspensionDeflection') * 1000, detached: w.bool('mDetached'),
         };
       }),
+      impactAgo: t.num('mLastImpactET') > 0 ? Math.max(0, t.num('mElapsedTime') - t.num('mLastImpactET')) : undefined,
       extra: {
         dents: t.list('mDentSeverity'), partsLost: t.bool('mDetached'), overheating: t.bool('mOverheating'), torqueNm: t.num('mEngineTorque'),
         emotor: {

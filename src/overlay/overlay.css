@@ -97,7 +97,7 @@ tr.gone{opacity:.45}
 .w-coach .lineoff,.w-brake .lineoff{padding:0 4px}.w-coach .lineoff span,.w-brake .lineoff span{font-size:24px}.w-coach .lineoff b,.w-brake .lineoff b{font-size:22px}.w-coach .lineoff small,.w-brake .lineoff small{display:none}
 
 /* Boxen-Helfer */
-body.w-pit:not(.edit) #root:empty{display:none}
+body.w-pit:not(.edit) #root:empty,body.w-flag:not(.edit) #root:empty{display:none}
 .pith{display:flex;flex-direction:column;gap:6px;text-align:center}
 .pit-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .pit-limit{width:66px;height:66px;box-sizing:border-box;border-radius:50%;border:8px solid #e53935;background:#fff;color:#111;font-weight:800;font-size:25px;display:flex;align-items:center;justify-content:center;flex:none}
@@ -110,3 +110,40 @@ body.w-pit:not(.edit) #root:empty{display:none}
 .pith.brake .pit-say,.pith.tooFast .pit-say{background:#e53935;color:#fff}
 .pith.tooFast .pit-speed b{color:#ff5a52}
 .pith.limiterOn .pit-say{background:#ffc400;color:#111}
+
+/* Flagge */
+.flagbox{font-size:30px;font-weight:800;text-align:center;padding:16px;border-radius:10px;background:#ffc400;color:#111}
+.flagbox.blue{background:#1e6fe0;color:#fff}
+.flagbox.red{background:#e53935;color:#fff}
+/* Wetter voraus */
+.fc{display:flex;flex-direction:column;gap:6px}
+.fc-top{display:flex;justify-content:space-between;gap:12px}
+.fc-row{display:flex;gap:6px}
+.fc-row>div{flex:1;display:flex;flex-direction:column;gap:2px;padding:6px 8px;border-radius:6px;background:rgba(255,255,255,.08);white-space:nowrap}
+.fc-row>div.wet{background:rgba(74,168,255,.28);outline:1px solid #4aa8ff}
+.fc-row>div.now{border-bottom:3px solid #fff}
+.fc-row b{font-size:19px}
+.fc small{opacity:.7}
+/* Reifen kompakt */
+.tpg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tp{display:flex;gap:8px;align-items:stretch}
+.tpg .tp:nth-child(odd){flex-direction:row}
+.tpg .tp:nth-child(even){flex-direction:row-reverse;text-align:right}
+.tp-t{width:54px;min-height:82px;border-radius:12px;background:#4ade80;color:#08120c;display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
+.tp.hot .tp-t{background:#ff5468}
+.tp.cold .tp-t{background:#4aa8ff}
+.tp.flat .tp-t{background:#777;outline:3px solid #ff5468}
+.tp-v{display:flex;flex-direction:column;justify-content:center;gap:2px;white-space:nowrap}
+.tp-v .tread{color:#4ade80;font-weight:700}
+.tp-v .warn{color:#ff5468}
+.tp-note{display:block;text-align:center;opacity:.7;margin-top:6px}
+/* Schaden */
+.dmg{display:flex;flex-direction:column;align-items:center;gap:8px}
+.dmg svg{width:130px;height:156px}
+.dmg rect{fill:rgba(255,255,255,.14)}
+.dmg rect.d1{fill:#ffb020}
+.dmg rect.d2{fill:#ff5468}
+.dmg-v{display:flex;gap:22px;text-align:center}
+.dmg-v small{display:block;opacity:.7}
+.dmg-v b{font-size:24px}
+.fc span small,.tp-v small{display:inline;margin-left:2px}

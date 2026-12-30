@@ -1,5 +1,8 @@
 # Änderungen
 
+**Neu in 0.77.0**
+- Vier neue Overlays: Flagge, Wetter voraus (Restzeit und Sprit bis dahin), Reifen kompakt (mit Profil-Prognose) und Schaden (Zonen, Standzeit, letzter Einschlag).
+
 **Neu in 0.76.0**
 - Neues Overlay „Boxen-Helfer“: Tempolimit, Tempo, Meter bis Anfang und Ende der Boxengasse, Bremshinweis, Limiter-Warnung und „Zu schnell“. Mit „Vor der Boxeneinfahrt erinnern“ zusätzlich die Ansage „Limiter an“.
 

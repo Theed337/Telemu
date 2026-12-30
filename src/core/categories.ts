@@ -2,9 +2,9 @@
 export const OVERLAY_GROUPS: [string, string[]][] = [
   ['ov_drive', ['dash', 'hud', 'telebar', 'inputs', 'deltabar', 'shift', 'custom', 'mfd', 'status', 'controls']],
   ['ov_coach', ['line', 'offset', 'coach', 'brake', 'lap', 'timing', 'laps', 'sectors', 'classbest', 'trend', 'averages', 'duel']],
-  ['ov_race', ['relative', 'standings', 'radar', 'spotter', 'battle', 'race', 'tower', 'ticker', 'map', 'session', 'engineer']],
-  ['ov_strategy', ['pit', 'fuel', 'tyres', 'pressure', 'wear', 'energy', 'saving', 'coast', 'recommend', 'weather']],
-  ['ov_car', ['car', 'engine', 'chassis', 'live']],
+  ['ov_race', ['flag', 'relative', 'standings', 'radar', 'spotter', 'battle', 'race', 'tower', 'ticker', 'map', 'session', 'engineer']],
+  ['ov_strategy', ['pit', 'forecast', 'tyreplus', 'fuel', 'tyres', 'pressure', 'wear', 'energy', 'saving', 'coast', 'recommend', 'weather']],
+  ['ov_car', ['damage', 'car', 'engine', 'chassis', 'live']],
   ['ov_charts', ['chart_tyres', 'chart_pressure', 'chart_brakes', 'chart_env', 'chart_fuel']],
   ['ov_stream', ['wheel', 'rig', 'phonecam', 'pip']],
 ];

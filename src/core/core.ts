@@ -1,3 +1,4 @@
+import { WearTrend } from './engine/wearTrend';
 import { LapStatsCollector, type LapStats } from './engine/setupCoach';
 import type { CoachInfo } from './engine/coach';
 /** Zentrale Datenpipeline: Quelle -> Rundenerkennung -> Speicher -> Strategie/Ingenieur -> Anzeigen. */
@@ -23,6 +24,7 @@ export interface Snapshot {
   line?: import('./engine/line').LineView | null;
   /** Abstand zur Linie auch in Coach und Bremspunkt zeigen */
   lineHint?: boolean;
+  wearPerLap?: number[] | null;
   /** Boxen-Helfer, vom Hauptprozess ergänzt */
   pit?: import('./engine/pitHelper').PitView | null;
   frame: Frame; plan: FuelPlan | null; advice: Advice[]; laps: Omit<LapRecord, 'samples'>[];
@@ -74,13 +76,13 @@ export class Core {
   reserveLaps = 1;
   treadLimit = 0.3;
   tyreTargets: TyreTargets = { front: 0, rear: 0 };
-  private tyres = new TyreMonitor();
+  private tyres = new TyreMonitor(); private wearTrend = new WearTrend();
   readonly spotter = new Spotter();
   private trend: TrendPoint[] = [];
   private storage: Storage;
   constructor(storage: Storage) { this.storage = storage; }
 
-  reset() { this.key = ''; this.sessionId = null; this.laps = []; this.best = null; this.pb = null; this.recorder.reset(); this.distance.reset(); this.tyres.reset(); this.trend = []; this.spotter.reset(); this.history.reset(); this.stats = new LapStatsCollector(); }
+  reset() { this.key = ''; this.sessionId = null; this.laps = []; this.best = null; this.pb = null; this.recorder.reset(); this.distance.reset(); this.tyres.reset(); this.wearTrend.reset(); this.trend = []; this.spotter.reset(); this.history.reset(); this.stats = new LapStatsCollector(); }
 
   /** Nach dem Löschen im Archiv: die nächste Runde legt eine neue Session an. */
   forget(sessionId: number) { if (this.sessionId === sessionId) this.sessionId = null; }
@@ -129,7 +131,7 @@ export class Core {
     if (box?.reason === 'tyres' && box.lapsLeft <= 2) advice.unshift({ id: 'boxTyres', level: box.lapsLeft ? 'warn' : 'alert', values: [box.lap] });
     return {
       link: source?.link ?? null,
-      history: this.history.points, field: this.field.update(frame), treadLimit: this.treadLimit,
+      wearPerLap: this.wearTrend.update(frame), history: this.history.points, field: this.field.update(frame), treadLimit: this.treadLimit,
       frame, plan, advice, box, spotter: this.spotter.update(frame), trend: this.trend, saving: plan ? saving(frame, plan, this.reserveLaps) : [], tyres: this.tyres.report(this.tyreTargets),
       laps: this.laps.slice(-30).map(({ samples, ...l }) => l), delta, personalBest: this.pb, stint: this.recorder.stint,
     };

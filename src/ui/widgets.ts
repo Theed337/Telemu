@@ -1,3 +1,4 @@
+import { forecastSteps } from '../core/engine/forecast';
 import { webUrl } from '../core/deck';
 import { iconSvg, TILE_ICON } from './icons';
 import { fitPages, pageAt } from '../core/mfd';
@@ -331,6 +332,44 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     const where = v.meters === null ? '' : `<div class="pit-m"><b>${v.meters} m</b><small>${esc(t(l, v.inLane ? 'pitToExit' : 'pitToEntry'))}</small></div>`;
     return `<div class="pith ${v.state}"><div class="pit-top"><div class="pit-limit${v.learned ? '' : ' guess'}">${v.limit}</div><div class="pit-speed"><b>${v.speed}</b><small>km/h</small></div>${where}</div>`
       + `<div class="pit-say">${esc(t(l, 'pit_' + v.state))}</div>${v.learned ? '' : `<small class="pit-note">${esc(t(l, 'pitGuess'))}</small>`}</div>`;
+  },
+  flag: (s, l) => {
+    const f = s.frame.player?.flag;
+    return f ? `<div class="flagbox ${f}">${esc(t(l, 'flag_' + f))}</div>` : '';
+  },
+  forecast: (s, l) => {
+    const x = s.frame.session!, p = s.plan!;
+    if (!s.lmu?.weather.length) return `<div class="msg">${esc(t(l, 'noLmu'))}</div>`;
+    const steps = forecastSteps(s.lmu.weather, x.currentET, x.remaining, p.avgLap, p.fuel.avg5);
+    const cell = (cls: string, rain: number, temp: number, time: string, litres: string) => `<div class="${cls}"><span><b>${fmt(rain * 100, 0)}</b><small>%</small> ${fmt(temp, 0)}°</span><span><b>${time}</b> <small>${litres}</small></span></div>`;
+    const cells = steps.slice(0, 3).map((n) => cell(n.rain >= 0.5 ? 'wet' : '', n.rain, n.tempC, fmtClock(n.inSec).replace(/^0:/, ''), n.litres === null ? '' : `~${fmt(n.litres)} l`)).join('');
+    return `<div class="fc"><div class="fc-top"><span>${esc(t(l, 'fcWet'))} <b>${fmt(x.wetness * 100, 0)} %</b></span><span>${esc(t(l, 'fcAir'))} <b>${fmt(x.ambientC)}°</b></span><span>${esc(t(l, 'fcTrack'))} <b>${fmt(x.trackC)}°</b></span></div>`
+      + `<div class="fc-row">${cell('now', x.rain, x.ambientC, esc(t(l, 'fcNow')), '')}${cells}</div><small>${esc(t(l, 'fcNote'))}</small></div>`;
+  },
+  tyreplus: (s, l) => {
+    const p = s.frame.player!, f = s.plan!;
+    const left = [f.lapsOnFuel, f.lapsOnVe].filter((v): v is number => v !== null);
+    const laps = left.length ? Math.floor(Math.min(...left)) : null;
+    const wheel = (i: number) => {
+      const w = p.wheels[i], core = w.coreC ?? w.tempC, rate = s.wearPerLap?.[i];
+      const cls = w.optimalC && core > w.optimalC + 15 ? 'hot' : w.optimalC && core < w.optimalC - 15 ? 'cold' : '';
+      const end = rate != null && laps !== null ? ` → ${fmt(Math.max(0, w.treadLeft - rate * laps) * 100, 0)}` : '';
+      return `<div class="tp ${cls}${w.flat || w.detached ? ' flat' : ''}"><div class="tp-t"><b>${fmt(core, 0)}°</b></div><div class="tp-v"><span>${fmt(w.pressureKPa, 0)} <small>kPa</small></span><span>◎ ${fmt(w.brakeC, 0)}°</span><span class="tread">${fmt(w.treadLeft * 100, 0)} %${end}</span>${w.flat ? `<span class="warn">${esc(t(l, 'flatTyre'))}</span>` : ''}</div></div>`;
+    };
+    return `<div class="tpg">${[0, 1, 2, 3].map(wheel).join('')}</div><small class="tp-note">${esc(t(l, laps === null || !s.wearPerLap ? 'tpWait' : 'tpEnd', [laps ?? 0]))}</small>`;
+  },
+  damage: (s, l) => {
+    const p = s.frame.player!, x = p.extra;
+    if (!x) return `<div class="msg">${esc(t(l, 'onlyLmu'))}</div>`;
+    // 8 Zonen, vorne Mitte beginnend, gegen den Uhrzeigersinn
+    const zones = [[35, 4, 30, 12], [10, 4, 23, 22], [10, 30, 12, 60], [10, 94, 23, 22], [35, 104, 30, 12], [67, 94, 23, 22], [78, 30, 12, 60], [67, 4, 23, 22]];
+    const car = zones.map((z, k) => `<rect x="${z[0]}" y="${z[1]}" width="${z[2]}" height="${z[3]}" rx="4" class="d${Math.min(2, x.dents[k] ?? 0)}"/>`).join('');
+    const names = WHEELS[l];
+    const wheels = p.wheels.flatMap((w, i) => (w.detached ? [`${names[i]}: ${t(l, 'wheelLost')}`] : w.flat ? [`${names[i]}: ${t(l, 'flatTyre')}`] : []));
+    const bad = [...(x.partsLost ? [t(l, 'partsLost')] : []), ...wheels, ...(x.overheating ? [t(l, 'dmgHot')] : [])];
+    const hit = x.dents.some((v) => v > 0);
+    return `<div class="dmg"><svg viewBox="0 0 100 120">${car}</svg><div class="dmg-v"><div><small>${esc(t(l, 'pitEstimate'))}</small><b>${s.lmu?.pitSeconds != null ? fmtClock(s.lmu.pitSeconds).replace(/^0:/, '') : '–'}</b></div><div><small>${esc(t(l, 'dmgHit'))}</small><b>${p.impactAgo === undefined ? '–' : fmtClock(p.impactAgo).replace(/^0:/, '')}</b></div></div>`
+      + `<div class="msg ${bad.length || hit ? 'warn' : ''}">${esc(bad.length ? bad.join(' · ') : t(l, hit ? 'hasDamage' : 'noDamage'))}</div></div>`;
   },
   offset: (s, l) => `${lineOffsetHtml(s, l) || `<div class="msg">${esc(t(l, 'lineWait'))}</div>`}`,
   coach: (s, l) => {

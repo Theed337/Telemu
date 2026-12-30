@@ -144,3 +144,6 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 
 ## 0.76.0 Boxen-Helfer
 - Logik getestet, Darstellung per Bild geprüft. Nicht im Spiel geprüft. Limit wird gemessen (bis dahin 60 angenommen), Einfahrt/Ausfahrt aus mInPits gelernt, Bremshinweis mit 10 m/s² gerechnet.
+
+## 0.77.0 Flagge, Wetter voraus, Reifen kompakt, Schaden
+- Logik getestet, Darstellung mit Beispieldaten per Bild geprüft. Nicht im Spiel geprüft (gelbe Flagge, Vorhersagezeiten, Einschlagzeit). Sektor-Gelb, Aero-Verlust und Bremsplatten in % fehlen: keine belegten Werte.

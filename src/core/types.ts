@@ -34,6 +34,8 @@ export interface Player {
   regen?: number; waterC?: number; oilC?: number; pitstops: number; penalties: number; damage: number;
   x: number; z: number; heading: number; wheels: Wheel[];
   extra?: Extra;
+  /** Sekunden seit dem letzten Einschlag (nur LMU) */
+  impactAgo?: number;
   /** nicht jede Quelle liefert das */
   limiter?: boolean; limiterActive?: boolean; pitRequested?: boolean; tcActive?: boolean; absActive?: boolean; flag?: 'red' | 'fcy' | 'yellow' | 'blue' | null;
   /** Auto neben mir, wenn das Spiel es selbst meldet (statt aus Positionen) */
