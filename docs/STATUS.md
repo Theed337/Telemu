@@ -147,3 +147,6 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 
 ## 0.77.0 Flagge, Wetter voraus, Reifen kompakt, Schaden
 - Logik getestet, Darstellung mit Beispieldaten per Bild geprüft. Nicht im Spiel geprüft (gelbe Flagge, Vorhersagezeiten, Einschlagzeit). Sektor-Gelb, Aero-Verlust und Bremsplatten in % fehlen: keine belegten Werte.
+
+## 0.78.0 Sprachassistent
+- Erkennung auf dem PC des Nutzers mit künstlich erzeugter Stimme geprüft (ohne Mikrofon). Antworten getestet. Mit echtem Mikrofon und Fahrgeräuschen nicht geprüft.
