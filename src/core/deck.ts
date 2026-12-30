@@ -5,10 +5,15 @@ export const MEDIA_KEYS = { playpause: 0xb3, next: 0xb0, prev: 0xb1, volup: 0xaf
 export type MediaCmd = keyof typeof MEDIA_KEYS;
 export const TELE_CMDS = ['page', 'mfd', 'edit'] as const;
 
-const NAMED: Record<string, number> = { ctrl: 0x11, strg: 0x11, shift: 0x10, umschalt: 0x10, alt: 0x12, win: 0x5b, space: 0x20, enter: 0x0d, tab: 0x09, esc: 0x1b, up: 0x26, down: 0x28, left: 0x25, right: 0x27, insert: 0x2d, delete: 0x2e, home: 0x24, end: 0x23, pageup: 0x21, pagedown: 0x22, pause: 0x13 };
+const NAMED: Record<string, number> = { ctrl: 0x11, strg: 0x11, shift: 0x10, umschalt: 0x10, alt: 0x12, win: 0x5b, space: 0x20, enter: 0x0d, tab: 0x09, esc: 0x1b, up: 0x26, down: 0x28, left: 0x25, right: 0x27, insert: 0x2d, delete: 0x2e, home: 0x24, end: 0x23, pageup: 0x21, pagedown: 0x22, pause: 0x13,
+  // Satzzeichen wie auf der deutschen Tastatur, dazu der Ziffernblock
+  '-': 0xbd, minus: 0xbd, plus: 0xbb, ',': 0xbc, komma: 0xbc, '.': 0xbe, punkt: 0xbe, '#': 0xbf, '<': 0xe2, '^': 0xdc, '´': 0xdd, 'ß': 0xdb, 'ä': 0xde, 'ö': 0xc0, 'ü': 0xba,
+  'num-': 0x6d, numminus: 0x6d, numplus: 0x6b, 'num*': 0x6a, 'num/': 0x6f, 'num.': 0x6e, 'num,': 0x6e };
 /** „Strg+Umschalt+M“ → virtuelle Tastencodes; null, wenn etwas unbekannt ist. */
 export function parseKeys(text: string): number[] | null {
-  const parts = String(text).split('+').map((x) => x.trim().toLowerCase());
+  // „+“ trennt die Tasten; steht es selbst am Ende („+“, „Strg++“, „Num+“), ist die Plus-Taste gemeint
+  const raw = String(text).trim().toLowerCase().replace(/num\s*\+$/, 'numplus').replace(/(^|\+)\s*\+$/, '$1plus');
+  const parts = raw.split('+').map((x) => x.trim());
   if (parts.length > 4) return null;
   const out = parts.map((p) => {
     if (NAMED[p] !== undefined) return NAMED[p];

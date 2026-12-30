@@ -9,6 +9,14 @@ test('Touch-Tasten: nur gültige Aktionen lösen etwas aus', () => {
   assert.deepEqual(parseKeys('Strg+Umschalt+M'), [0x11, 0x10, 0x4d]);
   assert.deepEqual(parseKeys('F13'), [0x7c]);
   assert.equal(parseKeys('Strg+Quatsch'), null);
+  assert.deepEqual(parseKeys('-'), [0xbd]);
+  assert.deepEqual(parseKeys('Strg+-'), [0x11, 0xbd]);
+  assert.deepEqual(parseKeys('+'), [0xbb]);
+  assert.deepEqual(parseKeys('Strg++'), [0x11, 0xbb]);
+  assert.deepEqual(parseKeys('Num+'), [0x6b]);
+  assert.deepEqual(parseKeys('Num-'), [0x6d]);
+  assert.equal(parseKeys('Strg+'), null);
+  assert.equal(parseKeys(''), null);
   assert.deepEqual(parseAction('url:steam://rungameid/2399420'), { kind: 'url', value: 'steam://rungameid/2399420' });
   assert.equal(parseAction('app:C:\\Programme\\x.exe')?.kind, 'app');
   for (const bad of ['app:\\\\server\\x.exe', 'app:C:\\x.bat', 'url:file:///c:/x', 'media:boom', 'x:y', '', undefined]) assert.equal(parseAction(bad), null, String(bad));

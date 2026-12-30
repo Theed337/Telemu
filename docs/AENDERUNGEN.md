@@ -1,5 +1,8 @@
 # Änderungen
 
+**Neu in 0.80.0**
+- Touch-Tasten: Als Tastenkombination gehen jetzt auch Satzzeichen (zum Beispiel „-“ oder „Strg+-“), Umlaute und die Rechentasten des Ziffernblocks („Num-“, „Num+“).
+
 **Neu in 0.79.0**
 - Neuer Tab „KI-Assistent“: feste Fragen offline, freie Fragen über die Online-KI von Groq mit eigenem kostenlosem Schlüssel. Einrichtung in einem Schritt, bei Limit oder ohne Internet weiter mit den festen Fragen.
 
