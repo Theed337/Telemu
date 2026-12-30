@@ -1,5 +1,8 @@
 # Änderungen
 
+**Neu in 0.78.0**
+- Sprachassistent unter Ton & Ansagen: „Hey Telemu“ und eine Frage zu Sprit, Box, Platz, Abständen, Rundenzeiten, Restzeit, Reifen, Regen oder Schaden. Kostenlos und ohne Internet.
+
 **Neu in 0.77.0**
 - Vier neue Overlays: Flagge, Wetter voraus (Restzeit und Sprit bis dahin), Reifen kompakt (mit Profil-Prognose) und Schaden (Zonen, Standzeit, letzter Einschlag).
 

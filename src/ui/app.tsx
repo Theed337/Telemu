@@ -1,3 +1,4 @@
+import { answer } from '../core/engine/ask';
 import { pitStage } from '../core/engine/pitReminder';
 import { beeps } from './sound';
 import { utterance } from './speech';
@@ -81,6 +82,12 @@ function App() {
     if (!state || !box || !boxKey || !(state.settings.speech || state.settings.coachVoice)) return;
     say(t(state.settings.lang, box.lapsLeft ? 'say_boxNext' : 'say_boxThis', [t(state.settings.lang, 'r_' + box.reason)]), false, true);
   }, [boxKey]);
+  // Sprachfrage beantworten; „wake“ = nur der Aktivierungsspruch, die Frage folgt
+  useEffect(() => {
+    if (!state || !snap?.asked || Date.now() - snap.asked.at > 3000) return;
+    const lang = state.settings.lang, a = snap.asked.id === 'wake' ? { key: 'ans_yes', values: [] } : answer(snap.asked.id, snap, lang);
+    say(t(lang, a.key, a.values), true, true);
+  }, [snap?.asked?.at]);
   // Limiter vergessen: einmal ansagen, sobald der Boxen-Helfer es meldet
   useEffect(() => {
     if (state?.settings.pitRemind && snap?.pit?.state === 'limiterOn') say(t(state.settings.lang, 'say_limiter'), false, true);
