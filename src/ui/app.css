@@ -239,3 +239,21 @@ label.row.sub{margin-left:26px}
 /* Beispielwerte ohne Spiel: grau und gedimmt, die Bedienung im Kachelkopf bleibt normal */
 .tiles.sample .card .body{filter:grayscale(1);opacity:.4;pointer-events:none}
 .tiles.sample .card h2::after{content:'Beispiel';font-size:9px;letter-spacing:.1em;color:#8a94a3;border:1px solid #8a94a355;border-radius:3px;padding:0 4px;margin-left:6px}
+
+/* Dash-Seiten: Reiter, Schritte, Seitenkarten, Hinzufügen-Menü */
+.tabs.big button{font-size:16px;padding:8px 18px}.tabs{margin-bottom:12px}
+.dsteps{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.dsteps button{display:flex;align-items:center;gap:8px;margin:0;padding:9px 16px}
+.dsteps i{font-style:normal;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--line);font-size:12px}
+.dsteps button.on{border-color:var(--accent);background:var(--accent);color:#08110f}.dsteps button.on i{background:#08110f;color:var(--accent)}
+.pagebar{margin-bottom:10px}.pagecards{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.pagecards button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-width:130px;min-height:54px;margin:0;padding:8px 14px}
+.pagecards button.on{border:2px solid var(--accent);background:var(--panel)}.pagecards button.on b{color:var(--accent)}.pagecards button.new{align-items:center;border-style:dashed}
+.note{color:#8a94a3;font-size:13px;margin:0 0 10px}
+.addmenu{border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:10px;max-width:900px}
+.addlist{display:flex;flex-wrap:wrap;gap:8px}.addlist button,.addlist .filebtn{margin:0}
+.addlist .preset{display:inline-flex;align-items:center;gap:8px}.addlist .preset span{display:inline-flex}.addlist .deckico{width:18px;height:18px}
+.addmenu .applist{margin:10px 0}.addmenu>.addlist+.addlist{margin-top:8px}
+.iconpick{display:flex;flex-wrap:wrap;gap:4px;width:100%;align-items:center}.iconpick>span{width:100%}
+.iconpick button{margin:0;padding:6px;line-height:0}.iconpick .deckico{width:22px;height:22px}.iconpick button.on{border-color:var(--accent);color:var(--accent)}
+details.more{width:100%}details.more>div{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding-top:10px}
+details.more summary,details.fold summary{cursor:pointer;color:#8a94a3}details.fold{margin:14px 0}details.fold>summary{margin-bottom:8px}

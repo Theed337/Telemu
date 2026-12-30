@@ -1,5 +1,11 @@
 # Änderungen
 
+**Neu in 0.81.0**
+- Lenkrad-Dash und Zweitbildschirm sind neu aufgebaut: nummerierte Schritte statt einer langen Seite, Seiten als große Karten (benennen, verschieben, kopieren, löschen) und ein einziges „+ Hinzufügen“ mit Gruppen.
+- Zweitbildschirm: Seiten lassen sich durch Wischen wechseln. Neue Seiten bekommen gleich eine Taste „Seite ▶“.
+- Neue Symbole für die Touch-Tasten, zum Anklicken statt aus einer Liste.
+- Das kurze Hängen beim Laden der Fensterliste ist behoben: Sie wird erst bei „Apps daneben“ und ohne Vorschaubilder geholt.
+
 **Neu in 0.80.0**
 - Touch-Tasten: Als Tastenkombination gehen jetzt auch Satzzeichen (zum Beispiel „-“ oder „Strg+-“), Umlaute und die Rechentasten des Ziffernblocks („Num-“, „Num+“).
 

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { parseAction, parseKeys, spotifyTitle, webUrl } from '../src/core/deck';
 import { fitDesign, freeSlot, touchStart, DASH_PRESETS } from '../src/core/dash';
 import { shortcutApps } from '../src/core/appList';
-import { OVERLAY_GROUPS, groupOverlays } from '../src/core/categories';
+import { OVERLAY_GROUPS, groupOverlays, FIELD_GROUPS } from '../src/core/categories';
+import { FIELDS } from '../src/ui/widgets';
 
 test('Touch-Tasten: nur gültige Aktionen lösen etwas aus', () => {
   assert.deepEqual(parseKeys('Strg+Umschalt+M'), [0x11, 0x10, 0x4d]);
@@ -55,4 +56,10 @@ test('Jedes Overlay steht genau in einer Kategorie', () => {
   const all = OVERLAY_GROUPS.flatMap(([, l]) => l);
   assert.equal(new Set(all).size, all.length);
   assert.deepEqual(groupOverlays(['pip', 'line', 'neu']), [['ov_coach', ['line']], ['ov_stream', ['pip']], ['', ['neu']]]);
+});
+
+test('Hinzufügen-Menü: jedes Messfeld steht genau in einer Gruppe', () => {
+  const all = FIELD_GROUPS.flatMap(([, l]) => l);
+  assert.equal(new Set(all).size, all.length);
+  assert.deepEqual([...all].sort(), ['leds', 'tyres', ...Object.keys(FIELDS)].sort());
 });

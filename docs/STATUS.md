@@ -155,3 +155,5 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 - Trennung fester und freier Fragen auf dem PC des Nutzers mit künstlicher Stimme geprüft. Groq-Anbindung nur mit nachgestellten Antworten getestet, noch nie mit echtem Schlüssel. Zwischenablage-Übernahme und Verschlüsselung nicht in der laufenden App geprüft.
 
 - 0.80.0: Touch-Tasten nehmen Satzzeichen, Umlaute und Ziffernblock-Zeichen an; Scancode wird mitgesendet. Per Test geprüft; Auslösen in Discord noch nicht geprüft.
+
+- 0.81.0: Dash-Seiten neu gegliedert, Lucide-Symbole, Wischen, Fensterliste ohne Vorschaubilder. Per Screenshot und Test geprüft; Wischen am Touchscreen und Wegfall des Hängens am echten PC noch nicht geprüft.

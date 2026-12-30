@@ -5,6 +5,7 @@ import { dashHtml, itemBox, FIELDS } from './widgets';
 import { DASH_COLS, DASH_ROWS, DECK_SHAPES, MAX_ITEMS, SHAPES, fitItem, type DashDesign, type DashItem } from '../core/dash';
 import type { Snapshot } from '../core/core';
 import { call } from './bridge';
+import { FIELD_GROUPS } from '../core/categories';
 
 interface Props {
   design: DashDesign; page: number; images: Record<string, string>; snap: Snapshot | null; lang: Lang;
@@ -15,6 +16,8 @@ interface Props {
   onPlace?: (x: number, y: number) => void;
   /** Touch-Bausteine anbieten */
   deck?: boolean;
+  /** Inhalt der Gruppe „Tasten“ (Programme und fertige Tasten) */
+  keysPanel?: ReactNode;
 }
 type Drag = { item: DashItem; px: number; py: number; mode: 'move' | 'size' | 'turn' };
 
@@ -33,7 +36,8 @@ export async function smallImage(file: File, start = 512, limit = 400_000): Prom
 
 export const fieldName = (lang: Lang, field: string) => (field === 'leds' ? t(lang, 'dashLeds') : field === 'tyres' ? t(lang, 'dashTyres') : (SHAPES as readonly string[]).includes(field) ? t(lang, 'el_' + field) : t(lang, FIELDS[field]?.label ?? field));
 
-export function CanvasEditor({ design, page: no, images, snap, lang, selected, select, onChange, extra, onPlace, deck }: Props) {
+export function CanvasEditor({ design, page: no, images, snap, lang, selected, select, onChange, extra, onPlace, deck, keysPanel }: Props) {
+  const [menu, setMenu] = useState('');
   const [snapOn, setSnapOn] = useState(false);
   const [draft, setDraft] = useState<DashDesign | null>(null);
   const [own, setOwn] = useState<Record<string, string>>({});
@@ -120,17 +124,24 @@ export function CanvasEditor({ design, page: no, images, snap, lang, selected, s
   return (
     <>
       <div className="toolbar">
-        <select value="" onChange={(e) => e.target.value && add(e.target.value)}>
-          <option value="">{t(lang, 'addField')}</option>{['leds', ...Object.keys(FIELDS), 'tyres'].map((f) => <option key={f} value={f}>{fieldName(lang, f)}</option>)}</select>
-        {SHAPES.filter((f) => !['image', 'swImage', 'hot'].includes(f) && (deck || !DECK_SHAPES.includes(f))).map((f) => <button key={f} onClick={() => add(f)}>+ {t(lang, 'el_' + f)}</button>)}
-        <label className="filebtn">+ {t(lang, 'el_image')}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void upload(f); }} /></label>
-      </div>
-      <div className="toolbar">
+        <button className={menu ? '' : 'primary'} onClick={() => setMenu(menu ? '' : deck ? 'pg_keys' : 'pg_drive')}>{t(lang, menu ? 'pg_close' : 'pg_add')}</button>
         <button disabled={!past.current.length} onClick={undo}>↶ {t(lang, 'undo')}</button>
         <button disabled={!future.current.length} onClick={redo}>↷ {t(lang, 'redo')}</button>
         <label className="row"><input type="checkbox" checked={snapOn} onChange={(e) => setSnapOn(e.target.checked)} />{t(lang, 'snapGrid')}</label>
-        <small>{t(lang, 'canvasHint')}</small>
       </div>
+      {menu && <div className="addmenu">
+        <div className="tabs">{[...(deck ? ['pg_keys'] : []), ...FIELD_GROUPS.map(([g]) => g), 'pg_shapes', 'pg_wheel'].map((g) => <button key={g} className={menu === g ? 'sel' : ''} onClick={() => setMenu(g)}>{t(lang, g)}</button>)}</div>
+        {menu === 'pg_keys' && <>
+          {keysPanel}
+          <div className="addlist">{SHAPES.filter((f) => DECK_SHAPES.includes(f)).map((f) => <button key={f} onClick={() => add(f)}>+ {t(lang, 'el_' + f)}</button>)}</div>
+        </>}
+        <div className="addlist">
+          {FIELD_GROUPS.find(([g]) => g === menu)?.[1].map((f) => <button key={f} onClick={() => add(f)}>+ {fieldName(lang, f)}</button>)}
+          {menu === 'pg_shapes' && ['text', 'rect', 'ellipse'].map((f) => <button key={f} onClick={() => add(f)}>+ {t(lang, 'el_' + f)}</button>)}
+          {menu === 'pg_shapes' && <label className="filebtn">+ {t(lang, 'el_image')}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void upload(f); }} /></label>}
+          {menu === 'pg_wheel' && SHAPES.filter((f) => !['image', 'swImage', 'hot', 'text', 'rect', 'ellipse'].includes(f) && !DECK_SHAPES.includes(f)).map((f) => <button key={f} onClick={() => add(f)}>+ {t(lang, 'el_' + f)}</button>)}
+        </div>
+      </div>}
       <div className="dashbox">
         <div style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: dashHtml(shown, snap, lang, no, src) }} />
         <div className="hits" ref={box} tabIndex={0} onKeyDown={keys} onPointerDown={() => select(0)}>
@@ -148,24 +159,31 @@ export function CanvasEditor({ design, page: no, images, snap, lang, selected, s
           }} />}
         </div>
       </div>
+      {!item && <p className="note">{t(lang, 'pg_tap')}</p>}
       {item && <div className="props">
         <b>{fieldName(lang, item.field)}</b>
         <div className="toolbar">
           <button onClick={copy}>{t(lang, 'duplicate')}</button>
-          <button onClick={() => stack('front')}>{t(lang, 'toFront')}</button>
-          <button onClick={() => stack('back')}>{t(lang, 'toBack')}</button>
           <button className="danger" onClick={remove}>{t(lang, 'delete')}</button>
         </div>
         {['text', 'button', 'sbutton', 'rotary', 'key'].includes(item.field) && <label>{t(lang, 'el_text')}<input value={item.text ?? ''} maxLength={60} onChange={(e) => patch({ text: e.target.value })} onKeyDown={(e) => e.stopPropagation()} /></label>}
-        {item.field !== 'leds' && item.field !== 'image' && item.field !== 'swImage' && colorInput('color', 'color')}
-        {item.field !== 'rect' && item.field !== 'ellipse' && colorInput('o_bg', 'fill')}
-        {slider('opacity', item.opacity ?? 1, 0.1, 1, 0.05, (v) => patch({ opacity: v }))}
-        {slider('rotation', item.rot ?? 0, -180, 180, 1, (v) => patch({ rot: v }))}
-        {!isShape && slider('textSize', item.size ?? 1, 0.4, 2.5, 0.05, (v) => patch({ size: v }))}
-        {item.field !== 'ellipse' && slider('corners', item.radius ?? 0, 0, 50, 1, (v) => patch({ radius: v }))}
-        {(!isShape || item.field.startsWith('p')) && item.field !== 'leds' && <label className="row"><input type="checkbox" checked={!item.nolabel} onChange={(e) => patch({ nolabel: !e.target.checked })} />{t(lang, 'showLabel')}</label>}
-        {page.items.some((i) => i.field.startsWith('sw')) && !item.field.startsWith('sw') && <label className="row"><input type="checkbox" checked={!!item.spin} onChange={(e) => patch({ spin: e.target.checked })} />{t(lang, 'spinWithWheel')}</label>}
         {extra?.(item, patch)}
+        {item.field !== 'leds' && item.field !== 'image' && item.field !== 'swImage' && colorInput('color', 'color')}
+        <details className="more">
+          <summary>{t(lang, 'pg_more')}</summary>
+          <div>
+            <button onClick={() => stack('front')}>{t(lang, 'toFront')}</button>
+            <button onClick={() => stack('back')}>{t(lang, 'toBack')}</button>
+            {item.field !== 'rect' && item.field !== 'ellipse' && colorInput('o_bg', 'fill')}
+            {slider('opacity', item.opacity ?? 1, 0.1, 1, 0.05, (v) => patch({ opacity: v }))}
+            {slider('rotation', item.rot ?? 0, -180, 180, 1, (v) => patch({ rot: v }))}
+            {!isShape && slider('textSize', item.size ?? 1, 0.4, 2.5, 0.05, (v) => patch({ size: v }))}
+            {item.field !== 'ellipse' && slider('corners', item.radius ?? 0, 0, 50, 1, (v) => patch({ radius: v }))}
+            {(!isShape || item.field.startsWith('p')) && item.field !== 'leds' && <label className="row"><input type="checkbox" checked={!item.nolabel} onChange={(e) => patch({ nolabel: !e.target.checked })} />{t(lang, 'showLabel')}</label>}
+            {page.items.some((i) => i.field.startsWith('sw')) && !item.field.startsWith('sw') && <label className="row"><input type="checkbox" checked={!!item.spin} onChange={(e) => patch({ spin: e.target.checked })} />{t(lang, 'spinWithWheel')}</label>}
+          </div>
+        </details>
+        <p className="note">{t(lang, 'canvasHint')}</p>
       </div>}
     </>
   );

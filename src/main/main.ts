@@ -855,9 +855,16 @@ const api: Record<string, (...a: any[]) => unknown> = {
   communityQuery: (action: string, data: Record<string, unknown>) => community.query(action, data),
   communityLeave: () => community.leave(),
   communityForget: () => community.forget(),
-  async camSources() {
-    const list = await desktopCapturer.getSources({ types: ['window', 'screen'], thumbnailSize: { width: 240, height: 135 } });
-    return list.map((x) => ({ id: x.id, name: x.name, thumb: x.thumbnail.toDataURL() }));
+  deckPage: (dir: number) => {
+    if (dir !== 1 && dir !== -1) return;
+    const n = deckDesign().pages.length;
+    // ohne eigenes Touch-Layout zeigt der Bildschirm das Lenkrad-Dash mit eigenem Zähler
+    if (settings.touchDash) touchPage = (touchPage % n + dir + n) % n; else wheelPage = (wheelPage % n + dir + n) % n;
+  },
+  async camSources(preview?: boolean) {
+    // ohne Vorschau nur Fensternamen: viel schneller
+    const list = await desktopCapturer.getSources(preview === false ? { types: ['window'], thumbnailSize: { width: 0, height: 0 } } : { types: ['window', 'screen'], thumbnailSize: { width: 240, height: 135 } });
+    return list.map((x) => ({ id: x.id, name: x.name, thumb: preview === false ? '' : x.thumbnail.toDataURL() }));
   },
   /** Zuschauerkamera in LMU auf einen Fahrer schwenken; nur auf Wunsch des Co-Kommentators. */
   camFocus(name: string, slot: number) {

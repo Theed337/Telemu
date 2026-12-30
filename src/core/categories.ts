@@ -13,3 +13,13 @@ export function groupOverlays(ids: string[]): [string, string[]][] {
   const rest = ids.filter((x) => !OVERLAY_GROUPS.some(([, list]) => list.includes(x)));
   return [...out, ['', rest] as [string, string[]]].filter(([, list]) => list.length > 0);
 }
+
+/** Menü „Hinzufügen“ im Dash-Editor: jedes Messfeld steht genau in einer Gruppe. */
+export const FIELD_GROUPS: [string, string[]][] = [
+  ['pg_drive', ['gear', 'speed', 'rpm', 'leds', 'delta', 'position']],
+  ['pg_times', ['curLap', 'lastLap', 'bestLap', 'personalBest', 's1', 's2', 's3', 'lap', 'remaining', 'session', 'gapAhead', 'gapBehind']],
+  ['pg_fuel', ['fuel', 've', 'soc', 'perLap', 'range', 'pitBy', 'toAdd', 'toFinish', 'stops']],
+  ['pg_car', ['tc', 'tcSlip', 'tcCut', 'abs', 'brakeBias', 'motorMap', 'migration', 'swayF', 'swayR', 'regen', 'water', 'oil']],
+  ['pg_tyres', ['tyres', 'tFL', 'tFR', 'tRL', 'tRR', 'pFL', 'pFR', 'pRL', 'pRR', 'bFL', 'bFR', 'bRL', 'bRR']],
+  ['pg_weather', ['airTemp', 'trackTemp', 'rain', 'wetness']],
+];
