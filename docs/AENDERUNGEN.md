@@ -1,5 +1,8 @@
 # Änderungen
 
+**Neu in 0.79.0**
+- Neuer Tab „KI-Assistent“: feste Fragen offline, freie Fragen über die Online-KI von Groq mit eigenem kostenlosem Schlüssel. Einrichtung in einem Schritt, bei Limit oder ohne Internet weiter mit den festen Fragen.
+
 **Neu in 0.78.0**
 - Sprachassistent unter Ton & Ansagen: „Hey Telemu“ und eine Frage zu Sprit, Box, Platz, Abständen, Rundenzeiten, Restzeit, Reifen, Regen oder Schaden. Kostenlos und ohne Internet.
 

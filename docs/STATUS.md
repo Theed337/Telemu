@@ -150,3 +150,6 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 
 ## 0.78.0 Sprachassistent
 - Erkennung auf dem PC des Nutzers mit künstlich erzeugter Stimme geprüft (ohne Mikrofon). Antworten getestet. Mit echtem Mikrofon und Fahrgeräuschen nicht geprüft.
+
+## 0.79.0 KI-Assistent
+- Trennung fester und freier Fragen auf dem PC des Nutzers mit künstlicher Stimme geprüft. Groq-Anbindung nur mit nachgestellten Antworten getestet, noch nie mit echtem Schlüssel. Zwischenablage-Übernahme und Verschlüsselung nicht in der laufenden App geprüft.
