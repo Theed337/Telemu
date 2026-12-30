@@ -10,6 +10,9 @@ import { toIracing } from '../core/livery/iracing';
 import { createSetupLearn, type LearnEvent } from './setupLearn';
 import { PitEntryFinder, PitExitFinder } from '../core/engine/pitReminder';
 import { VoiceAsk } from './voiceAsk';
+import { Assistant } from './assistant';
+import { aiContext } from '../core/engine/aiContext';
+import { GroqError } from './groq';
 import { PitLimitLearner, pitView } from '../core/engine/pitHelper';
 import { parseLmuControls } from '../core/lmuControls';
 import { openTrackProfile } from '../core/opentrack';
@@ -23,7 +26,7 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { DiagRecorder } from './diag';
 import { DEFAULT_RELAY } from '../core/relay/protocol';
 import { MFD_DEFAULT } from '../core/mfd';
-import { app, BrowserWindow, ipcMain, dialog, globalShortcut, screen, shell, desktopCapturer, session, WebContentsView } from 'electron';
+import { app, BrowserWindow, ipcMain, dialog, globalShortcut, screen, shell, desktopCapturer, session, WebContentsView, safeStorage, clipboard } from 'electron';
 import { Community } from './community';
 import { createTracking, registerCameraScheme } from './tracking';
 import { TRACK_DEFAULTS, type Pose, type TrackSettings, type TrackStatus } from '../core/tracking';
@@ -66,10 +69,10 @@ let wheelPage = 0, mfdIndex = 0, mfdHeld: string[] = [];
 let diag: DiagRecorder;
 const WIDGETS = ['dash', 'hud', 'telebar', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'brake', 'map', 'spotter', 'tower', 'race', 'averages', 'battle', 'ticker', 'custom', 'session', 'lap', 'pressure', 'weather', 'saving', 'trend', 'duel', 'status', 'timing', 'laps', 'controls', 'chart_tyres', 'chart_pressure', 'chart_brakes', 'chart_env', 'chart_fuel', 'wheel', 'rig', 'phonecam', 'pip', 'coach', 'recommend', 'wear', 'energy', 'coast', 'sectors', 'classbest', 'car', 'engine', 'chassis', 'live', 'mfd', 'deltabar', 'shift', 'line', 'offset', 'pit', 'flag', 'forecast', 'tyreplus', 'damage'] as const;
 interface Settings {
-  lang: 'de' | 'en'; demo: boolean; diag: boolean; mapNames: boolean; lineHint: boolean; game: GameChoice; iracingOk: boolean; track: TrackSettings; port: number; lan: boolean; reserveLaps: number; coachVoice: boolean; coachIdeal: boolean; raceLeague: string; raceAutoFcy: boolean; raceSpeed: number; iracingId: string; coachBrake: 'own' | 'best'; cockpit: CockpitSettings; coachVoiceLossOnly: boolean; coachBeep: boolean; coachLead: number; beepVolume: number; voiceVolume: number; beepStyle: string; radio: string[]; mfdPages: string[]; mfdNext: string; mfdPrev: string; voiceName: string; voiceRate: number; voicePitch: number; pitRemind: boolean; voiceAsk: boolean; wakeWord: string; pitEntry: Record<string, number>; pitExit: Record<string, number>; pitLimit: Record<string, number>; callParts: { dir: boolean; gear: boolean; kmh: boolean; tip: boolean; lift?: boolean }; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; touchDash: DashDesign | null; wheelDash: DashDesign; rigDash: DashDesign; rigMap: RigMap; images: Record<string, string>; lanToken: string; relay: string; communityHost: string; accounts: Record<string, { id: string; secret: string }>; share: boolean; pip: { on: boolean; car: number; code?: string; source: 'none' | 'obs' | 'twitch' | 'cam'; channels: Record<string, string> };
+  lang: 'de' | 'en'; demo: boolean; diag: boolean; mapNames: boolean; lineHint: boolean; game: GameChoice; iracingOk: boolean; track: TrackSettings; port: number; lan: boolean; reserveLaps: number; coachVoice: boolean; coachIdeal: boolean; raceLeague: string; raceAutoFcy: boolean; raceSpeed: number; iracingId: string; coachBrake: 'own' | 'best'; cockpit: CockpitSettings; coachVoiceLossOnly: boolean; coachBeep: boolean; coachLead: number; beepVolume: number; voiceVolume: number; beepStyle: string; radio: string[]; mfdPages: string[]; mfdNext: string; mfdPrev: string; voiceName: string; voiceRate: number; voicePitch: number; pitRemind: boolean; voiceAsk: boolean; wakeWord: string; aiOn: boolean; aiKey: string; pitEntry: Record<string, number>; pitExit: Record<string, number>; pitLimit: Record<string, number>; callParts: { dir: boolean; gear: boolean; kmh: boolean; tip: boolean; lift?: boolean }; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; touchDash: DashDesign | null; wheelDash: DashDesign; rigDash: DashDesign; rigMap: RigMap; images: Record<string, string>; lanToken: string; relay: string; communityHost: string; accounts: Record<string, { id: string; secret: string }>; share: boolean; pip: { on: boolean; car: number; code?: string; source: 'none' | 'obs' | 'twitch' | 'cam'; channels: Record<string, string> };
   overlays: Record<string, { on: boolean; bounds?: Electron.Rectangle; scale?: number; opacity?: number; bg?: number; locked?: boolean }>;
 }
-const defaults: Settings = { cockpit: COCKPIT_DEFAULT, lineHint: false, raceLeague: '', raceAutoFcy: false, raceSpeed: 80, iracingId: '', coachBrake: 'own', lang: 'de', demo: false, diag: false, mapNames: false, game: 'auto', iracingOk: false, track: TRACK_DEFAULTS, port: 8642, coachVoice: false, coachIdeal: true, coachVoiceLossOnly: false, coachBeep: false, coachLead: 6, beepVolume: 30, voiceVolume: 100, beepStyle: 'classic', radio: [], mfdPages: MFD_DEFAULT, mfdNext: '', mfdPrev: '', voiceName: '', voiceRate: 1, voicePitch: 1, pitRemind: true, voiceAsk: false, wakeWord: 'Hey Telemu', pitEntry: {}, pitExit: {}, pitLimit: {}, callParts: { dir: true, gear: true, kmh: true, tip: true }, lan: false, reserveLaps: 1, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, touchDash: null, wheelDash: DASH_PRESETS.classic, rigDash: RIG_PRESETS.full, rigMap: RIG_MAP, images: {}, lanToken: '', relay: '', communityHost: '', accounts: {}, share: true, pip: { on: false, car: -1, source: 'obs', channels: {} }, overlays: {} };
+const defaults: Settings = { cockpit: COCKPIT_DEFAULT, lineHint: false, raceLeague: '', raceAutoFcy: false, raceSpeed: 80, iracingId: '', coachBrake: 'own', lang: 'de', demo: false, diag: false, mapNames: false, game: 'auto', iracingOk: false, track: TRACK_DEFAULTS, port: 8642, coachVoice: false, coachIdeal: true, coachVoiceLossOnly: false, coachBeep: false, coachLead: 6, beepVolume: 30, voiceVolume: 100, beepStyle: 'classic', radio: [], mfdPages: MFD_DEFAULT, mfdNext: '', mfdPrev: '', voiceName: '', voiceRate: 1, voicePitch: 1, pitRemind: true, voiceAsk: false, wakeWord: 'Hey Telemu', aiOn: true, aiKey: '', pitEntry: {}, pitExit: {}, pitLimit: {}, callParts: { dir: true, gear: true, kmh: true, tip: true }, lan: false, reserveLaps: 1, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, touchDash: null, wheelDash: DASH_PRESETS.classic, rigDash: RIG_PRESETS.full, rigMap: RIG_MAP, images: {}, lanToken: '', relay: '', communityHost: '', accounts: {}, share: true, pip: { on: false, car: -1, source: 'obs', channels: {} }, overlays: {} };
 
 let settings: Settings;
 let inputs: InputState | null = null, inputsAt = 0;
@@ -92,6 +95,23 @@ const dataDir = () => app.getPath('userData');
 const log = (e: unknown) => { try { appendFileSync(join(dataDir(), 'error.log'), `${new Date().toISOString()} ${e instanceof Error ? e.stack : e}\n`); } catch {} };
 const pitEntry = new PitEntryFinder(), pitExit = new PitExitFinder(), pitLimit = new PitLimitLearner();
 let voice: VoiceAsk | null = null, asked: Snapshot['asked'] = null;
+/** Der Schlüssel liegt nur mit Windows verschlüsselt in den Einstellungen. */
+const aiKey = () => { try { return settings.aiKey ? safeStorage.decryptString(Buffer.from(settings.aiKey, 'base64')) : ''; } catch { return ''; } };
+const assistant = new Assistant(aiKey);
+let keyWatch: NodeJS.Timeout | null = null;
+const stopKeyWatch = () => { if (keyWatch) clearInterval(keyWatch); keyWatch = null; };
+let snapshotNow: Snapshot | null = null;
+async function freeQuestion(input: { wav?: string; text?: string }) {
+  const out = await assistant.answer(input, () => (snapshotNow ? aiContext(snapshotNow) : ''), settings.lang, settings.wakeWord);
+  if (out.text || out.note) asked = { id: 'ai', at: Date.now(), ...out };
+}
+/** Schlüssel prüfen und speichern; dann ist alles Weitere schon eingestellt. */
+async function saveAiKey(key: string) {
+  if (!safeStorage.isEncryptionAvailable()) return assistant.fail('store');
+  try { await assistant.check(key); } catch (e) { return assistant.fail(e instanceof GroqError ? e.code : 'other'); }
+  settings.aiKey = safeStorage.encryptString(key).toString('base64');
+  settings.aiOn = true; settings.voiceAsk = true; stopKeyWatch(); save();
+}
 const save = () => writeFileSync(join(dataDir(), 'settings.json'), JSON.stringify(settings, null, 2));
 function load(): Settings {
   try { return { ...defaults, ...JSON.parse(readFileSync(join(dataDir(), 'settings.json'), 'utf8')) }; }
@@ -648,7 +668,7 @@ const api: Record<string, (...a: any[]) => unknown> = {
 
   state: () => ({
     // Die Zugangsschlüssel bleiben im Hauptprozess
-    settings: { ...settings, accounts: {} }, snapshot, edit, update: updater.state, widgets: WIDGETS, serverError: server.error, telemetryDir: findTelemetryDir(), version: app.getVersion(),
+    settings: { ...settings, accounts: {}, aiKey: '' }, snapshot, edit, update: updater.state, widgets: WIDGETS, serverError: server.error, telemetryDir: findTelemetryDir(), version: app.getVersion(),
     sourceError: source instanceof AutoSource ? source.lastError : null,
     lanUrls: settings.lan ? Object.values(networkInterfaces()).flat().filter((n) => n && n.family === 'IPv4' && !n.internal).map((n) => `http://${n!.address}:${settings.port}/overlay?w=dash&token=${server.token}`) : [],
   }),
@@ -763,7 +783,22 @@ const api: Record<string, (...a: any[]) => unknown> = {
   },
   simulate: (i: any) => simulate(i),
   planTeam: (i: any) => planTeam(i),
-  voiceStatus: () => voice?.status ?? { state: 'off' },
+  assistantStatus: () => ({ voice: voice?.status ?? { state: 'off' }, ai: assistant.status(!!keyWatch) }),
+  aiSetKey: (key: string) => saveAiKey(String(key).trim()),
+  aiRemove() { settings.aiKey = ''; assistant.reset(); save(); },
+  aiTest: (text: string) => freeQuestion({ text: String(text).slice(0, 300) }),
+  /** Öffnet die Schlüsselseite und übernimmt den kopierten Schlüssel aus der Zwischenablage (höchstens 5 Minuten lang). */
+  aiGetKey() {
+    stopKeyWatch(); assistant.reset();
+    void shell.openExternal('https://console.groq.com/keys');
+    const end = Date.now() + 300_000;
+    keyWatch = setInterval(async () => {
+      const text = String(await clipboard.readText()).trim();
+      if (!keyWatch) return;
+      if (/^gsk_[A-Za-z0-9]{20,}$/.test(text)) { stopKeyWatch(); void saveAiKey(text); }
+      else if (Date.now() > end) stopKeyWatch();
+    }, 1500);
+  },
   profile: () => buildProfile(storage.profileLaps()),
   async exportSimhub(labels: Record<string, string>) {
     const r = await dialog.showSaveDialog(win!, { defaultPath: join(app.getPath('downloads'), 'Telemu Dash.simhubdash'), filters: [{ name: 'SimHub Dashboard', extensions: ['simhubdash'] }] });
@@ -953,8 +988,9 @@ async function start() {
         if (lim !== null && lim !== settings.pitLimit[track]) { settings.pitLimit = { ...settings.pitLimit, [track]: lim }; save(); }
       }
       const s = snapshot.frame.session;
-      voice ??= new VoiceAsk(app.getPath('userData'), (id) => { asked = { id, at: Date.now() }; });
-      voice.apply(settings.voiceAsk, settings.lang, settings.wakeWord);
+      voice ??= new VoiceAsk(app.getPath('userData'), (id) => { asked = { id, at: Date.now() }; }, (wav) => void freeQuestion({ wav }));
+      snapshotNow = snapshot;
+      voice.apply(settings.voiceAsk, settings.lang, settings.wakeWord, settings.aiOn && !!settings.aiKey);
       snapshot.asked = asked;
       snapshot.pit = p && s ? pitView({
         lapDist: p.lapDist, trackLength: s.trackLength, speedKmh: p.speedKmh, inPits: p.inPits, inGarage: p.inGarage, limiter: p.limiter,

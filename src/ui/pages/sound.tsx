@@ -7,8 +7,6 @@ import { noteText } from '../widgets';
 import { call, type PageProps } from '../bridge';
 import { RADIO } from '../../core/engine/radio';
 import { Card } from './common';
-import { ASK_PHRASES, type AskId } from '../../core/engine/ask';
-import type { VoiceStatus } from '../../main/voiceAsk';
 
 export function Sound({ lang, state, refresh }: PageProps) {
   const s = state.settings;
@@ -61,7 +59,6 @@ export function Sound({ lang, state, refresh }: PageProps) {
         {check('coachBeep')}
         <p><small>{t(lang, 'coachNote')}</small></p>
       </Card>
-      <AskCard lang={lang} on={s.voiceAsk} wake={s.wakeWord} set={set} />
       <Card title={t(lang, 'soundRace')}>
         {check('speech')}
         {check('pitRemind')}
@@ -79,19 +76,3 @@ export function Sound({ lang, state, refresh }: PageProps) {
   );
 }
 
-function AskCard({ lang, on, wake, set }: { lang: PageProps['lang']; on: boolean; wake: string; set: (p: object) => void }) {
-  const [status, setStatus] = useState<VoiceStatus>({ state: 'off' });
-  const [word, setWord] = useState(wake);
-  useEffect(() => { const id = setInterval(() => void call<VoiceStatus>('voiceStatus').then(setStatus), 700); return () => clearInterval(id); }, []);
-  const heard = status.heard;
-  return (
-    <Card title={t(lang, 'askTitle')} wide>
-      <label className="row"><input type="checkbox" checked={on} onChange={(e) => set({ voiceAsk: e.target.checked })} />{t(lang, 'askOn')}</label>
-      <label className="row">{t(lang, 'askWake')} <input value={word} onChange={(e) => setWord(e.target.value)} onBlur={() => set({ wakeWord: word.trim() || 'Hey Telemu' })} /></label>
-      {on && <p><b>{t(lang, 'ask_' + status.state)}</b>{status.error ? ` (${status.error === 'nomic' ? t(lang, 'askNoMic') : status.error === 'nolanguage' ? t(lang, 'askNoLang') : status.error})` : ''}
-        {heard ? ` · ${t(lang, 'askHeard')}: ${heard.what === 'low' ? t(lang, 'askUnsure') : heard.what === 'wake' ? wake : ASK_PHRASES[heard.what as AskId][lang][0]} (${heard.conf} %)` : ''}</p>}
-      <p><small>{t(lang, 'askHint', [wake])}</small></p>
-      <ul>{Object.values(ASK_PHRASES).map((p) => <li key={p.de[0]}><small>{p[lang].join(' · ')}</small></li>)}</ul>
-    </Card>
-  );
-}

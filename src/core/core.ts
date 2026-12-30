@@ -25,7 +25,7 @@ export interface Snapshot {
   /** Abstand zur Linie auch in Coach und Bremspunkt zeigen */
   lineHint?: boolean;
   /** zuletzt per Sprache gestellte Frage */
-  asked?: { id: import('./engine/ask').AskId | 'wake'; at: number } | null;
+  asked?: { id: import('./engine/ask').AskId | 'wake' | 'ai'; at: number; text?: string; note?: string } | null;
   wearPerLap?: number[] | null;
   /** Boxen-Helfer, vom Hauptprozess ergänzt */
   pit?: import('./engine/pitHelper').PitView | null;

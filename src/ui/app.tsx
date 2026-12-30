@@ -85,7 +85,9 @@ function App() {
   // Sprachfrage beantworten; „wake“ = nur der Aktivierungsspruch, die Frage folgt
   useEffect(() => {
     if (!state || !snap?.asked || Date.now() - snap.asked.at > 3000) return;
-    const lang = state.settings.lang, a = snap.asked.id === 'wake' ? { key: 'ans_yes', values: [] } : answer(snap.asked.id, snap, lang);
+    const lang = state.settings.lang, q = snap.asked;
+    if (q.id === 'ai') { say(q.text ?? t(lang, q.note!), true, true); return; }
+    const a = q.id === 'wake' ? { key: 'ans_yes', values: [] } : answer(q.id, snap, lang);
     say(t(lang, a.key, a.values), true, true);
   }, [snap?.asked?.at]);
   // Limiter vergessen: einmal ansagen, sobald der Boxen-Helfer es meldet

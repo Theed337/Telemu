@@ -11,11 +11,11 @@ export class VoiceAsk {
   status: VoiceStatus = { state: 'off' };
   private child: ChildProcess | null = null;
   private key = '';
-  constructor(private dir: string, private onEvent: (id: AskId | 'wake') => void) {}
+  constructor(private dir: string, private onEvent: (id: AskId | 'wake') => void, private onFree: (wav: string) => void) {}
 
   /** Nur neu starten, wenn sich Schalter, Sprache oder Aktivierungsspruch ändern. */
-  apply(on: boolean, lang: 'de' | 'en', wake: string) {
-    const key = on && process.platform === 'win32' ? `${lang}|${wake}` : '';
+  apply(on: boolean, lang: 'de' | 'en', wake: string, free: boolean) {
+    const key = on && process.platform === 'win32' ? `${lang}|${wake}|${free}` : '';
     if (key === this.key) return;
     this.stop();
     this.key = key;
@@ -23,7 +23,7 @@ export class VoiceAsk {
     this.status = { state: 'starting' };
     const script = join(this.dir, 'voice-listener.ps1'), config = join(this.dir, 'voice-listener.json');
     writeFileSync(script, '\ufeff' + VOICE_SCRIPT);
-    writeFileSync(config, JSON.stringify({ lang, wake: wake.trim() || 'Hey Telemu', questions: Object.entries(ASK_PHRASES).map(([id, p]) => ({ id, phrases: p[lang] })) }));
+    writeFileSync(config, JSON.stringify({ lang, free, wake: wake.trim() || 'Hey Telemu', questions: Object.entries(ASK_PHRASES).map(([id, p]) => ({ id, phrases: p[lang] })) }));
     const child = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, '-Config', config, '-ParentId', String(process.pid)], { windowsHide: true });
     this.child = child;
     let rest = '';
@@ -43,6 +43,7 @@ export class VoiceAsk {
     else if (type === 'error') this.status = { state: 'error', error: line.trim().slice(6) };
     else if (type === 'wake') { heard('wake', a); this.onEvent('wake'); }
     else if (type === 'ask' && a in ASK_PHRASES) { heard(a, b); this.onEvent(a as AskId); }
+    else if (type === 'free') { heard('free', a); this.onFree(line.trim().split(' ').slice(2).join(' ')); }
     else if (type === 'low') heard('low', a);
   }
 
