@@ -1,5 +1,8 @@
 # Änderungen
 
+**Neu in 0.85.0**
+- Clips: Webcam kann mit ins Video. Vorher einschalten, Kamera, Position und Größe wählen, mit Vorschau. Standardmäßig aus.
+
 **Neu in 0.84.0**
 - Neue Seite „Clips“: Rennszenen werden bei Schaden, Einschlag, Dreher, Überholen, Führung oder Duell gespeichert, oder per Lenkradknopf, Strg+Umschalt+C oder „Clip das“.
 - Clips ansehen, als Datei oder hochkant (9:16) mit Titel speichern.

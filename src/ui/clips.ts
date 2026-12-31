@@ -10,6 +10,38 @@ const set = (p: Partial<RecState>) => { recState = { ...recState, ...p }; listen
 const SLICE = 15_000, AFTER = 5_000, GAME = /le mans ultimate|iracing|assetto corsa|ac ?evo/i;
 const TYPE = () => ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/webm;codecs=vp8,opus', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t))!;
 interface Slot { rec: MediaRecorder; parts: Blob[]; started: number }
+export interface RecOptions { source: string; audio: boolean; cam: boolean; camId: string; camPos: string; camBig: boolean }
+/** Rechtecke der Webcam im Bild; „bm“/„tm“ bleiben auch beim Zuschneiden auf Hochformat sichtbar. */
+export function camBox(pos: string, big: boolean, W: number, H: number, ratio: number) {
+  const w = Math.round(W * (big ? 0.28 : 0.18)), h = Math.round(w / ratio), m = Math.round(H * 0.025);
+  const x = pos[1] === 'l' ? m : pos[1] === 'r' ? W - w - m : Math.round((W - w) / 2);
+  return { x, y: pos[0] === 't' ? m : H - h - m, w, h };
+}
+export const openCam = (id: string) => navigator.mediaDevices.getUserMedia({ audio: false, video: { ...(id ? { deviceId: { exact: id } } : {}), width: { ideal: 1280 }, height: { ideal: 720 } } });
+
+async function player(s: MediaStream) {
+  const v = document.createElement('video');
+  v.muted = true; v.srcObject = s;
+  await v.play();
+  return v;
+}
+/** Spielbild und Webcam zu einem Bild zusammensetzen. */
+async function withCam(game: MediaStream, cam: MediaStream, o: RecOptions) {
+  const [g, c] = [await player(game), await player(cam)];
+  const canvas = document.createElement('canvas'), x = canvas.getContext('2d')!;
+  const draw = () => {
+    if (!g.videoWidth) return;
+    if (canvas.width !== g.videoWidth || canvas.height !== g.videoHeight) { canvas.width = g.videoWidth; canvas.height = g.videoHeight; }
+    x.drawImage(g, 0, 0);
+    if (!c.videoWidth) return;
+    const b = camBox(o.camPos, o.camBig, canvas.width, canvas.height, c.videoWidth / c.videoHeight);
+    x.drawImage(c, b.x, b.y, b.w, b.h);
+  };
+  draw();
+  const frames = window.setInterval(draw, 33);
+  return { mixed: new MediaStream([...canvas.captureStream(30).getVideoTracks(), ...game.getAudioTracks()]), end: () => clearInterval(frames) };
+}
+let cleanup: (() => void)[] = [];
 let stream: MediaStream | null = null, slots: Slot[] = [], timer: number | undefined, run = 0;
 
 export async function findGame(source: string) {
@@ -24,7 +56,8 @@ function slot(): Slot {
 }
 const finish = (s: Slot) => new Promise<Blob>((done) => { s.rec.onstop = () => done(new Blob(s.parts, { type: s.rec.mimeType })); s.rec.stop(); });
 
-export async function startRec(source: string, audio: boolean) {
+export async function startRec(o: RecOptions) {
+  const { source, audio } = o;
   stopRec();
   const mine = ++run;
   const id = await findGame(source);
@@ -36,13 +69,27 @@ export async function startRec(source: string, audio: boolean) {
       video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: id, maxWidth: 1920, maxHeight: 1080, maxFrameRate: 30 } } as unknown as MediaTrackConstraints });
     if (mine !== run) return got.getTracks().forEach((t) => t.stop());
     stream = got;
-    stream.getVideoTracks()[0].onended = () => stopRec();
+    cleanup = [() => got.getTracks().forEach((t) => t.stop())];
+    got.getVideoTracks()[0].onended = () => stopRec();
+    let camError = '';
+    if (o.cam) {
+      try {
+        const cam = await openCam(o.camId);
+        const stopCam = () => cam.getTracks().forEach((t) => t.stop());
+        if (mine !== run) return stopCam();
+        cleanup.push(stopCam);
+        const mix = await withCam(got, cam, o);
+        if (mine !== run) return mix.end();
+        cleanup.push(mix.end);
+        stream = mix.mixed;
+      } catch { camError = 'cam'; }   // ohne Webcam weiter aufnehmen
+    }
     slots = [slot()];
     timer = window.setInterval(() => {
       if (slots.length < 2) slots.push(slot());
       else { const old = slots.shift()!; old.rec.stop(); slots.push(slot()); }
     }, SLICE);
-    set({ on: true, error: '' });
+    set({ on: true, error: camError });
   } catch (e) { set({ error: String((e as Error).message ?? e) }); }
 }
 export function stopRec() {
@@ -50,6 +97,8 @@ export function stopRec() {
   clearInterval(timer);
   slots.forEach((s) => { if (s.rec.state !== 'inactive') s.rec.stop(); });
   slots = [];
+  cleanup.forEach((end) => end());
+  cleanup = [];
   stream?.getTracks().forEach((t) => t.stop());
   stream = null;
   set({ on: false, busy: false });

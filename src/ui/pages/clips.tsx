@@ -4,7 +4,7 @@ import { call, type PageProps } from '../bridge';
 import { readDevices } from '../devices';
 import { RIG_MAP, readInputs } from '../../core/rig';
 import { MOMENTS } from '../../core/engine/moments';
-import { findGame, recState, saveMoment, startRec, stopRec, subscribeRec, vertical } from '../clips';
+import { camBox, findGame, openCam, recState, saveMoment, startRec, stopRec, subscribeRec, vertical } from '../clips';
 import type { ClipFile } from '../../main/clips';
 import { Card, Table } from './common';
 
@@ -19,6 +19,24 @@ export function ClipsPage({ lang, state, snap, refresh }: PageProps) {
   const [play, setPlay] = useState<{ id: string; url: string } | null>(null);
   const [title, setTitle] = useState(''), [crop, setCrop] = useState(false), [work, setWork] = useState('');
   const [learn, setLearn] = useState(false), held = useRef<string[]>([]);
+  const [cams, setCams] = useState<MediaDeviceInfo[]>([]), [preview, setPreview] = useState(false);
+  const view = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    if (!c.cam) { setPreview(false); return; }
+    void navigator.mediaDevices.enumerateDevices().then((d) => setCams(d.filter((x) => x.kind === 'videoinput')));
+  }, [c.cam, preview]);
+  useEffect(() => {
+    if (!preview) return;
+    let live: MediaStream | undefined, gone = false;
+    openCam(c.camId).then((s) => {
+      if (gone) return s.getTracks().forEach((t) => t.stop());
+      live = s;
+      if (view.current) view.current.srcObject = s;
+    }).catch(() => { setPreview(false); setWork(t(lang, 'clNoCam')); });
+    return () => { gone = true; live?.getTracks().forEach((t) => t.stop()); };
+  }, [preview, c.camId]);
+  // Lage im Bild, gerechnet auf 1920×1080
+  const box = camBox(c.camPos, c.camBig, 1920, 1080, 16 / 9);
   const load = () => call<ClipFile[]>('clipList').then(setList);
   useEffect(() => { void load(); }, [rec.saved]);
   useEffect(() => { void call<{ name: string }[]>('camSources', false).then((w) => setWindows(w.map((x) => x.name).filter((n) => !n.startsWith('Telemu')))); }, []);
@@ -40,7 +58,7 @@ export function ClipsPage({ lang, state, snap, refresh }: PageProps) {
     setWork(t(lang, 'clProbing'));
     if (!await findGame(c.source)) { setWork(t(lang, 'clNoWindow')); return; }
     const wasOn = recState.on;
-    if (!wasOn) await startRec(c.source, c.audio);
+    if (!wasOn) await startRec(c);
     await new Promise((ok) => setTimeout(ok, 3000));
     saveMoment('manual', 'Probe', c.maxGB);
     await new Promise((ok) => setTimeout(ok, 7000));
@@ -61,10 +79,23 @@ export function ClipsPage({ lang, state, snap, refresh }: PageProps) {
       <Card title={t(lang, 'clips')} wide>
         <label className="row"><input type="checkbox" checked={c.on} onChange={(e) => void set({ on: e.target.checked })} /><b>{t(lang, 'clOn')}</b></label>
         <p><small>{t(lang, 'clNote')}</small></p>
-        <p>{rec.on ? `● ${t(lang, rec.busy ? 'clSaving' : 'clRunning')}` : t(lang, 'clIdle')}{rec.error && <span className="bad"> {rec.error === 'window' ? t(lang, 'clNoWindow') : rec.error}</span>}</p>
+        <p>{rec.on ? `● ${t(lang, rec.busy ? 'clSaving' : 'clRunning')}` : t(lang, 'clIdle')}{rec.error && <span className="bad"> {rec.error === 'window' ? t(lang, 'clNoWindow') : rec.error === 'cam' ? t(lang, 'clNoCam') : rec.error}</span>}</p>
         <label>{t(lang, 'clSource')}<select value={c.source} onChange={(e) => void set({ source: e.target.value })}>
           <option value="">{t(lang, 'clAuto')}</option>{[...new Set([...windows, ...(c.source ? [c.source] : [])])].map((w) => <option key={w} value={w}>{w}</option>)}</select></label>
         <label className="row"><input type="checkbox" checked={c.audio} onChange={(e) => void set({ audio: e.target.checked })} />{t(lang, 'clAudio')}</label>
+        <label className="row"><input type="checkbox" checked={c.cam} onChange={(e) => void set({ cam: e.target.checked })} />{t(lang, 'clCam')}</label>
+        {c.cam && <>
+          <label>{t(lang, 'clCamDevice')}<select value={c.camId} onChange={(e) => void set({ camId: e.target.value })}>
+            <option value="">{t(lang, 'clCamDefault')}</option>{cams.filter((d) => d.deviceId).map((d, i) => <option key={d.deviceId} value={d.deviceId}>{d.label || `Kamera ${i + 1}`}</option>)}</select></label>
+          <label>{t(lang, 'clCamPos')}<select value={c.camPos} onChange={(e) => void set({ camPos: e.target.value })}>
+            {['tl', 'tm', 'tr', 'bl', 'bm', 'br'].map((p) => <option key={p} value={p}>{t(lang, 'clPos_' + p)}</option>)}</select></label>
+          <label className="row"><input type="checkbox" checked={c.camBig} onChange={(e) => void set({ camBig: e.target.checked })} />{t(lang, 'clCamBig')}</label>
+          <div className="toolbar"><button onClick={() => setPreview(!preview)}>{t(lang, preview ? 'clCamHide' : 'clCamShow')}</button></div>
+          {preview && <div style={{ position: 'relative', width: '100%', maxWidth: 480, aspectRatio: '16 / 9', background: '#000' }}>
+            <video ref={view} autoPlay muted style={{ position: 'absolute', left: `${box.x / 19.2}%`, top: `${box.y / 10.8}%`, width: `${box.w / 19.2}%`, height: `${box.h / 10.8}%`, objectFit: 'fill' }} />
+          </div>}
+          <p><small>{t(lang, 'clCamNote')}</small></p>
+        </>}
         <div className="toolbar"><small>{t(lang, 'clButton')}</small><b>{c.button ? `#${Number(c.button.split('|').pop()) + 1}` : '–'}</b>
           <button className={learn ? 'primary' : ''} onClick={() => setLearn(!learn)}>{t(lang, learn ? 'mfdPress' : 'mfdLearn')}</button>
           <button disabled={!c.button} onClick={() => void set({ button: '' })}>×</button></div>

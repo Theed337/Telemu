@@ -163,3 +163,5 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 - 0.83.0: Fahrbericht, Konstanz und Trainingsziel, Aufwärmhilfe (Bremsen ab 200 °C als Faustwert), Datensicherung. Rechnung und Sicherung per Test geprüft; im Spiel noch nicht geprüft.
 
 - 0.84.0: Clips. Erkennung und Speicherlimit per Test geprüft. Aufnahme, Ton, Export und FPS-Kosten unter Windows mit Spiel noch nicht geprüft. Dreher-Schwelle geschätzt. Ohne Webcam und ohne direktes Hochladen.
+
+- 0.85.0: Webcam in Clips (auf ausdrücklichen Wunsch, nur lokal). Mit Testbild geprüft, mit echter Kamera unter Windows nicht; gleichzeitige Nutzung mit dem Head-Tracking nicht geprüft.

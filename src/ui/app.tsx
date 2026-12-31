@@ -146,11 +146,11 @@ function App() {
   const recording = !!clips?.on && !!snap?.frame.session && snap.frame.source === 'live';
   useEffect(() => {
     if (!recording) return;
-    void startRec(clips!.source, clips!.audio);
+    void startRec(clips!);
     // Fenster noch nicht da: später erneut versuchen
-    const again = setInterval(() => { if (!recState.on) void startRec(clips!.source, clips!.audio); }, 10_000);
+    const again = setInterval(() => { if (!recState.on) void startRec(clips!); }, 10_000);
     return () => { clearInterval(again); stopRec(); };
-  }, [recording, clips?.source, clips?.audio]);
+  }, [recording, clips?.source, clips?.audio, clips?.cam, clips?.camId, clips?.camPos, clips?.camBig]);
   const clipNow = (kind: string) => saveMoment(kind, snap?.frame.session?.track ?? '', clips?.maxGB ?? 5);
   const moments = useRef(new Moments());
   useEffect(() => {
