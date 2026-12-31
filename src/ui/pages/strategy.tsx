@@ -33,7 +33,7 @@ export function Strategy({ state, snap, lang }: PageProps) {
       <Card title={t(lang, 'liveLimits')} wide>
         <p><small>{t(lang, 'liveLimitsHelp')}</small></p>
         <div className="form">
-          {(['reserveLaps', 'treadLimit', 'tyreFront', 'tyreRear'] as const).map((k) => <label key={k}>{t(lang, k === 'reserveLaps' ? 'reserve' : k)}<input type="number" min="0" step={k === 'reserveLaps' ? 0.5 : 1} defaultValue={state.settings[k]} onBlur={(e) => void call('setSettings', { [k]: Number(e.target.value) })} /></label>)}
+          {(['reserveLaps', 'pitLoss', 'treadLimit', 'tyreFront', 'tyreRear'] as const).map((k) => <label key={k}>{t(lang, k === 'reserveLaps' ? 'reserve' : k === 'pitLoss' ? 'pitLossSet' : k)}<input type="number" min="0" step={k === 'reserveLaps' ? 0.5 : 1} defaultValue={state.settings[k]} onBlur={(e) => void call('setSettings', { [k]: Number(e.target.value) })} /></label>)}
         </div>
       </Card>
       <Card title={t(lang, 'strategy')} tag={t(lang, 'estimated')} wide>

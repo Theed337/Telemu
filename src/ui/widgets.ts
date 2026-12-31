@@ -1,4 +1,5 @@
 import { forecastSteps } from '../core/engine/forecast';
+import { cornerVerdict } from '../core/engine/cornerFeedback';
 import { webUrl } from '../core/deck';
 import { iconSvg, TILE_ICON } from './icons';
 import { deckIcon } from './deckIcons';
@@ -371,6 +372,18 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     const hit = x.dents.some((v) => v > 0);
     return `<div class="dmg"><svg viewBox="0 0 100 120">${car}</svg><div class="dmg-v"><div><small>${esc(t(l, 'pitEstimate'))}</small><b>${s.lmu?.pitSeconds != null ? fmtClock(s.lmu.pitSeconds).replace(/^0:/, '') : '–'}</b></div><div><small>${esc(t(l, 'dmgHit'))}</small><b>${p.impactAgo === undefined ? '–' : fmtClock(p.impactAgo).replace(/^0:/, '')}</b></div></div>`
       + `<div class="msg ${bad.length || hit ? 'warn' : ''}">${esc(bad.length ? bad.join(' · ') : t(l, hit ? 'hasDamage' : 'noDamage'))}</div></div>`;
+  },
+  cornerfb: (s, l) => {
+    const c = s.cornerFb;
+    if (!c) return `<div class="msg">${esc(t(l, 'cfWait'))}</div>`;
+    const v = cornerVerdict(c);
+    const cell = (title: string, value: number, diff: number) => `<div><small>${esc(title)}</small><b>${value}<em>km/h</em></b><i class="${diff < -2 ? 'bad' : diff > 2 ? 'good' : ''}">${diff > 0 ? '+' : ''}${diff}</i></div>`;
+    return `<div class="cfb"><small>${esc(t(l, 'cfCorner', [c.n]))}</small><div class="cfb-v">${cell(t(l, 'cfEntry'), c.entry, c.entryDiff)}${cell(t(l, 'cfApex'), c.apex, c.apexDiff)}</div><div class="cfb-t ${v.good ? 'good' : 'bad'}">${esc(t(l, v.key, [v.value]))}</div></div>`;
+  },
+  tyrestop: (s, l) => {
+    const p = s.frame.player;
+    if (!p || !p.inPits || p.speedKmh > 3) return `<div class="msg">${esc(t(l, 'tsWait'))}</div>`;
+    return `<div class="tstop">${p.wheels.map((w, i) => `<div><small>${['VL', 'VR', 'HL', 'HR'][i]}</small><b class="${w.treadLeft < 0.4 ? 'bad' : w.treadLeft < 0.7 ? 'mid' : 'good'}">${Math.round(w.treadLeft * 100)} %</b><span>${w.tempsC.map((c) => `<i>${Math.round(c)}°</i>`).join('')}</span></div>`).join('')}</div>`;
   },
   offset: (s, l) => `${lineOffsetHtml(s, l) || `<div class="msg">${esc(t(l, 'lineWait'))}</div>`}`,
   coach: (s, l) => {

@@ -14,6 +14,8 @@ export const ASK_PHRASES = {
   tyres: { de: ['wie sind die Reifen', 'Reifenzustand'], en: ['how are the tyres', 'tyre status'] },
   rain: { de: ['kommt Regen', 'wie wird das Wetter'], en: ['is rain coming', 'weather forecast'] },
   damage: { de: ['habe ich Schaden', 'Schadensbericht'], en: ['do I have damage', 'damage report'] },
+  rejoin: { de: ['wo komme ich raus', 'wo komme ich raus wenn ich jetzt reinkomme', 'was passiert wenn ich jetzt in die Box fahre'], en: ['where would I come out', 'if I pit now where do I rejoin'] },
+  worst: { de: ['wo verliere ich die meiste Zeit', 'wo verliere ich Zeit'], en: ['where do I lose the most time', 'where am I losing time'] },
 } as const;
 export type AskId = keyof typeof ASK_PHRASES;
 
@@ -50,6 +52,11 @@ export function answer(id: AskId, s: Snapshot, lang: 'de' | 'en'): Answer {
       if (!s.lmu?.weather.length) return NO;
       const max = Math.max(...s.lmu.weather.map((w) => w.rain));
       return say(x.rain > 0.02 ? 'ans_raining' : 'ans_rain', Math.round(max * 100));
+    }
+    case 'rejoin': return x.type !== 'race' ? say('ans_onlyRace') : s.rejoin ? say(s.rejoin.stopKnown ? 'ans_rejoin' : 'ans_rejoinLane', s.rejoin.place, s.rejoin.lossSec) : NO;
+    case 'worst': {
+      const tip = s.coach?.tips[0];
+      return tip ? say('ans_worst_' + tip.code, tip.n, num(tip.loss), Math.round(tip.value)) : say('ans_needLap');
     }
     case 'damage': return say(p.extra?.partsLost ? 'ans_parts' : (p.extra ? p.extra.dents.some((v) => v > 0) : p.damage > 0) ? 'ans_damage' : 'ans_noDamage');
   }

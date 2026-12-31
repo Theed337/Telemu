@@ -27,6 +27,9 @@ export interface Snapshot {
   /** zuletzt per Sprache gestellte Frage */
   asked?: { id: import('./engine/ask').AskId | 'wake' | 'ai'; at: number; text?: string; note?: string } | null;
   wearPerLap?: number[] | null;
+  /** vom Hauptprozess ergänzt */
+  rejoin?: import('./engine/rejoin').Rejoin | null;
+  cornerFb?: import('./engine/cornerFeedback').CornerFeedback | null;
   /** Boxen-Helfer, vom Hauptprozess ergänzt */
   pit?: import('./engine/pitHelper').PitView | null;
   frame: Frame; plan: FuelPlan | null; advice: Advice[]; laps: Omit<LapRecord, 'samples'>[];

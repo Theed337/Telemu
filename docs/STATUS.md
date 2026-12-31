@@ -157,3 +157,5 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 - 0.80.0: Touch-Tasten nehmen Satzzeichen, Umlaute und Ziffernblock-Zeichen an; Scancode wird mitgesendet. Per Test geprüft; Auslösen in Discord noch nicht geprüft.
 
 - 0.81.0: Dash-Seiten neu gegliedert, Lucide-Symbole, Wischen, Fensterliste ohne Vorschaubilder. Per Screenshot und Test geprüft; Wischen am Touchscreen und Wegfall des Hängens am echten PC noch nicht geprüft.
+
+- 0.82.0: Rejoin-Schätzung, Kurven-Rückmeldung, Reifen beim Halt. Rechnung per Test geprüft; im Spiel noch nicht geprüft. Boxenmenü per Sprache nicht gebaut.

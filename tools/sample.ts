@@ -20,5 +20,6 @@ const line = Array.from({ length: 120 }, (_, i) => { const a = (i / 120) * Math.
 snap.trackLine = { track: s.track, racing: line, pit: [] };
 snap.pit = { limit: 60, learned: true, speed: 142, meters: 180, inLane: false, state: 'approach' };
 p.flag = null; p.impactAgo = 131; snap.wearPerLap = [0.006, 0.006, 0.005, 0.005];
+snap.cornerFb = { n: 5, at: 1200, entry: 247, entryDiff: 1, apex: 56, apexDiff: -6, brakeDiff: 0, throttleDiff: 46 };
 writeFileSync('src/ui/sample.json', JSON.stringify(snap, (_k, v) => (typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 1000) / 1000 : v)));
 console.log(snap.laps.length, 'Runden');

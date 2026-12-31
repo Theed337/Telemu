@@ -1,5 +1,11 @@
 # Änderungen
 
+**Neu in 0.82.0**
+- Neue Sprachfragen: „Wo komme ich raus?“ (Klassenplatz nach einem Stopp, geschätzt) und „Wo verliere ich die meiste Zeit?“.
+- Neues Overlay „Kurven-Rückmeldung“: nach jeder Kurve Einfahrt- und Scheiteltempo gegen deine Vergleichsrunde.
+- Neues Overlay „Reifen beim Halt“: Restprofil und drei Temperaturen je Rad, wenn du in der Box stehst.
+- Unter Strategie kannst du den Zeitverlust der Boxengasse eintragen (Vorgabe 30 Sekunden).
+
 **Neu in 0.81.0**
 - Lenkrad-Dash und Zweitbildschirm sind neu aufgebaut: nummerierte Schritte statt einer langen Seite, Seiten als große Karten (benennen, verschieben, kopieren, löschen) und ein einziges „+ Hinzufügen“ mit Gruppen.
 - Zweitbildschirm: Seiten lassen sich durch Wischen wechseln. Neue Seiten bekommen gleich eine Taste „Seite ▶“.
