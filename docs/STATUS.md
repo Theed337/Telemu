@@ -168,3 +168,6 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 
 ## 0.86.0 Oberfläche überarbeitet
 - Menü (src/ui/nav.ts), Startseite, Suche, neues Aussehen (src/ui/modern.css). Im Browser mit Testdaten geprüft, noch nicht unter Windows.
+
+## 0.87.0 Pixel-Look wiederhergestellt
+- pixel.css liegt wieder über dem neuen Aufbau (layout.css). Im Browser mit Testdaten geprüft.

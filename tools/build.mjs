@@ -18,9 +18,10 @@ cpSync('src/camera/camera.html', 'dist/vision/camera.html');
 for (const f of ['vision_wasm_internal.js', 'vision_wasm_internal.wasm', 'vision_wasm_module_internal.js', 'vision_wasm_module_internal.wasm']) cpSync('node_modules/@mediapipe/tasks-vision/wasm/' + f, 'dist/vision/' + f);
 // Erkennungsmodell mitliefern, wenn es im Projekt liegt; sonst wählt der Nutzer es in der App aus
 if (existsSync('assets/face_landmarker.task')) cpSync('assets/face_landmarker.task', 'dist/vision/face_landmarker.task');
-// Aussehen: Schrift lokal mitliefern, Regeln ans Ende beider Oberflächen
-for (const [from, to] of [['latin', 'manrope'], ['latin-ext', 'manrope-ext']]) cpSync(`node_modules/@fontsource-variable/manrope/files/manrope-${from}-wght-normal.woff2`, `dist/${to}.woff2`);
-appendFileSync('dist/app.css', readFileSync('src/ui/modern.css'));
-appendFileSync('dist/overlay.css', readFileSync('src/ui/overlay-look.css'));
+// Pixel-Look nach der Startanimation: Schrift lokal mitliefern, Regeln ans Ende beider Oberflächen
+for (const [from, to] of [['latin-400', '400'], ['latin-ext-400', 'ext-400'], ['latin-700', '700'], ['latin-ext-700', 'ext-700']]) cpSync(`node_modules/@fontsource/pixelify-sans/files/pixelify-sans-${from}-normal.woff2`, `dist/pixel-${to}.woff2`);
+cpSync('node_modules/@fontsource/vt323/files/vt323-latin-400-normal.woff2', 'dist/pixel-num.woff2');
+appendFileSync('dist/app.css', readFileSync('src/ui/layout.css'));
+for (const f of ['dist/app.css', 'dist/overlay.css']) appendFileSync(f, readFileSync('src/ui/pixel.css'));
 // Das Kamerafenster lädt nur aus seinem eigenen Ordner
-for (const f of ['manrope.woff2', 'manrope-ext.woff2']) cpSync(`dist/${f}`, `dist/vision/${f}`);
+for (const w of ['400', 'ext-400', '700', 'ext-700', 'num']) cpSync(`dist/pixel-${w}.woff2`, `dist/vision/pixel-${w}.woff2`);

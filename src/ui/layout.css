@@ -1,9 +1,6 @@
-/* Das Aussehen der App. Steht hinter allen anderen Regeln. Die Pixelschrift bleibt nur im Startintro. */
-@font-face{font-family:'Manrope';font-weight:200 800;font-display:swap;src:url(manrope.woff2) format('woff2')}
-@font-face{font-family:'Manrope';font-weight:200 800;font-display:swap;src:url(manrope-ext.woff2) format('woff2');unicode-range:U+0100-024F,U+1E00-1EFF,U+20A0-20C0}
+/* Aufbau der Seiten (Menü, Startseite, Reiter, Karten). Das Pixel-Aussehen legt pixel.css darüber. */
 :root{--accent:#3ee6c4;--on-accent:#04201a;--bg:#0a0e17;--panel:#121826;--sub:#1b2335;--line:#263047;--muted:#9aa7c0;--card:#121826;--dim:#9aa7c0;--txt2:#f2f5fb}
-body,button,input,select,textarea{font-family:'Manrope',"Segoe UI",system-ui,sans-serif}
-body{font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;background:var(--bg)}
+body{font-size:15px;line-height:1.55;background:var(--bg)}
 
 /* Farbe je Bereich: man erkennt sofort, wo man ist */
 [data-area=a_home]{--area:#3ee6c4}[data-area=a_show]{--area:#5b9dff}[data-area=a_help]{--area:#b18cff}[data-area=a_learn]{--area:#4ade80}
@@ -80,7 +77,7 @@ section.card>details.more,.card>details.more:first-child{margin-top:0;border:0;p
 .hero.live .pulse{background:#3ddc84;box-shadow:0 0 0 0 rgba(61,220,132,.6)}
 @keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,currentColor 0%,rgba(255,200,80,.55))}70%{box-shadow:0 0 0 14px rgba(0,0,0,0)}100%{box-shadow:0 0 0 0 rgba(0,0,0,0)}}
 .search-big{display:flex;align-items:center;gap:10px;margin:0;padding:13px 18px;font-size:15px;background:#0c111c}.search-big .ico{margin:0}
-kbd{font:600 11px 'Manrope',sans-serif;border:1px solid #3b4866;border-radius:6px;padding:2px 7px;color:var(--muted)}
+kbd{font:600 11px system-ui,sans-serif;border:1px solid #3b4866;border-radius:6px;padding:2px 7px;color:var(--muted)}
 h2.ask{font-size:19px;margin:26px 0 12px}
 .tiles-home{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
 .tiles-home button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;margin:0;padding:20px;border-radius:20px;background:var(--panel);border:1px solid var(--line)}

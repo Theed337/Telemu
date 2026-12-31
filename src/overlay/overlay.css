@@ -57,7 +57,7 @@ body.w-pip,body.w-pip #root{margin:0;padding:0;background:none}
 body.w-rig{margin:0;height:100vh;overflow:hidden;background:transparent}body.w-rig #root{width:100%;height:100%;min-width:0;padding:0;background:none;container-type:size}
 body.w-rig .demo{position:absolute;right:4px;top:2px;z-index:2}body.w-rig{position:relative}
 body.w-phonecam{margin:0;height:100vh;overflow:hidden}body.w-phonecam #root{width:100%;height:100%;padding:0;min-width:0;background:none}body.w-phonecam video{width:100%;height:100%;object-fit:cover}
-.ic{flex:none}.stat.ctl{display:flex;gap:10px;align-items:center}.stat.ctl svg{color:var(--accent,#35e0c2)}
+.pix{flex:none}.stat.ctl{display:flex;gap:10px;align-items:center}.stat.ctl svg{color:var(--accent,#35e0c2)}
 .carview{display:grid;grid-template-columns:1fr minmax(90px,.9fr) 1fr;grid-template-rows:auto auto;gap:8px}
 .carview>.wheelbox:nth-child(1){grid-area:1/1}.carview>.wheelbox:nth-child(3){grid-area:1/3}.carview>.wheelbox:nth-child(4){grid-area:2/1}.carview>.wheelbox:nth-child(5){grid-area:2/3}
 .carmid{grid-area:1/2/3/3;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}.carmid svg{width:100%;max-height:300px}.carmid small{opacity:.7}
@@ -76,7 +76,7 @@ body.w-wheel #root{container-type:size;display:flex;align-items:center;justify-c
 .deltabar i{position:absolute;top:0;bottom:0}.deltabar i.fast{background:#16a34a}.deltabar i.slow{background:#dc2626}.deltabar b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px;z-index:1;color:#fff}
 .shiftbar{display:flex;gap:4px;height:34px}.shiftbar i{flex:1;background:#2a2f36}.shiftbar i.g{background:#22c55e}.shiftbar i.y{background:#facc15}.shiftbar i.r{background:#ef4444}
 .shiftbar.flash i{animation:shiftflash .12s steps(2,end) infinite}@keyframes shiftflash{50%{background:#4aa8ff}}
-.dashlogo{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000;font:700 14vmin 'Manrope',sans-serif;color:#fff}.dashlogo span{color:#35e0c2}
+.dashlogo{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000;font:700 14vmin 'Pixelify Sans',sans-serif;color:#fff}.dashlogo span{color:#35e0c2}
 tr.gone{opacity:.45}
 .racefcy,.racegreen{text-align:center;padding:6px 14px;border-radius:6px;font-size:28px}.racefcy{background:#f2c200;color:#111}.racefcy.over{background:#e03131;color:#fff}.racegreen{background:#1f9d55;color:#fff;font-size:20px}.racefcy small{display:block;font-size:13px}
 

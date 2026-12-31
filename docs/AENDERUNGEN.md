@@ -1,5 +1,9 @@
 # Änderungen
 
+**Neu in 0.87.0 – der Pixel-Look ist zurück**
+- Pixelschrift, eckige Kacheln, harte Schatten und Pixel-Icons wie vorher, auch über dem Spiel.
+- Neue Startseite, neues Menü und Suche bleiben, jetzt im Pixel-Stil.
+
 **Neu in 0.86.0 – alles neu aufgeräumt**
 - Neue Startseite mit großen Knöpfen und „Startklar“-Liste.
 - Menü: 9 Bereiche mit Reitern statt 21 Einträgen, jede Seite erklärt sich in einem Satz.
