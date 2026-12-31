@@ -29,3 +29,15 @@ export function sendToBack(handle: Buffer): void {
   // HWND_BOTTOM; SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE
   load().place(h, 1, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
 }
+/** Fenster auf eine Fläche legen und nach vorn holen, ohne dem Spiel die Eingabe zu nehmen. */
+export function bringTo(handle: number, r: Rect): void {
+  if (process.platform !== 'win32' || !handle) return;
+  const { show, place } = load();
+  show(handle, 9);
+  place(handle, 0, r.x, r.y, r.width, r.height, 0x0010 | 0x0040);
+  // zweimal, weil manche Programme beim Wechsel auf einen anders skalierten Bildschirm ihre Größe ändern
+  place(handle, 0, r.x, r.y, r.width, r.height, 0x0010 | 0x0040);
+  // kurz „immer oben“ und wieder zurück: liegt danach vorn (SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE)
+  place(handle, -1, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
+  place(handle, -2, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
+}

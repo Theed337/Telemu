@@ -1,6 +1,8 @@
 import { RaceControl } from './race';
 import { lineAhead } from '../core/engine/line';
-import { placeWindow, sendToBack } from './winPlace';
+import { bringTo, placeWindow, sendToBack } from './winPlace';
+import { openWindows } from './appWindows';
+import { APP_SCREEN_DEFAULT, programList, toMove, type AppScreenSettings } from '../core/appScreen';
 import { appIcon, listApps } from './apps';
 import { gameScreen, startBounds, visible } from '../core/placement';
 import { pressKeys, windowText } from './deckKeys';
@@ -76,10 +78,10 @@ let wheelPage = 0, mfdIndex = 0, mfdHeld: string[] = [];
 let diag: DiagRecorder;
 const WIDGETS = ['dash', 'hud', 'telebar', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'brake', 'map', 'spotter', 'tower', 'race', 'averages', 'battle', 'ticker', 'custom', 'session', 'lap', 'pressure', 'weather', 'saving', 'trend', 'duel', 'status', 'timing', 'laps', 'controls', 'chart_tyres', 'chart_pressure', 'chart_brakes', 'chart_env', 'chart_fuel', 'wheel', 'rig', 'phonecam', 'pip', 'coach', 'recommend', 'wear', 'energy', 'coast', 'sectors', 'classbest', 'car', 'engine', 'chassis', 'live', 'mfd', 'deltabar', 'shift', 'line', 'offset', 'pit', 'flag', 'forecast', 'tyreplus', 'damage', 'cornerfb', 'tyrestop'] as const;
 interface Settings {
-  lang: 'de' | 'en'; demo: boolean; diag: boolean; mapNames: boolean; lineHint: boolean; game: GameChoice; iracingOk: boolean; track: TrackSettings; port: number; lan: boolean; reserveLaps: number; pitLoss: number; warmCall: boolean; clips: { on: boolean; source: string; audio: boolean; kinds: string[]; button: string; maxGB: number; cam: boolean; camId: string; camPos: string; camBig: boolean }; focus: Record<string, number>; coachVoice: boolean; coachIdeal: boolean; raceLeague: string; raceAutoFcy: boolean; raceSpeed: number; iracingId: string; coachBrake: 'own' | 'best'; cockpit: CockpitSettings; coachVoiceLossOnly: boolean; coachBeep: boolean; coachLead: number; beepVolume: number; voiceVolume: number; beepStyle: string; radio: string[]; mfdPages: string[]; mfdNext: string; mfdPrev: string; voiceName: string; voiceRate: number; voicePitch: number; pitRemind: boolean; voiceAsk: boolean; wakeWord: string; aiOn: boolean; aiKey: string; pitEntry: Record<string, number>; pitExit: Record<string, number>; pitLimit: Record<string, number>; callParts: { dir: boolean; gear: boolean; kmh: boolean; tip: boolean; lift?: boolean }; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; touchDash: DashDesign | null; wheelDash: DashDesign; rigDash: DashDesign; rigMap: RigMap; images: Record<string, string>; lanToken: string; relay: string; communityHost: string; accounts: Record<string, { id: string; secret: string }>; share: boolean; pip: { on: boolean; car: number; code?: string; source: 'none' | 'obs' | 'twitch' | 'cam'; channels: Record<string, string> };
+  appScreen: AppScreenSettings; lang: 'de' | 'en'; demo: boolean; diag: boolean; mapNames: boolean; lineHint: boolean; game: GameChoice; iracingOk: boolean; track: TrackSettings; port: number; lan: boolean; reserveLaps: number; pitLoss: number; warmCall: boolean; clips: { on: boolean; source: string; audio: boolean; kinds: string[]; button: string; maxGB: number; cam: boolean; camId: string; camPos: string; camBig: boolean }; focus: Record<string, number>; coachVoice: boolean; coachIdeal: boolean; raceLeague: string; raceAutoFcy: boolean; raceSpeed: number; iracingId: string; coachBrake: 'own' | 'best'; cockpit: CockpitSettings; coachVoiceLossOnly: boolean; coachBeep: boolean; coachLead: number; beepVolume: number; voiceVolume: number; beepStyle: string; radio: string[]; mfdPages: string[]; mfdNext: string; mfdPrev: string; voiceName: string; voiceRate: number; voicePitch: number; pitRemind: boolean; voiceAsk: boolean; wakeWord: string; aiOn: boolean; aiKey: string; pitEntry: Record<string, number>; pitExit: Record<string, number>; pitLimit: Record<string, number>; callParts: { dir: boolean; gear: boolean; kmh: boolean; tip: boolean; lift?: boolean }; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; touchDash: DashDesign | null; wheelDash: DashDesign; rigDash: DashDesign; rigMap: RigMap; images: Record<string, string>; lanToken: string; relay: string; communityHost: string; accounts: Record<string, { id: string; secret: string }>; share: boolean; pip: { on: boolean; car: number; code?: string; source: 'none' | 'obs' | 'twitch' | 'cam'; channels: Record<string, string> };
   overlays: Record<string, { on: boolean; bounds?: Electron.Rectangle; scale?: number; opacity?: number; bg?: number; locked?: boolean }>;
 }
-const defaults: Settings = { cockpit: COCKPIT_DEFAULT, lineHint: false, raceLeague: '', raceAutoFcy: false, raceSpeed: 80, iracingId: '', coachBrake: 'own', lang: 'de', demo: false, diag: false, mapNames: false, game: 'auto', iracingOk: false, track: TRACK_DEFAULTS, port: 8642, coachVoice: false, coachIdeal: true, coachVoiceLossOnly: false, coachBeep: false, coachLead: 6, beepVolume: 30, voiceVolume: 100, beepStyle: 'classic', radio: [], mfdPages: MFD_DEFAULT, mfdNext: '', mfdPrev: '', voiceName: '', voiceRate: 1, voicePitch: 1, pitRemind: true, voiceAsk: false, wakeWord: 'Hey Telemu', aiOn: true, aiKey: '', pitEntry: {}, pitExit: {}, pitLimit: {}, callParts: { dir: true, gear: true, kmh: true, tip: true }, lan: false, reserveLaps: 1, pitLoss: 30, warmCall: true, clips: { on: false, source: '', audio: false, kinds: ['damage', 'impact', 'spin', 'overtake', 'lead', 'duel'], button: '', maxGB: 5, cam: false, camId: '', camPos: 'br', camBig: false }, focus: {}, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, touchDash: null, wheelDash: DASH_PRESETS.classic, rigDash: RIG_PRESETS.full, rigMap: RIG_MAP, images: {}, lanToken: '', relay: '', communityHost: '', accounts: {}, share: true, pip: { on: false, car: -1, source: 'obs', channels: {} }, overlays: {} };
+const defaults: Settings = { appScreen: APP_SCREEN_DEFAULT, cockpit: COCKPIT_DEFAULT, lineHint: false, raceLeague: '', raceAutoFcy: false, raceSpeed: 80, iracingId: '', coachBrake: 'own', lang: 'de', demo: false, diag: false, mapNames: false, game: 'auto', iracingOk: false, track: TRACK_DEFAULTS, port: 8642, coachVoice: false, coachIdeal: true, coachVoiceLossOnly: false, coachBeep: false, coachLead: 6, beepVolume: 30, voiceVolume: 100, beepStyle: 'classic', radio: [], mfdPages: MFD_DEFAULT, mfdNext: '', mfdPrev: '', voiceName: '', voiceRate: 1, voicePitch: 1, pitRemind: true, voiceAsk: false, wakeWord: 'Hey Telemu', aiOn: true, aiKey: '', pitEntry: {}, pitExit: {}, pitLimit: {}, callParts: { dir: true, gear: true, kmh: true, tip: true }, lan: false, reserveLaps: 1, pitLoss: 30, warmCall: true, clips: { on: false, source: '', audio: false, kinds: ['damage', 'impact', 'spin', 'overtake', 'lead', 'duel'], button: '', maxGB: 5, cam: false, camId: '', camPos: 'br', camBig: false }, focus: {}, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, touchDash: null, wheelDash: DASH_PRESETS.classic, rigDash: RIG_PRESETS.full, rigMap: RIG_MAP, images: {}, lanToken: '', relay: '', communityHost: '', accounts: {}, share: true, pip: { on: false, car: -1, source: 'obs', channels: {} }, overlays: {} };
 
 let settings: Settings;
 let inputs: InputState | null = null, inputsAt = 0;
@@ -468,6 +470,36 @@ function syncCockpit() {
   w.on('resized', arrangeSoon);
   void w.loadFile(join(__dirname, 'index.html'), { hash: 'cockpit' }).then(arrangeSoon);
 }
+// Angehakte Programme beim Öffnen auf den gewählten Bildschirm holen
+let appTimer: NodeJS.Timeout | undefined;
+let appSeen = new Set<number>();
+function appArea() {
+  const d = screen.getAllDisplays()[settings.appScreen.display];
+  if (!d) return null;
+  return process.platform === 'win32' ? screen.dipToScreenRect(null, d.workArea) : d.workArea;
+}
+function syncAppScreen() {
+  const want = settings.appScreen.on && settings.appScreen.apps.length > 0;
+  if (!want) { clearInterval(appTimer); appTimer = undefined; return; }
+  if (appTimer) return;
+  // Was beim Einschalten schon offen ist, bleibt, wo es ist
+  try { appSeen = new Set(openWindows().map((w) => w.handle)); } catch (e) { log(e); return; }
+  appTimer = setInterval(() => {
+    try {
+      const windows = openWindows(), area = appArea();
+      if (area) for (const w of toMove(windows, appSeen, settings.appScreen.apps)) bringTo(w.handle, area);
+      appSeen = new Set(windows.map((w) => w.handle));
+    } catch (e) { log(e); clearInterval(appTimer); appTimer = undefined; }
+  }, 1000);
+}
+/** Taste auf dem Touch-Bildschirm: läuft das angehakte Programm schon, kommt sein Fenster auch herüber. */
+function fetchRunning(path: string) {
+  if (!settings.appScreen.on) return;
+  let target = path;
+  try { if (/\.lnk$/i.test(path)) target = shell.readShortcutLink(path).target || path; } catch { /* Verknüpfung nicht lesbar */ }
+  const exe = (target.split('\\').pop() ?? '').toLowerCase(), area = appArea();
+  if (area && settings.appScreen.apps.includes(exe)) for (const w of openWindows()) if (w.exe === exe) bringTo(w.handle, area);
+}
 async function findWindow(slot: CockpitSlot): Promise<string> {
   const list = (await desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: 0, height: 0 } })).filter((x) => !x.name.startsWith('Telemu'));
   const same = list.find((x) => x.id === slot?.id && x.name === slot.name);
@@ -513,11 +545,16 @@ const api: Record<string, (...a: any[]) => unknown> = {
     arrangeSoon();
   },
   cockpitArrange: () => arrange(),
+  appPrograms: () => programList(openWindows(), settings.appScreen.apps),
   /** Eine Taste wurde angetippt. Ausgeführt wird nur, was im gespeicherten Layout steht. */
   async deckPress(page: number, id: number) {
     const act = parseAction(deckItems(page).find((i) => i.id === id && i.field === 'key')?.action);
     if (!act) return 'deck_none';
-    if (act.kind === 'app') return (await shell.openPath(act.value)) ? 'deck_fail' : '';
+    if (act.kind === 'app') {
+      if (await shell.openPath(act.value)) return 'deck_fail';
+      try { fetchRunning(act.value); } catch (e) { log(e); }
+      return '';
+    }
     if (act.kind === 'url') await shell.openExternal(act.value);
     else if (act.kind === 'keys') pressKeys(parseKeys(act.value)!);
     else if (act.kind === 'media') pressKeys([MEDIA_KEYS[act.value as MediaCmd]]);
@@ -699,6 +736,7 @@ const api: Record<string, (...a: any[]) => unknown> = {
     if (before.port !== settings.port || before.lan !== settings.lan) await server.start(settings.port, settings.lan);
     syncOverlays();
     syncCockpit();
+    syncAppScreen();
   },
   setEdit: (v: boolean) => setEdit(v),
   /** Kachel als Fenster über dem Spiel öffnen bzw. schließen. */
@@ -1020,6 +1058,7 @@ async function start() {
   win?.show();
   syncOverlays();
   syncCockpit();
+  syncAppScreen();
   screen.on('display-added', syncCockpit);
   screen.on('display-removed', syncCockpit);
   updater.start(log);

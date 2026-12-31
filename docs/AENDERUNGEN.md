@@ -1,5 +1,7 @@
 # Änderungen
 
+**Neu in 0.90.0:** Programme auf den kleinen Bildschirm holen (Lenkrad-Dash → Zweitbildschirm → Bildschirm). Ab Werk aus; verschoben werden nur angehakte Programme, wenn ihr Fenster neu erscheint oder du sie über eine Taste startest.
+
 **Neu in 0.89.0 – zurück zum gewohnten Aussehen**
 - Oberfläche wieder wie in 0.85.0: erster Pixel-Look, langes Menü, keine Startseite.
 - Die Umgestaltung aus 0.86.0 bis 0.88.0 ist damit zurückgenommen.

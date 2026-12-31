@@ -264,9 +264,41 @@ export function CockpitPage(props: PageProps) {
           </div>
           <p><small>{t(lang, 'cpKeys')}</small></p>
         </Card>
+        <AppScreen {...props} displays={displays} />
       </div>}
       {(step === 'cs_pages' || step === 'ws_look') && <div className="cards"><div className="wide"><TouchCard {...props} look={step === 'ws_look'} /></div></div>}
       {step === 'cs_apps' && <AppWindows {...props} />}
     </>
+  );
+}
+
+/** Programme beim Öffnen auf den gewählten Bildschirm holen: nur mit Haken. */
+function AppScreen({ state, lang, refresh, displays }: PageProps & { displays: string[] }) {
+  const a = state.settings.appScreen;
+  const [list, setList] = useState<{ exe: string; title: string; open: boolean; on: boolean }[]>([]);
+  const load = () => void call<typeof list>('appPrograms').then((x) => setList(x ?? []));
+  useEffect(load, [a.apps.join('|')]);
+  const set = (patch: Partial<typeof a>) => void call('setSettings', { appScreen: { ...a, ...patch } }).then(refresh);
+  // Beim ersten Einschalten den Bildschirm des Touch-Dashboards vorschlagen
+  const turn = (on: boolean) => set({ on, display: a.display >= 0 ? a.display : state.settings.cockpit.display });
+  return (
+    <Card title={t(lang, 'asTitle')} wide>
+      <label className="row"><input type="checkbox" checked={a.on} onChange={(e) => turn(e.target.checked)} />{t(lang, 'asOn')}</label>
+      {a.on && <>
+        <div className="toolbar">
+          <select value={a.display} onChange={(e) => set({ display: Number(e.target.value) })}>
+            <option value={-1}>{t(lang, 'asPick')}</option>
+            {displays.map((d, i) => <option key={d} value={i}>{t(lang, 'cpDisplay', [d])}</option>)}
+          </select>
+          <button onClick={load}>{t(lang, 'asReload')}</button>
+        </div>
+        <p>{t(lang, 'asWhich')}</p>
+        {list.map((p) => <label key={p.exe} className="row">
+          <input type="checkbox" checked={p.on} onChange={(e) => set({ apps: e.target.checked ? [...a.apps, p.exe] : a.apps.filter((x) => x !== p.exe) })} />
+          <b>{p.exe.replace(/\.exe$/, '')}</b> <small>{p.open ? p.title.slice(0, 60) : t(lang, 'asClosed')}</small>
+        </label>)}
+        <p><small>{t(lang, 'asHint')}</small></p>
+      </>}
+    </Card>
   );
 }
