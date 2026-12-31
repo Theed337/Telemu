@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { t } from '../i18n';
 import { call, type PageProps } from '../bridge';
 import { AREAS } from '../nav';
-import { Icon } from './common';
+import { Sprite } from './common';
+import { Scene } from './scene';
 
 export const go = (page: string) => window.dispatchEvent(new CustomEvent('telemu-go', { detail: page }));
 export const openSearch = () => window.dispatchEvent(new Event('telemu-search'));
@@ -22,20 +23,20 @@ export function Home({ lang, state, snap }: PageProps) {
   const open = steps.filter((x) => !x.done).length;
   return (
     <div className="home">
-      <section className={'hero' + (connected ? ' live' : '')}>
-        <span className="pulse" />
-        <div>
-          <h1>{t(lang, connected ? 'heroLive' : snap?.gameRunning ? 'heroStarting' : 'heroIdle')}</h1>
+      <section className="hero">
+        <Scene fast={connected} />
+        <div className="hero-text">
+          <h1><i className={connected ? 'lamp on' : 'lamp'} />{t(lang, connected ? 'heroLive' : snap?.gameRunning ? 'heroStarting' : 'heroIdle')}</h1>
           <p>{connected ? snap!.frame.session!.track : t(lang, 'heroHint')}</p>
         </div>
-        <button className="search-big" onClick={openSearch}><Icon name="search" size={20} />{t(lang, 'searchBig')}<kbd>Strg K</kbd></button>
+        <button className="search-big" onClick={openSearch}><Sprite name="nav_search" w={18} k={1} />{t(lang, 'searchBig')}<kbd>Strg K</kbd></button>
       </section>
 
       <h2 className="ask">{t(lang, 'homeAsk')}</h2>
       <div className="tiles-home">
         {AREAS.filter((a) => a.id !== 'a_home' && a.id !== 'a_settings').map((a) => (
-          <button key={a.id} data-area={a.id} onClick={() => go(a.pages[0])}>
-            <span className="chip"><Icon name={a.icon} size={28} /></span>
+          <button key={a.id} className={a.id === 'a_show' ? 'big' : ''} onClick={() => go(a.pages[0])}>
+            <Sprite name={'art_' + a.id} w={66} h={46} />
             <b>{t(lang, a.id)}</b>
             <small>{t(lang, a.id + '_d')}</small>
           </button>

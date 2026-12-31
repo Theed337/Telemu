@@ -1,5 +1,10 @@
 # Änderungen
 
+**Neu in 0.88.0 – modernes Pixel-Art-Design**
+- Eigene, selbst gezeichnete Pixel-Grafiken: Menü-Icons, Bilder auf der Startseite, Rennwagen.
+- Animierte Rennstrecke bei Nacht auf der Startseite; bei verbundenem Spiel fährt der Wagen schneller.
+- Neue Rahmen, Tasten, Felder und Schalter im Pixel-Stil, Kerb-Streifen als Markenzeichen.
+
 **Neu in 0.87.0 – der Pixel-Look ist zurück**
 - Pixelschrift, eckige Kacheln, harte Schatten und Pixel-Icons wie vorher, auch über dem Spiel.
 - Neue Startseite, neues Menü und Suche bleiben, jetzt im Pixel-Stil.

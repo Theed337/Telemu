@@ -20,7 +20,7 @@ import { call, onSnapshot, type AppState } from './bridge';
 import { t , type Lang } from './i18n';
 import { HelpDialog, Intro, IracingRisk, Welcome } from './help';
 import { PAGES } from './helptext';
-import { Icon } from './pages/common';
+import { Sprite } from './pages/common';
 import { modules } from './modules';
 import type { Snapshot } from '../core/core';
 
@@ -260,11 +260,11 @@ function App() {
       )}
       {search && <Search lang={lang} pages={shown.map((m) => m.id)} close={() => setSearch(false)} />}
       <nav>
-        <h1>TELE<span>MU</span></h1>
-        <button className="find" onClick={() => setSearch(true)}><Icon name="search" />{t(lang, 'searchNav')}</button>
+        <h1><Sprite name="car0" w={96} h={36} k={1} />TELE<span>MU</span></h1>
+        <button className="find" onClick={() => setSearch(true)}><Sprite name="nav_search" w={18} k={1} />{t(lang, 'searchNav')}</button>
         {AREAS.map((a) => {
           const first = a.pages.find((p) => shown.some((m) => m.id === p));
-          return first && <button key={a.id} data-area={a.id} className={a.id === area.id ? 'active' : ''} onClick={() => setPage(first)}><span className="chip"><Icon name={a.icon} /></span>{t(lang, a.id)}</button>;
+          return first && <button key={a.id} data-area={a.id} className={a.id === area.id ? 'active' : ''} onClick={() => setPage(first)}><Sprite name={'nav_' + a.id} w={18} />{t(lang, a.id)}</button>;
         })}
         <div className={'status ' + (connected ? 'on' : '')}>{t(lang, connected ? 'connected' : snap?.gameRunning ? 'gameStarting' : 'disconnected')}</div>
         <small>v{state.version}</small>
@@ -296,7 +296,7 @@ function App() {
           </div>
         )}
         {current !== 'home' && <div className="pagehead">
-          <span className="chip"><Icon name={area.icon} size={24} /></span>
+          <Sprite name={'nav_' + area.id} w={18} k={3} />
           <div><h1>{t(lang, 'tab_p_' + current)}</h1><p>{t(lang, 'd_' + current)}</p></div>
         </div>}
         {tabs.length > 1 && <div className="pagetabs">{tabs.map((p) => <button key={p} className={p === current ? 'sel' : ''} onClick={() => setPage(p)}>{t(lang, 'tab_p_' + p)}</button>)}</div>}

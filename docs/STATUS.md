@@ -171,3 +171,6 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 
 ## 0.87.0 Pixel-Look wiederhergestellt
 - pixel.css liegt wieder über dem neuen Aufbau (layout.css). Im Browser mit Testdaten geprüft.
+
+## 0.88.0 Design 'modernes Pixel-Art'
+- src/ui/theme.css, Grafiken aus tools/pixelart.py (eigene Werke, keine fremden Vorlagen). Im Browser mit Testdaten geprüft, noch nicht unter Windows.

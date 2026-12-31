@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { t, type Lang } from './i18n';
 import { areaOf } from './nav';
 import { go } from './pages/home';
-import { Icon } from './pages/common';
+import { Sprite } from './pages/common';
 
 /** [Zielseite, Textschlüssel, zusätzliche Suchwörter] */
 const FEATURES: [string, string, string][] = [
@@ -47,7 +47,7 @@ export function Search({ lang, pages, close }: { lang: Lang; pages: string[]; cl
             else if (e.key === 'ArrowUp') { e.preventDefault(); setAt(Math.max(at - 1, 0)); }
           }} />
         {hits.map((h, i) => <button key={h.page + h.label} className={i === at ? 'sel' : ''} data-area={areaOf(h.page).id} onClick={() => pick(i)}>
-          <span className="chip"><Icon name={areaOf(h.page).icon} /></span><b>{h.label}</b><small>{t(lang, areaOf(h.page).id)}</small></button>)}
+          <Sprite name={'nav_' + areaOf(h.page).id} w={18} k={1} /><b>{h.label}</b><small>{t(lang, areaOf(h.page).id)}</small></button>)}
         {!hits.length && <p>{t(lang, 'searchNone')}</p>}
       </div>
     </div>
