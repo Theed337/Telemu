@@ -17,6 +17,7 @@ import { Broadcast } from './pages/broadcast';
 import { LiveryOpen } from './pages/liveryopen';
 import { ProfilePage } from './pages/profile';
 import { AssistantPage } from './pages/assistant';
+import { ReportPage } from './pages/report';
 import { RecordsPage } from './pages/records';
 import { Wheel } from './pages/wheel';
 import { Sound } from './pages/sound';
@@ -31,6 +32,7 @@ export const modules: { id: string; group: string; page: ComponentType<PageProps
   { id: 'assistant', group: 'g_plan', page: AssistantPage },
   { id: 'team', group: 'g_plan', page: Team },
   { id: 'setups', group: 'g_plan', page: Setups },
+  { id: 'report', group: 'g_review', page: ReportPage },
   { id: 'records', group: 'g_review', page: RecordsPage },
   { id: 'tracks', group: 'g_review', page: Tracks },
   { id: 'analysis', group: 'g_review', page: Analysis },

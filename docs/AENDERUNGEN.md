@@ -1,5 +1,11 @@
 # Änderungen
 
+**Neu in 0.83.0**
+- Neue Seite „Fahrbericht“: beste Runde, Vergleich mit früher, die drei Kurven mit dem meisten Verlust. Öffnet sich nach einer Fahrt von selbst.
+- Rundenanalyse: „Konstanz je Kurve“ zeigt, wo dein Bremspunkt schwankt. Mit „Trainieren“ sagt der Coach nur diese Kurve an.
+- Nach der Boxenausfahrt meldet Telemu, wenn Reifen und Bremsen warm sind (abschaltbar unter Ansagen).
+- Einstellungen: Datensicherung in eine Datei und wieder einspielen.
+
 **Neu in 0.82.0**
 - Neue Sprachfragen: „Wo komme ich raus?“ (Klassenplatz nach einem Stopp, geschätzt) und „Wo verliere ich die meiste Zeit?“.
 - Neues Overlay „Kurven-Rückmeldung“: nach jeder Kurve Einfahrt- und Scheiteltempo gegen deine Vergleichsrunde.

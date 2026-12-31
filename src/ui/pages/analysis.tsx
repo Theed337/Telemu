@@ -11,6 +11,7 @@ import { Chart } from './chart';
 import { tipText } from '../widgets';
 import { CommunityLaps } from './shared';
 import type { Tip } from '../../core/engine/coach';
+import type { Steady } from '../../core/engine/consistency';
 
 interface Compare { ref: Sample[]; cmp: Sample[]; delta: { d: number; dt: number }[]; corners: Corner[] }
 type Opt = { id: number; label: string };
@@ -36,6 +37,13 @@ export function Analysis({ lang, state, refresh }: PageProps) {
     if (own) { setSessionId(own.id); setPicked([own.id]); }
   });
   useEffect(() => { void load(); }, []);
+  const [steady, setSteady] = useState<{ track: string; rows: Steady[] } | null>(null);
+  useEffect(() => { setSteady(null); if (sessionId) void call<{ track: string; rows: Steady[] } | null>('consistency', sessionId).then(setSteady); }, [sessionId]);
+  const train = (d: number | null) => {
+    const focus = { ...state.settings.focus };
+    if (d === null) delete focus[steady!.track]; else focus[steady!.track] = d;
+    void call('setSettings', d === null ? { focus } : { focus, coachVoice: true }).then(refresh);
+  };
   // Coach: beste und letzte Runde gleich vergleichen, ohne dass man etwas wählen muss
   useEffect(() => {
     if (!sessionId) return;
@@ -85,6 +93,14 @@ export function Analysis({ lang, state, refresh }: PageProps) {
           `${c.n}${c.dir ? ` · ${t(lang, 'say_' + c.dir)}` : ''}`, `${c.d} m`, c.gear, `${c.kmh} km/h`,
           c.started ? `${new Date(c.started).toLocaleString(lang, { dateStyle: 'short', timeStyle: 'short' })}${c.time ? ` · ${fmtTime(c.time)}` : ''}` : '–'])} />
         <p><small>{t(lang, 'bcNote')}</small></p>
+      </Card>}
+      {!!steady?.rows.length && <Card title={`${t(lang, 'steady')} · ${where}`} tag={t(lang, 'calculated')} wide>
+        <Table head={[t(lang, 'bcCorner'), t(lang, 'bcBrake'), t(lang, 'stSpread'), t(lang, 'stLoss'), '']} rows={steady.rows.slice(0, 8).map((c) => {
+          const on = state.settings.focus[steady.track] === c.d;
+          return [c.n, `${c.d} m`, `± ${c.spread} m`, `${c.loss.toFixed(2)} s`,
+            <button className={on ? 'primary' : ''} onClick={() => train(on ? null : c.d)}>{t(lang, on ? 'stStop' : 'stTrain')}</button>];
+        })} />
+        <p><small>{t(lang, 'stNote')}</small></p>
       </Card>}
       <Card title={where ? `${t(lang, 'coach')} · ${where}` : t(lang, 'coach')} tag={t(lang, 'calculated')} wide>
         {!help && <p>{t(lang, 'coachWait')}</p>}

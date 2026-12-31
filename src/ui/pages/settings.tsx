@@ -26,6 +26,11 @@ export function Settings({ state, lang, refresh }: PageProps) {
         <button onClick={() => call('openDataDir')}>{t(lang, 'dataDir')}</button>
         {state.sourceError && <p className="bad">{state.sourceError}</p>}
       </Card>
+      <Card title={t(lang, 'backupTitle')}>
+        <p>{t(lang, 'backupText')}</p>
+        <button className="primary" onClick={() => call('backupExport')}>{t(lang, 'backupSave')}</button>
+        <button onClick={() => call('backupImport')}>{t(lang, 'backupLoad')}</button>
+      </Card>
       <Card title={t(lang, 'legalTitle')}>
         <label className="row"><input type="checkbox" checked={s.iracingOk} onChange={(e) => set({ iracingOk: e.target.checked })} />{t(lang, 'iracingOk')}</label>
         <p><small>{t(lang, 'disclaimer')}</small></p>

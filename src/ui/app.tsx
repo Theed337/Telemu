@@ -1,4 +1,5 @@
 import { answer } from '../core/engine/ask';
+import { cornerVerdict } from '../core/engine/cornerFeedback';
 import { pitStage } from '../core/engine/pitReminder';
 import { beeps } from './sound';
 import { utterance } from './speech';
@@ -119,7 +120,8 @@ function App() {
     const length = snap!.frame.session?.trackLength ?? 0;
     const note = length ? dueNote(notes, me.lapDist, me.speedKmh, length, state.settings.coachLead) : null;
     const key = note ? `${me.lap}:${note.n}` : '';
-    if (!note || key === called.current || (state.settings.coachVoiceLossOnly && !note.tip)) return;
+    const focus = state.settings.focus[snap!.frame.session!.track];
+    if (!note || key === called.current || (focus === undefined ? state.settings.coachVoiceLossOnly && !note.tip : Math.abs(note.d - focus) > 150)) return;
     const sec = ((note.d - me.lapDist + length) % length) / (me.speedKmh / 3.6);
     // Läuft noch etwas anderes, kurz warten; wird es knapp, hat die Kurve Vorrang
     if (speechSynthesis.speaking && sec > 4) return;
@@ -129,6 +131,20 @@ function App() {
     const text = noteText(state.settings.lang, note, sec < 3.5 ? { ...state.settings.callParts, kmh: false, tip: false } : state.settings.callParts);
     if (text) say(text, false, true);
   }, [me?.lapDist]);
+  // Trainingsziel: nach der gewählten Kurve sagen, wie sie war
+  useEffect(() => {
+    const fb = snap?.cornerFb, focus = state?.settings.focus[snap?.frame.session?.track ?? ''];
+    if (!state?.settings.coachVoice || !fb || focus === undefined || Math.abs(fb.at - focus) > 150) return;
+    const v = cornerVerdict(fb);
+    say(t(state.settings.lang, v.key, [v.value]).replace('✓ ', ''), false, true);
+  }, [snap?.cornerFb?.n, snap?.cornerFb?.at, !!snap?.cornerFb]);
+  useEffect(() => { if (state?.settings.warmCall && (state.settings.speech || state.settings.coachVoice) && snap?.warmAt) say(t(state.settings.lang, 'say_warm'), false, true); }, [snap?.warmAt]);
+  // Session zu Ende: den Fahrbericht zeigen
+  const drove = useRef(false);
+  useEffect(() => {
+    if (snap?.frame.session) { drove.current ||= snap.frame.source === 'live' && (snap.frame.player?.lap ?? 0) > 2; return; }
+    if (drove.current) { drove.current = false; setPage('report'); }
+  }, [!!snap?.frame.session]);
   // Renningenieur: meldet Veränderungen (Runde, Abstände, Schaden …)
   // Rennleitung: Flaggenwechsel und eigene Strafen ansagen
   const race = snap?.race;
@@ -150,7 +166,8 @@ function App() {
     const next = length ? nextNote(notes, me.lapDist, length) : null;
     if (!next) return;
     const sec = next.metres / (me.speedKmh / 3.6), key = `${me.lap}:${next.note.n}`;
-    if (sec > 2 || sec < 0.1 || key === beeped.current) return;
+    const focus = state.settings.focus[snap!.frame.session!.track];
+    if (sec > 2 || sec < 0.1 || key === beeped.current || (focus !== undefined && Math.abs(next.note.d - focus) > 150)) return;
     beeped.current = key;
     beeps(sec, state.settings.beepVolume, state.settings.beepStyle);
   }, [me?.lapDist]);
