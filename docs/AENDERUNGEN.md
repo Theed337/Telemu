@@ -1,5 +1,9 @@
 # Änderungen
 
+**Neu in 0.89.0 – zurück zum gewohnten Aussehen**
+- Oberfläche wieder wie in 0.85.0: erster Pixel-Look, langes Menü, keine Startseite.
+- Die Umgestaltung aus 0.86.0 bis 0.88.0 ist damit zurückgenommen.
+
 **Neu in 0.88.0 – modernes Pixel-Art-Design**
 - Eigene, selbst gezeichnete Pixel-Grafiken: Menü-Icons, Bilder auf der Startseite, Rennwagen.
 - Animierte Rennstrecke bei Nacht auf der Startseite; bei verbundenem Spiel fährt der Wagen schneller.

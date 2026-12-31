@@ -6,7 +6,7 @@ import { segmentTimes } from '../../core/engine/segments';
 import { coastMetres } from '../../core/engine/insights';
 import type { Corner } from '../../core/engine/analysis';
 import type { Sample } from '../../core/types';
-import { Card, Empty, Table } from './common';
+import { Card, Table } from './common';
 import { Chart } from './chart';
 import { tipText } from '../widgets';
 import { CommunityLaps } from './shared';
@@ -129,7 +129,7 @@ export function Analysis({ lang, state, refresh }: PageProps) {
       </Card>
       <CommunityLaps lang={lang} onLoaded={() => void load()} />
       <Card title={t(lang, 'analysis')} tag={t(lang, 'calculated')} wide>
-        {!sessions.length && <Empty icon="analysis" title={t(lang, 'em_laps')} text={t(lang, 'em_laps_d')} />}
+        {!sessions.length && <p>{t(lang, 'empty')}</p>}
         <div className="form">
           <label style={{ gridColumn: '1 / -1' }}>{t(lang, 'pickSession')}<select multiple size={8} value={picked.map(String)} onChange={(e) => setPicked([...e.target.selectedOptions].map((o) => Number(o.value)))}>
             {sessions.map((s) => <option key={s.id} value={s.id}>{fmtDate(lang, s.started)} · {s.track} · {s.className} · {t(lang, 'sess_' + s.type)} · {t(lang, 'lapsN', [s.laps])}{s.best ? ` · ${fmtTime(s.best)}` : ''}{s.source !== 'live' ? ` · ${t(lang, 'src_' + s.source)}` : ''}</option>)}</select></label>

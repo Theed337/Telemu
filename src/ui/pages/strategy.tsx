@@ -1,7 +1,7 @@
 import { t, fmtClock } from '../i18n';
 import { call, type PageProps } from '../bridge';
 import type { SimInput, SimResult } from '../../core/engine/strategy';
-import { Card, More, Table } from './common';
+import { Card, Table } from './common';
 import { useKept } from '../keep';
 
 const fields: [keyof SimInput, string][] = [['durationMin', 'duration'], ['lapTime', 'lapTime'], ['fuelPerLap', 'fuelPerLap'], ['tank', 'tank'], ['vePerLapPct', 'vePerLap'], ['pitLaneSec', 'pitLane'], ['refuelPerSec', 'refuel'], ['tyreSec', 'tyreSec'], ['degPerLap', 'deg'], ['reserveLaps', 'reserve']];
@@ -27,36 +27,32 @@ export function Strategy({ state, snap, lang }: PageProps) {
   };
   return (
     <div className="cards">
+      <Card title={t(lang, 'strategyHow')} wide>
+        <ol><li>{t(lang, 'strategyHow1')}</li><li>{t(lang, 'strategyHow2')}</li><li>{t(lang, 'strategyHow3')}</li></ol>
+      </Card>
+      <Card title={t(lang, 'liveLimits')} wide>
+        <p><small>{t(lang, 'liveLimitsHelp')}</small></p>
+        <div className="form">
+          {(['reserveLaps', 'pitLoss', 'treadLimit', 'tyreFront', 'tyreRear'] as const).map((k) => <label key={k}>{t(lang, k === 'reserveLaps' ? 'reserve' : k === 'pitLoss' ? 'pitLossSet' : k)}<input type="number" min="0" step={k === 'reserveLaps' ? 0.5 : 1} defaultValue={state.settings[k]} onBlur={(e) => void call('setSettings', { [k]: Number(e.target.value) })} /></label>)}
+        </div>
+      </Card>
       <Card title={t(lang, 'strategy')} tag={t(lang, 'estimated')} wide>
         <button onClick={takeLive}>{t(lang, 'fromLive')}</button>
         {filled.length === 0 ? null : <small> {t(lang, 'filledCount', [filled.length])}</small>}
-        <div className="fields">
+        <table className="inputsource"><thead><tr><th>{t(lang, 'value')}</th><th /><th>{t(lang, 'whereFrom')}</th></tr></thead><tbody>
           {fields.map(([key, label]) => (
-            <label key={key} title={t(lang, 'q_' + key)}>
-              <span>{t(lang, label)}<em className={'src' + (LIVE.includes(key) ? ' auto' : '')}>{t(lang, filled.includes(key) ? 'srcFilled' : LIVE.includes(key) ? 'srcAuto' : 'srcOwn')}</em></span>
-              <input type="number" step="any" min="0" value={input[key]} onChange={(e) => { setInput({ ...input, [key]: Number(e.target.value) }); setFilled(filled.filter((x) => x !== key)); }} />
-            </label>
+            <tr key={key}>
+              <td>{t(lang, label)}</td>
+              <td><input type="number" step="any" min="0" aria-label={t(lang, label)} value={input[key]} onChange={(e) => { setInput({ ...input, [key]: Number(e.target.value) }); setFilled(filled.filter((x) => x !== key)); }} /></td>
+              <td><span className={'src' + (LIVE.includes(key) ? ' auto' : '')}>{t(lang, filled.includes(key) ? 'srcFilled' : LIVE.includes(key) ? 'srcAuto' : 'srcOwn')}</span> <small>{t(lang, 'q_' + key)}{key === 'pitLaneSec' && snap?.lmu?.pitSeconds != null ? ' ' + t(lang, 'q_lmuStop', [snap.lmu.pitSeconds.toFixed(1)]) : ''}</small></td>
+            </tr>
           ))}
-        </div>
-        <More title={t(lang, 'whereFrom')}>
-          <table className="inputsource"><tbody>{fields.map(([key, label]) => (
-            <tr key={key}><td><b>{t(lang, label)}</b></td><td><small>{t(lang, 'q_' + key)}{key === 'pitLaneSec' && snap?.lmu?.pitSeconds != null ? ' ' + t(lang, 'q_lmuStop', [snap.lmu.pitSeconds.toFixed(1)]) : ''}</small></td></tr>
-          ))}</tbody></table>
-        </More>
+        </tbody></table>
         <button className="primary" onClick={() => call<SimResult[]>('simulate', input).then(setResult)}>{t(lang, 'calculate')}</button>
         {result && (result.length
           ? <Table head={[t(lang, 'stops'), t(lang, 'tyreChanges'), t(lang, 'laps'), t(lang, 'stintLaps'), t(lang, 'pitTime'), t(lang, 'finish')]}
               rows={result.map((r) => [r.stops, r.tyreChanges, r.laps, r.stintLaps, `${r.stopSec.toFixed(0)} s`, fmtClock(r.lastLapAt)])} />
           : <p>{t(lang, 'noResult')}</p>)}
-        <More title={t(lang, 'strategyHow')}>
-          <ol><li>{t(lang, 'strategyHow1')}</li><li>{t(lang, 'strategyHow2')}</li><li>{t(lang, 'strategyHow3')}</li></ol>
-        </More>
-        <More title={t(lang, 'liveLimits')}>
-        <p><small>{t(lang, 'liveLimitsHelp')}</small></p>
-        <div className="form">
-          {(['reserveLaps', 'pitLoss', 'treadLimit', 'tyreFront', 'tyreRear'] as const).map((k) => <label key={k}>{t(lang, k === 'reserveLaps' ? 'reserve' : k === 'pitLoss' ? 'pitLossSet' : k)}<input type="number" min="0" step={k === 'reserveLaps' ? 0.5 : 1} defaultValue={state.settings[k]} onBlur={(e) => void call('setSettings', { [k]: Number(e.target.value) })} /></label>)}
-        </div>
-        </More>
       </Card>
     </div>
   );

@@ -3,7 +3,6 @@ import { CameraPage } from './pages/camera';
 import { CommunityPage } from './pages/community';
 import type { ComponentType } from 'react';
 import type { PageProps } from './bridge';
-import { Home } from './pages/home';
 import { Dashboard } from './pages/dashboard';
 import { Strategy } from './pages/strategy';
 import { Analysis } from './pages/analysis';
@@ -25,7 +24,6 @@ import { Wheel } from './pages/wheel';
 import { Sound } from './pages/sound';
 
 export const modules: { id: string; group: string; page: ComponentType<PageProps> }[] = [
-  { id: 'home', group: 'g_drive', page: Home },
   { id: 'dashboard', group: 'g_drive', page: Dashboard },
   { id: 'overlays', group: 'g_drive', page: Overlays },
   { id: 'sound', group: 'g_drive', page: Sound },

@@ -1,6 +1,5 @@
 /** Lackierungs-Editor: Teile links, Auto in der Mitte, Werkzeuge in Reitern rechts, Speichern unten. */
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
-import { Icon } from './common';
 import { t } from '../i18n';
 import { call, type PageProps } from '../bridge';
 import { encodeTga } from '../../core/livery/tga';
@@ -12,7 +11,7 @@ import { FILL_PATTERNS, fillPattern, type Fill } from '../livery/patterns';
 import { keptRef, useKept } from '../keep';
 
 type Tab = 'color' | 'material' | 'pattern' | 'images' | 'sponsors' | 'paint' | 'presets';
-const TABS: [Tab, string][] = [['color', 'lv_color'], ['material', 'lv_material'], ['pattern', 'lv_pattern'], ['images', 'lv_images'], ['sponsors', 'lv_sponsors'], ['paint', 'lv_paint'], ['presets', 'lv_presets']];
+const TABS: [Tab, string][] = [['color', '🎨'], ['material', '✨'], ['pattern', '▦'], ['images', '🖼'], ['sponsors', '🏷'], ['paint', '🖌'], ['presets', '☆']];
 type Sym = 'off' | 'h' | 'v';
 interface Drag { mode: 'move' | 'brush' | 'rotate' | 'scale'; ids: number[]; dx: number; dy: number; last: [number, number] }
 const QUICK = ['#ffffff', '#c9ced6', '#8b929c', '#4b515a', '#1f2328', '#000000', '#e10600', '#a5101c', '#ff6a13', '#ffb000', '#ffe600', '#b7e600', '#22c55e', '#00843d', '#00bfae', '#00a3e0', '#0057b8', '#0b1f4d', '#6d28d9', '#c026d3', '#ff4fa3', '#8b5a2b', '#c2a366', '#d4af37'];
@@ -418,7 +417,7 @@ export function Livery({ lang, state }: PageProps) {
           <button onClick={redo} disabled={!future.length} title={t(lang, 'redo')}>↷</button>
           <button onClick={reset} title={t(lang, 'resetAll')}>{t(lang, 'reset')}</button>
         </div>
-        <div className="ed-tabs">{TABS.map(([k, icon]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); setSelected(0); setPicking(false); }}><Icon name={icon} />{t(lang, 'tab_' + k)}</button>)}</div>
+        <div className="ed-tabs">{TABS.map(([k, icon]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); setSelected(0); setPicking(false); }}><span>{icon}</span>{t(lang, 'tab_' + k)}</button>)}</div>
         <div className="ed-body">
           {tab === 'color' && <>
             <small className="ed-cap">{t(lang, 'quick')}</small>

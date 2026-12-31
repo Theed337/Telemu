@@ -13,10 +13,23 @@ export const TOUR: Help[] = [
   { title: ['iRacing und Assetto Corsa EVO', 'iRacing and Assetto Corsa EVO'], body: [
     ['Telemu erkennt selbst, welches Spiel läuft. Einstellen musst du dort voraussichtlich nichts: Spiel starten und auf die Strecke gehen.', 'Telemu detects the running game by itself. You should not need to set anything there: start the game and go on track.'],
     ['Beide sind noch nicht im echten Spiel geprüft, und nicht jede Funktion ist dort verfügbar. Oben in der App steht, was fehlt.', 'Neither has been tested in the real game yet, and not every feature is available there. The app shows what is missing.']] },
-  { title: ['So findest du alles', 'How to find everything'], body: [
-    ['Links stehen wenige große Bereiche. Oben auf jeder Seite wählst du mit den Reitern, was du genau willst.', 'On the left are a few big areas. The tabs at the top of each page pick what exactly you want.'],
-    ['Du findest etwas nicht? Drücke Strg und K und tippe ein Wort, zum Beispiel „tanken“ oder „Video“.', 'Cannot find something? Press Ctrl and K and type a word, for example “fuel” or “video”.'],
-    ['Oben rechts erklärt „?“ immer die Seite, auf der du gerade bist.', 'The “?” at the top right always explains the page you are on.']] },
+  { title: ['Tabs: Fahren', 'Tabs: Drive'], body: [
+    ['Dashboard: deine Live-Werte als Kacheln.', 'Dashboard: your live values as tiles.'],
+    ['Kamera & Tracking: Kopfbewegungen ins Spiel und FOV passend zum Sitzabstand.', 'Camera & tracking: head movement into the game and FOV matching your seat distance.'],
+    ['Overlays & OBS: Anzeigen über dem Spiel oder im Stream.', 'Overlays & OBS: displays on top of the game or in your stream.'],
+    ['Broadcast & Baukasten: für Streamer und Kommentatoren.', 'Broadcast & builder: for streamers and commentators.']] },
+  { title: ['Tabs: Planen', 'Tabs: Plan'], body: [
+    ['Strategie: wie oft und wann du an die Box musst.', 'Strategy: how often and when you have to pit.'],
+    ['Team-Stints: Fahrerwechsel für Langstrecke planen.', 'Team stints: plan driver changes for endurance races.'],
+    ['Setups: Setupdateien vergleichen und sichern (LMU).', 'Setups: compare and back up setup files (LMU).']] },
+  { title: ['Tabs: Auswerten', 'Tabs: Review'], body: [
+    ['Strecken & Training und Rundenanalyse: wo du Zeit verlierst.', 'Tracks & training and lap analysis: where you lose time.'],
+    ['Rennarchiv und Fahrerprofil: deine gespeicherten Sessions und deine Entwicklung.', 'Race archive and driver profile: your stored sessions and your progress.'],
+    ['Aufzeichnungen: Telemetrie-Dateien aus LMU einlesen.', 'Recordings: import LMU telemetry files.']] },
+  { title: ['Tabs: Gestalten und Gemeinsam', 'Tabs: Create and community'], body: [
+    ['Lackierungen: eigene Lackierungen für LMU. Lenkrad-Dash: eine Anzeige für Handy, Tablet oder zweiten Bildschirm.', 'Liveries: your own LMU liveries. Wheel dash: a display for phone, tablet or second screen.'],
+    ['Community: Freunde, Teams, Liga und Events. Einstellungen: Sprache, Farben, Updates, Demo-Modus.', 'Community: friends, teams, league and events. Settings: language, colours, updates, demo mode.'],
+    ['Oben rechts erklärt „?“ immer den Tab, auf dem du gerade bist.', 'The “?” at the top right always explains the tab you are on.']] },
 ];
 
 export const PAGES: Record<string, Text2[]> = {
@@ -48,7 +61,6 @@ export const PAGES: Record<string, Text2[]> = {
   archive: [['Alle gespeicherten Sessions mit Runden, Zeiten, Verbrauch und Profil. Sessions kannst du hier auch löschen.', 'All stored sessions with laps, times, consumption and tread. You can also delete sessions here.']],
   assistant: [['Fragen während der Fahrt per Sprache: feste Fragen auf deinem PC, freie Fragen mit deinem kostenlosen Groq-Schlüssel.', 'Ask by voice while driving: fixed questions on your PC, free questions with your free Groq key.']],
   clips: [['Speichert beim Fahren kurze Videos von Rennmomenten oder auf Knopfdruck. Von hier aus ansehen, als Datei oder hochkant für Reels, TikTok und Shorts speichern. Hochladen machst du selbst.', 'Saves short videos of race moments or on a button press. Watch them here and save them as a file or vertically for Reels, TikTok and Shorts. You upload them yourself.']],
-  home: [['Hier startest du. Die großen Knöpfe führen zu den Bereichen, darunter siehst du, was noch fehlt, um startklar zu sein.', 'You start here. The big buttons lead to the areas; below you see what is still missing.']],
   report: [['Zeigt deine letzte Session: beste Runde, Vergleich mit früher und die drei Kurven mit dem meisten Verlust. Öffnet sich nach einer Fahrt von selbst.', 'Shows your last session: best lap, comparison with earlier ones and the three corners losing most time. Opens by itself after a drive.']],
   records: [['Deine schnellste gültige Runde je Strecke und Klasse mit Auto und Datum. „Kopieren“ legt die Zeile zum Weiterschicken in die Zwischenablage.', 'Your fastest valid lap per track and class. Copy puts the line on the clipboard.']],
   profile: [['Eigene Bewertung aus deinem Archiv: Konstanz, Tempo und saubere Runden. Kein offizielles Rating. Zählt ab 5 Runden je Strecke und Klasse.', 'Your own rating from your archive: consistency, pace and clean laps. Not an official rating. Needs 5 laps per track and class.']],

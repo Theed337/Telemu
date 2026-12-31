@@ -3,14 +3,14 @@ import { t, fmtTime } from '../i18n';
 import { call, type PageProps } from '../bridge';
 import type { Report } from '../../core/engine/report';
 import { tipText } from '../widgets';
-import { Card, Empty } from './common';
+import { Card } from './common';
 
 /** Fahrbericht zur letzten Session. */
 export function ReportPage({ lang, snap }: PageProps) {
   const [r, setReport] = useState<Report | null | undefined>(undefined);
   useEffect(() => { void call<Report | null>('report').then(setReport); }, [snap?.frame.player?.lap, !!snap?.frame.session]);
   if (r === undefined) return null;
-  if (!r) return <div className="cards"><Card title={t(lang, 'report')} wide><Empty icon="report" title={t(lang, 'em_drives')} text={t(lang, 'repNone')} /></Card></div>;
+  if (!r) return <div className="cards"><Card title={t(lang, 'report')} wide><p>{t(lang, 'repNone')}</p></Card></div>;
   const diff = r.best && r.before ? r.best - r.before : null;
   return (
     <div className="cards stack">

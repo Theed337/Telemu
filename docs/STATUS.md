@@ -174,3 +174,6 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 
 ## 0.88.0 Design 'modernes Pixel-Art'
 - src/ui/theme.css, Grafiken aus tools/pixelart.py (eigene Werke, keine fremden Vorlagen). Im Browser mit Testdaten geprüft, noch nicht unter Windows.
+
+## 0.89.0 Oberfläche auf Stand 0.85.0 zurückgesetzt
+- Auf Wunsch: src und tools wie 0.85.0; 0.86.0-0.88.0 bleiben in der Git-Historie.

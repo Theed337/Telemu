@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { makeCode } from '../../core/relay/protocol';
 import { call, type PageProps } from '../bridge';
-import { Card, More, Stat } from './common';
+import { Card, Stat } from './common';
 import { TRACK_DEFAULTS, TRACK_IDLE, distanceFor, phoneUrl, screenSize, type TrackSettings, type TrackStatus } from '../../core/tracking';
 
 type Status = TrackStatus & { model: boolean };
@@ -62,7 +62,6 @@ export function CameraPage({ state, lang, refresh }: PageProps) {
       </Card>
 
       <Card title={L('So dreht sich die Kamera im Spiel mit deinem Kopf', 'Make the game camera follow your head')} wide>
-        <More title={L('Anleitung zeigen (einmal einrichten)', 'Show the guide (set up once)')}>
         <p>{L('Der QR-Code allein reicht nicht: Er bringt nur das Handybild zu Telemu. Damit das Spiel deinen Kopf mitbekommt, braucht es noch OpenTrack (kostenlos) und einen Haken in LMU.', 'The QR code alone is not enough: it only brings the phone video to Telemu. For the game to follow your head you also need OpenTrack (free) and one switch in LMU.')}</p>
         <p><code>{L('Handy → Telemu → OpenTrack → LMU', 'Phone → Telemu → OpenTrack → LMU')}</code></p>
         <p><b>{L('A. Nur einmal einrichten', 'A. Set up once')}</b></p>
@@ -86,7 +85,6 @@ export function CameraPage({ state, lang, refresh }: PageProps) {
           <li>{L('Wackelt: „Glättung“ und „Totzone“ erhöhen, Handy fest montieren, für Licht von vorn sorgen.', 'Shaky: raise “Smoothness” and “Deadzone”, fix the phone firmly, light your face from the front.')}</li>
           <li>{L('Im Spiel passiert nichts, in OpenTrack schon: TrackIR in LMU prüfen und LMU nach dem OpenTrack-Start neu starten.', 'OpenTrack moves but the game does not: check TrackIR in LMU and restart LMU after starting OpenTrack.')}</li>
         </ul>
-        </More>
       </Card>
 
       <Card title="Head-Tracking">
