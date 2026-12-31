@@ -1,4 +1,6 @@
 import { answer } from '../core/engine/ask';
+import { AREAS, areaOf } from './nav';
+import { Search } from './search';
 import { Moments } from '../core/engine/moments';
 import { recState, saveMoment, startRec, stopRec } from './clips';
 import { cornerVerdict } from '../core/engine/cornerFeedback';
@@ -13,7 +15,7 @@ import { dueNote, nextNote } from '../core/engine/coach';
 import { RIG_MAP, readInputs } from '../core/rig';
 import { readDevices } from './devices';
 import { noteText } from './widgets';
-import { Fragment, useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { call, onSnapshot, type AppState } from './bridge';
 import { t , type Lang } from './i18n';
 import { HelpDialog, Intro, IracingRisk, Welcome } from './help';
@@ -46,13 +48,20 @@ function UpdateDialog({ state, live }: { state: AppState; live: boolean }) {
 function App() {
   const [state, setState] = useState<AppState | null>(null);
   const [snap, setSnap] = useState<Snapshot | null>(null);
-  const [page, setPage] = useState(location.hash.slice(1) || 'dashboard');
+  const [page, setPage] = useState(location.hash.slice(1) || 'home');
   const refresh = () => call<AppState>('state').then(setState);
   useEffect(() => {
     void refresh();
     const timer = setInterval(refresh, 2000);
     const off = onSnapshot(setSnap);
     return () => { clearInterval(timer); off(); };
+  }, []);
+  const [search, setSearch] = useState(false);
+  useEffect(() => {
+    const to = (e: Event) => setPage((e as CustomEvent<string>).detail), find = () => setSearch(true);
+    const key = (e: KeyboardEvent) => { if (e.ctrlKey && e.key.toLowerCase() === 'k') { e.preventDefault(); setSearch(true); } };
+    window.addEventListener('telemu-go', to); window.addEventListener('telemu-search', find); window.addEventListener('keydown', key);
+    return () => { window.removeEventListener('telemu-go', to); window.removeEventListener('telemu-search', find); window.removeEventListener('keydown', key); };
   }, []);
   // Sprachausgabe: jede neue Warnung einmal vorlesen (Windows-Stimmen, offline)
   const speak = snap?.advice.filter((a) => a.level !== 'info').map((a) => a.id).join() ?? '';
@@ -235,7 +244,8 @@ function App() {
   // Seiten, die nur mit LMU etwas tun, verschwinden bei iRacing und AC EVO
   const other = (snap?.frame.session ? snap.frame.game : state.settings.game === 'auto' || state.settings.game === 'lmu' ? 'lmu' : state.settings.game) !== 'lmu';
   const shown = modules.filter((m) => !other || !['setups', 'recordings', ...((snap?.frame.session ? snap.frame.game : state.settings.game) === 'iracing' ? [] : ['livery'])].includes(m.id));
-  const Page = (shown.find((m) => m.id === page) ?? shown[0]).page;
+  const active = shown.find((m) => m.id === page) ?? shown[0], Page = active.page, current = active.id;
+  const area = areaOf(current), tabs = area.pages.filter((p) => shown.some((m) => m.id === p));
   const link = state.settings.demo ? null : snap?.link ?? null;
   const connected = !!snap?.frame.session || link?.state === 'noSession';
   const diag = link && state ? `${t(state.settings.lang, 'l_diag')}: ${link.state} · code ${link.code ?? '–'} · game ${link.gameVersion ?? '–'} · cars ${link.vehicles ?? '–'} · v${state.version}${link.error ? ' · ' + link.error : ''}` : '';
@@ -248,19 +258,19 @@ function App() {
       {!tour && !noIracing && !state.settings.iracingOk && !state.settings.demo && (snap?.iracingAsk || state.settings.game === 'iracing') && (
         <IracingRisk lang={state.settings.lang} accept={() => call('setSettings', { iracingOk: true }).then(refresh)} decline={() => setNoIracing(true)} />
       )}
+      {search && <Search lang={lang} pages={shown.map((m) => m.id)} close={() => setSearch(false)} />}
       <nav>
         <h1>TELE<span>MU</span></h1>
-        {shown.map((m, i) => (
-          <Fragment key={m.id}>
-            {m.group !== shown[i - 1]?.group && <h3>{t(lang, m.group)}</h3>}
-            <button className={m.id === page ? 'active' : ''} onClick={() => setPage(m.id)}><Icon name={m.id} />{t(lang, m.id)}</button>
-          </Fragment>
-        ))}
+        <button className="find" onClick={() => setSearch(true)}><Icon name="search" />{t(lang, 'searchNav')}</button>
+        {AREAS.map((a) => {
+          const first = a.pages.find((p) => shown.some((m) => m.id === p));
+          return first && <button key={a.id} data-area={a.id} className={a.id === area.id ? 'active' : ''} onClick={() => setPage(first)}><span className="chip"><Icon name={a.icon} /></span>{t(lang, a.id)}</button>;
+        })}
         <div className={'status ' + (connected ? 'on' : '')}>{t(lang, connected ? 'connected' : snap?.gameRunning ? 'gameStarting' : 'disconnected')}</div>
         <small>v{state.version}</small>
         {['available', 'downloading', 'ready'].includes(state.update.status) && <small>{t(lang, 'up_' + state.update.status, [state.update.version, state.update.percent])}</small>}
       </nav>
-      <main>
+      <main data-area={area.id}>
         <header className={'gamebar' + (game ? ' live' : '')}>
           <b>{game ? t(lang, 'g_' + game) : t(lang, state.settings.demo ? 'barDemo' : snap?.gameRunning ? 'gameStarting' : 'barNone')}</b>
           {game && <span>{snap?.frame.session ? snap.frame.session.track.replace(/ · (iRacing|AC EVO)$/, '') : t(lang, 'barMenu')}</span>}
@@ -285,6 +295,11 @@ function App() {
               : <small>{diag}</small>}
           </div>
         )}
+        {current !== 'home' && <div className="pagehead">
+          <span className="chip"><Icon name={area.icon} size={24} /></span>
+          <div><h1>{t(lang, 'tab_p_' + current)}</h1><p>{t(lang, 'd_' + current)}</p></div>
+        </div>}
+        {tabs.length > 1 && <div className="pagetabs">{tabs.map((p) => <button key={p} className={p === current ? 'sel' : ''} onClick={() => setPage(p)}>{t(lang, 'tab_p_' + p)}</button>)}</div>}
         <Page state={state} snap={snap} lang={lang} refresh={refresh} />
       </main>
     </div>

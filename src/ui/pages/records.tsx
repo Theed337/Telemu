@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { t, fmtTime } from '../i18n';
 import { call, type PageProps } from '../bridge';
 import type { Profile } from '../../core/engine/profile';
-import { Card, Table } from './common';
+import { Card, Empty, Table } from './common';
 
 /** Die schnellste eigene gültige Runde je Strecke und Klasse, zum schnellen Nachsehen. */
 export function RecordsPage({ lang }: PageProps) {
@@ -19,7 +19,7 @@ export function RecordsPage({ lang }: PageProps) {
   return (
     <div className="cards">
       <Card title={t(lang, 'records')} wide>
-        {!list.length ? <p>{t(lang, 'recordsNone')}</p> : <>
+        {!list.length ? <Empty icon="records" title={t(lang, 'recordsNone')} text={t(lang, 'em_records_d')} /> : <>
           <div className="toolbar"><input value={find} placeholder={t(lang, 'recordsFind')} onChange={(e) => setFind(e.target.value)} /></div>
           <Table head={[t(lang, 'track'), t(lang, 'class'), t(lang, 'best'), t(lang, 'vehicle'), t(lang, 'date'), '']} rows={shown.map((r) => [
             r.track, r.className, <b>{fmtTime(r.best)}</b>, r.vehicle, date(r.date),

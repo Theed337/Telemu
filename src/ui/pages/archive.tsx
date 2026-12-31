@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { t, fmt, fmtTime, fmtDate } from '../i18n';
 import { call, type PageProps } from '../bridge';
 import type { LapRow, SessionRow } from '../../core/storage';
-import { Card, Stat, Table } from './common';
+import { Card, Empty, Stat, Table } from './common';
 import { Chart } from './chart';
 
 export function Archive({ lang }: PageProps) {
@@ -40,7 +40,7 @@ export function Archive({ lang }: PageProps) {
           <Table head={['', t(lang, 'date'), t(lang, 'track'), t(lang, 'session'), t(lang, 'vehicle'), t(lang, 'source'), t(lang, 'laps'), t(lang, 'best'), '']}
             rows={sessions.map((s) => [<input type="checkbox" checked={marked.includes(s.id)} onChange={() => mark(s.id)} />, fmtDate(lang, s.started), s.track, t(lang, 'sess_' + s.type), s.vehicle, s.source, s.laps, fmtTime(s.best),
               <span className="row-actions"><button onClick={() => show(s)}>▸</button><button className="danger" title={t(lang, 'delete')} onClick={() => void remove([s.id])}>✕</button></span>])} />
-        </> : <p>{t(lang, 'empty')}</p>}
+        </> : <Empty icon="archive" title={t(lang, 'em_drives')} text={t(lang, 'em_drives_d')} />}
       </Card>
       {open && <Card title={`#${open.id} ${open.track}`} wide>
         <div className="grid">

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { t, fmt, fmtTime } from '../i18n';
 import { call, type PageProps } from '../bridge';
 import type { Training } from '../../core/engine/training';
-import { Card, Stat, Table } from './common';
+import { Card, Empty, Stat, Table } from './common';
 
 interface TrackRow { track: string; className: string; laps: number; best: number | null }
 const readNote = (k: string) => { try { return localStorage.getItem('note:' + k) ?? ''; } catch { return ''; } };
@@ -27,7 +27,7 @@ export function Tracks({ lang }: PageProps) {
         {rows.length
           ? <Table head={[t(lang, 'track'), t(lang, 'class'), t(lang, 'laps'), t(lang, 'best'), '']}
               rows={rows.map((r, i) => [r.track, r.className, r.laps, fmtTime(r.best), <button className={i === pick ? 'primary' : ''} onClick={() => setPick(i)}>▸</button>])} />
-          : <p>{t(lang, 'empty')}</p>}
+          : <Empty icon="tracks" title={t(lang, 'em_drives')} text={t(lang, 'em_tracks_d')} />}
       </Card>
       {row && <Card title={t(lang, 'notes')}>
         <textarea rows={8} value={note} placeholder={t(lang, 'notesHint')} onChange={(e) => { setNote(e.target.value); try { localStorage.setItem('note:' + key, e.target.value); } catch { /* nicht gespeichert */ } }} />

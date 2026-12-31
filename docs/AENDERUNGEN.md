@@ -1,5 +1,13 @@
 # Änderungen
 
+**Neu in 0.86.0 – alles neu aufgeräumt**
+- Neue Startseite mit großen Knöpfen und „Startklar“-Liste.
+- Menü: 9 Bereiche mit Reitern statt 21 Einträgen, jede Seite erklärt sich in einem Satz.
+- Suche nach Funktionen (Strg+K).
+- Neues Design: Schrift Manrope, neue Farben, Linien-Icons, Schalter statt Häkchen.
+- Overlays als Karten mit Erklärung; Ansagen mit drei Hauptschaltern; Selteneres eingeklappt.
+- Freundliche Hinweise auf leeren Seiten.
+
 **Neu in 0.85.0**
 - Clips: Webcam kann mit ins Video. Vorher einschalten, Kamera, Position und Größe wählen, mit Vorschau. Standardmäßig aus.
 

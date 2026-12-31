@@ -1,0 +1,6 @@
+/* Schrift und Form der Overlay-Fenster und Browserquellen */
+@font-face{font-family:'Manrope';font-weight:200 800;src:url(manrope.woff2) format('woff2')}
+@font-face{font-family:'Manrope';font-weight:200 800;src:url(manrope-ext.woff2) format('woff2');unicode-range:U+0100-024F,U+1E00-1EFF,U+20A0-20C0}
+:root{--accent:#3ee6c4}
+body,button{font-family:'Manrope',"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.stat{border-radius:10px}

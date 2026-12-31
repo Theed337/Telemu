@@ -165,3 +165,6 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 - 0.84.0: Clips. Erkennung und Speicherlimit per Test geprüft. Aufnahme, Ton, Export und FPS-Kosten unter Windows mit Spiel noch nicht geprüft. Dreher-Schwelle geschätzt. Ohne Webcam und ohne direktes Hochladen.
 
 - 0.85.0: Webcam in Clips (auf ausdrücklichen Wunsch, nur lokal). Mit Testbild geprüft, mit echter Kamera unter Windows nicht; gleichzeitige Nutzung mit dem Head-Tracking nicht geprüft.
+
+## 0.86.0 Oberfläche überarbeitet
+- Menü (src/ui/nav.ts), Startseite, Suche, neues Aussehen (src/ui/modern.css). Im Browser mit Testdaten geprüft, noch nicht unter Windows.

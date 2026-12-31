@@ -1,13 +1,13 @@
 import { t } from '../i18n';
 import { call, type PageProps } from '../bridge';
-import { Card } from './common';
+import { Card, More } from './common';
 
 export function Settings({ state, lang, refresh }: PageProps) {
   const s = state.settings;
   const set = (patch: object) => call('setSettings', patch).then(refresh);
   return (
     <div className="cards stack">
-      <Card title={t(lang, 'settings')}>
+      <Card title={t(lang, 'setLook')}>
         <label>{t(lang, 'language')}<select value={s.lang} onChange={(e) => set({ lang: e.target.value })}><option value="de">Deutsch</option><option value="en">English</option></select></label>
         <label>{t(lang, 'accent')}<select defaultValue={document.documentElement.dataset.accent ?? ''} onChange={(e) => {
           document.documentElement.dataset.accent = e.target.value;
@@ -31,19 +31,21 @@ export function Settings({ state, lang, refresh }: PageProps) {
         <button className="primary" onClick={() => call('backupExport')}>{t(lang, 'backupSave')}</button>
         <button onClick={() => call('backupImport')}>{t(lang, 'backupLoad')}</button>
       </Card>
-      <Card title={t(lang, 'legalTitle')}>
-        <label className="row"><input type="checkbox" checked={s.iracingOk} onChange={(e) => set({ iracingOk: e.target.checked })} />{t(lang, 'iracingOk')}</label>
-        <p><small>{t(lang, 'disclaimer')}</small></p>
-        <p><small>{t(lang, 'legalUse')}</small></p>
-        <p><small>{t(lang, 'legalMarks')}</small></p>
-      </Card>
-      <Card title={t(lang, 'testTitle')}>
-        <label className="row"><input type="checkbox" checked={s.demo} onChange={(e) => set({ demo: e.target.checked })} />{t(lang, 'demo')}</label>
-        <p><small>{t(lang, 'demoHelp')}</small></p>
-        <h2>{t(lang, 'diagTitle')}</h2>
-        <p>{t(lang, 'diagHelp')}</p>
-        <label className="row"><input type="checkbox" checked={s.diag} onChange={(e) => set({ diag: e.target.checked })} />{t(lang, 'diagOn')}</label>
-        <button onClick={() => call('openDiagDir')}>{t(lang, 'diagOpen')}</button>
+      <Card title={t(lang, 'setExtra')}>
+        <More title={t(lang, 'testTitle')}>
+          <label className="row"><input type="checkbox" checked={s.demo} onChange={(e) => set({ demo: e.target.checked })} />{t(lang, 'demo')}</label>
+          <p><small>{t(lang, 'demoHelp')}</small></p>
+          <h3>{t(lang, 'diagTitle')}</h3>
+          <p><small>{t(lang, 'diagHelp')}</small></p>
+          <label className="row"><input type="checkbox" checked={s.diag} onChange={(e) => set({ diag: e.target.checked })} />{t(lang, 'diagOn')}</label>
+          <button onClick={() => call('openDiagDir')}>{t(lang, 'diagOpen')}</button>
+        </More>
+        <More title={t(lang, 'legalTitle')}>
+          <label className="row"><input type="checkbox" checked={s.iracingOk} onChange={(e) => set({ iracingOk: e.target.checked })} />{t(lang, 'iracingOk')}</label>
+          <p><small>{t(lang, 'disclaimer')}</small></p>
+          <p><small>{t(lang, 'legalUse')}</small></p>
+          <p><small>{t(lang, 'legalMarks')}</small></p>
+        </More>
       </Card>
     </div>
   );

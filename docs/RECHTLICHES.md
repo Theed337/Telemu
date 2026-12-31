@@ -138,7 +138,9 @@ Quelle: https://store.steampowered.com/eula/2399420_eula_0
 
 ## 4. Schriften und Icons
 - [belegt] SIL-OFL-Schriften dürfen mit Software gebündelt werden; Copyright-Hinweis und Lizenz beilegen, Schrift nicht allein verkaufen, bei Änderung reservierte Namen nicht nutzen. https://openfontlicense.org/ofl-faq/
-- [belegt] Lucide-Icons: ISC-Lizenz (Teile MIT), Hinweise beilegen. https://lucide.dev/license . Keine Markenlogos enthalten. https://lucide.dev/brand-logo-statement
+- [belegt] Lucide-Icons: ISC-Lizenz (Teile MIT), Hinweise beilegen. https://lucide.dev/license . 
+- [belegt] Schrift Manrope: SIL Open Font License 1.1, über das Paket @fontsource-variable/manrope gebündelt. https://openfontlicense.org
+Keine Markenlogos enthalten. https://lucide.dev/brand-logo-statement
 - [belegt] LG München I (3 O 17493/20): Google Fonts vom Google-Server ohne Einwilligung verletzt Datenschutzrechte. https://www.gesetze-bayern.de/Content/Document/Y-300-Z-BECKRS-B-2022-N-612 . Also Schriften lokal mitliefern.
 - Tun: Datei `THIRD_PARTY_NOTICES` pflegen.
 

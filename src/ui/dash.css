@@ -67,4 +67,4 @@
 .wdash .f.shape.f-key{background:var(--tile);border-radius:10px}.wdash .f .deckkey{background:transparent}
 .wdash .f .deckkey b{font-family:'Segoe UI',system-ui,sans-serif;font-weight:600;letter-spacing:0}
 .wdash .f .deckkey svg.deckico{width:auto!important;height:46cqh!important;color:var(--c,var(--acc))}
-.wdash .f .deckkey svg.pix{width:auto!important;height:46cqh!important;color:var(--c,var(--acc))}
+.wdash .f .deckkey svg.ic{width:auto!important;height:46cqh!important;color:var(--c,var(--acc))}

@@ -18,7 +18,7 @@ export class OverlayServer {
     this.stop();
     const files: Record<string, [string, string]> = {
       '/overlay': ['overlay.html', 'text/html'], '/overlay.js': ['overlay.js', 'text/javascript'], '/overlay.css': ['overlay.css', 'text/css'], '/apple-touch-icon.png': ['icon.png', 'image/png'],
-      ...Object.fromEntries(['400', 'ext-400', '700', 'ext-700', 'num'].map((w) => [`/pixel-${w}.woff2`, [`pixel-${w}.woff2`, 'font/woff2']])),
+      '/manrope.woff2': ['manrope.woff2', 'font/woff2'], '/manrope-ext.woff2': ['manrope-ext.woff2', 'font/woff2'],
     };
     this.server = createServer((req, res) => {
       const host = (req.headers.host ?? '').replace(/:\d+$/, '');

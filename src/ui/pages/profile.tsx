@@ -2,13 +2,13 @@ import { useEffect, useState } from 'react';
 import { t, fmt, fmtTime, fmtClock } from '../i18n';
 import { call, type PageProps } from '../bridge';
 import type { Profile } from '../../core/engine/profile';
-import { Card, Stat, Table } from './common';
+import { Card, Empty, Stat, Table } from './common';
 
 export function ProfilePage({ lang }: PageProps) {
   const [p, setP] = useState<Profile | null>(null);
   useEffect(() => { void call<Profile>('profile').then(setP); }, []);
   if (!p) return null;
-  if (!p.laps) return <Card title={t(lang, 'profile')} wide><p>{t(lang, 'empty')}</p></Card>;
+  if (!p.laps) return <Card title={t(lang, 'profile')} wide><Empty icon="profile" title={t(lang, 'em_drives')} text={t(lang, 'em_profile_d')} /></Card>;
   const v = (n: number | null) => n ?? '–';
   return (
     <div className="cards">

@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { t } from '../i18n';
 import { call, type PageProps } from '../bridge';
-import { Card } from './common';
+import { Card, More } from './common';
 import { ASK_PHRASES, type AskId } from '../../core/engine/ask';
 import type { VoiceStatus } from '../../main/voiceAsk';
 import type { AiStatus } from '../../main/assistant';
@@ -19,15 +19,15 @@ export function AssistantPage({ lang, state, refresh }: PageProps) {
   const heard = voice.heard;
   return (
     <div className="cards stack">
-      <Card title={t(lang, 'aiWhat')} wide>
-        <p>{t(lang, 'aiIntro', [s.wakeWord])}</p>
-        <ol><li>{t(lang, 'aiHow1', [s.wakeWord])}</li><li>{t(lang, 'aiHow2')}</li><li>{t(lang, 'aiHow3')}</li></ol>
-      </Card>
       <Card title={t(lang, 'askTitle')} wide>
         <label className="row"><input type="checkbox" checked={s.voiceAsk} onChange={(e) => set({ voiceAsk: e.target.checked })} />{t(lang, 'askOn')}</label>
         {s.voiceAsk && <p><b>{t(lang, 'ask_' + voice.state)}</b>{voice.error ? ` (${voice.error === 'nomic' ? t(lang, 'askNoMic') : voice.error === 'nolanguage' ? t(lang, 'askNoLang') : voice.error})` : ''}
           {heard ? ` · ${t(lang, 'askHeard')}: ${heard.what === 'low' ? t(lang, 'askUnsure') : heard.what === 'wake' ? s.wakeWord : heard.what === 'free' ? t(lang, 'askFree') : ASK_PHRASES[heard.what as AskId][lang][0]} (${heard.conf} %)` : ''}</p>}
         <label className="row">{t(lang, 'askWake')} <input value={word} onChange={(e) => setWord(e.target.value)} onBlur={() => set({ wakeWord: word.trim() || 'Hey Telemu' })} /></label>
+        <More title={t(lang, 'aiWhat')}>
+        <p>{t(lang, 'aiIntro', [s.wakeWord])}</p>
+        <ol><li>{t(lang, 'aiHow1', [s.wakeWord])}</li><li>{t(lang, 'aiHow2')}</li><li>{t(lang, 'aiHow3')}</li></ol>
+        </More>
       </Card>
       <Card title={t(lang, 'aiFreeTitle')} wide>
         {ai.keySet ? <>
