@@ -16,6 +16,7 @@ export const ASK_PHRASES = {
   damage: { de: ['habe ich Schaden', 'Schadensbericht'], en: ['do I have damage', 'damage report'] },
   rejoin: { de: ['wo komme ich raus', 'wo komme ich raus wenn ich jetzt reinkomme', 'was passiert wenn ich jetzt in die Box fahre'], en: ['where would I come out', 'if I pit now where do I rejoin'] },
   worst: { de: ['wo verliere ich die meiste Zeit', 'wo verliere ich Zeit'], en: ['where do I lose the most time', 'where am I losing time'] },
+  clip: { de: ['clip das', 'speicher den clip'], en: ['clip that', 'save the clip'] },
 } as const;
 export type AskId = keyof typeof ASK_PHRASES;
 
@@ -58,6 +59,7 @@ export function answer(id: AskId, s: Snapshot, lang: 'de' | 'en'): Answer {
       const tip = s.coach?.tips[0];
       return tip ? say('ans_worst_' + tip.code, tip.n, num(tip.loss), Math.round(tip.value)) : say('ans_needLap');
     }
+    case 'clip': return say('ans_clip');
     case 'damage': return say(p.extra?.partsLost ? 'ans_parts' : (p.extra ? p.extra.dents.some((v) => v > 0) : p.damage > 0) ? 'ans_damage' : 'ans_noDamage');
   }
 }

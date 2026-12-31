@@ -25,6 +25,7 @@ import { consistency } from '../core/engine/consistency';
 import { compareLaps, scatter, type Report } from '../core/engine/report';
 import { WarmUp } from '../core/engine/warmup';
 import { writeBackup, stageRestore, applyRestore } from './backupFile';
+import { listClips, saveClip, readClip, deleteClip, clipPath } from './clips';
 import { rejoin } from '../core/engine/rejoin';
 import { CornerCoach } from '../core/engine/cornerFeedback';
 import { chain, ownBrakePoints, coach, paceNotes, parseReference, type CoachInfo, type ReferenceLap } from '../core/engine/coach';
@@ -75,10 +76,10 @@ let wheelPage = 0, mfdIndex = 0, mfdHeld: string[] = [];
 let diag: DiagRecorder;
 const WIDGETS = ['dash', 'hud', 'telebar', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'brake', 'map', 'spotter', 'tower', 'race', 'averages', 'battle', 'ticker', 'custom', 'session', 'lap', 'pressure', 'weather', 'saving', 'trend', 'duel', 'status', 'timing', 'laps', 'controls', 'chart_tyres', 'chart_pressure', 'chart_brakes', 'chart_env', 'chart_fuel', 'wheel', 'rig', 'phonecam', 'pip', 'coach', 'recommend', 'wear', 'energy', 'coast', 'sectors', 'classbest', 'car', 'engine', 'chassis', 'live', 'mfd', 'deltabar', 'shift', 'line', 'offset', 'pit', 'flag', 'forecast', 'tyreplus', 'damage', 'cornerfb', 'tyrestop'] as const;
 interface Settings {
-  lang: 'de' | 'en'; demo: boolean; diag: boolean; mapNames: boolean; lineHint: boolean; game: GameChoice; iracingOk: boolean; track: TrackSettings; port: number; lan: boolean; reserveLaps: number; pitLoss: number; warmCall: boolean; focus: Record<string, number>; coachVoice: boolean; coachIdeal: boolean; raceLeague: string; raceAutoFcy: boolean; raceSpeed: number; iracingId: string; coachBrake: 'own' | 'best'; cockpit: CockpitSettings; coachVoiceLossOnly: boolean; coachBeep: boolean; coachLead: number; beepVolume: number; voiceVolume: number; beepStyle: string; radio: string[]; mfdPages: string[]; mfdNext: string; mfdPrev: string; voiceName: string; voiceRate: number; voicePitch: number; pitRemind: boolean; voiceAsk: boolean; wakeWord: string; aiOn: boolean; aiKey: string; pitEntry: Record<string, number>; pitExit: Record<string, number>; pitLimit: Record<string, number>; callParts: { dir: boolean; gear: boolean; kmh: boolean; tip: boolean; lift?: boolean }; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; touchDash: DashDesign | null; wheelDash: DashDesign; rigDash: DashDesign; rigMap: RigMap; images: Record<string, string>; lanToken: string; relay: string; communityHost: string; accounts: Record<string, { id: string; secret: string }>; share: boolean; pip: { on: boolean; car: number; code?: string; source: 'none' | 'obs' | 'twitch' | 'cam'; channels: Record<string, string> };
+  lang: 'de' | 'en'; demo: boolean; diag: boolean; mapNames: boolean; lineHint: boolean; game: GameChoice; iracingOk: boolean; track: TrackSettings; port: number; lan: boolean; reserveLaps: number; pitLoss: number; warmCall: boolean; clips: { on: boolean; source: string; audio: boolean; kinds: string[]; button: string; maxGB: number }; focus: Record<string, number>; coachVoice: boolean; coachIdeal: boolean; raceLeague: string; raceAutoFcy: boolean; raceSpeed: number; iracingId: string; coachBrake: 'own' | 'best'; cockpit: CockpitSettings; coachVoiceLossOnly: boolean; coachBeep: boolean; coachLead: number; beepVolume: number; voiceVolume: number; beepStyle: string; radio: string[]; mfdPages: string[]; mfdNext: string; mfdPrev: string; voiceName: string; voiceRate: number; voicePitch: number; pitRemind: boolean; voiceAsk: boolean; wakeWord: string; aiOn: boolean; aiKey: string; pitEntry: Record<string, number>; pitExit: Record<string, number>; pitLimit: Record<string, number>; callParts: { dir: boolean; gear: boolean; kmh: boolean; tip: boolean; lift?: boolean }; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; touchDash: DashDesign | null; wheelDash: DashDesign; rigDash: DashDesign; rigMap: RigMap; images: Record<string, string>; lanToken: string; relay: string; communityHost: string; accounts: Record<string, { id: string; secret: string }>; share: boolean; pip: { on: boolean; car: number; code?: string; source: 'none' | 'obs' | 'twitch' | 'cam'; channels: Record<string, string> };
   overlays: Record<string, { on: boolean; bounds?: Electron.Rectangle; scale?: number; opacity?: number; bg?: number; locked?: boolean }>;
 }
-const defaults: Settings = { cockpit: COCKPIT_DEFAULT, lineHint: false, raceLeague: '', raceAutoFcy: false, raceSpeed: 80, iracingId: '', coachBrake: 'own', lang: 'de', demo: false, diag: false, mapNames: false, game: 'auto', iracingOk: false, track: TRACK_DEFAULTS, port: 8642, coachVoice: false, coachIdeal: true, coachVoiceLossOnly: false, coachBeep: false, coachLead: 6, beepVolume: 30, voiceVolume: 100, beepStyle: 'classic', radio: [], mfdPages: MFD_DEFAULT, mfdNext: '', mfdPrev: '', voiceName: '', voiceRate: 1, voicePitch: 1, pitRemind: true, voiceAsk: false, wakeWord: 'Hey Telemu', aiOn: true, aiKey: '', pitEntry: {}, pitExit: {}, pitLimit: {}, callParts: { dir: true, gear: true, kmh: true, tip: true }, lan: false, reserveLaps: 1, pitLoss: 30, warmCall: true, focus: {}, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, touchDash: null, wheelDash: DASH_PRESETS.classic, rigDash: RIG_PRESETS.full, rigMap: RIG_MAP, images: {}, lanToken: '', relay: '', communityHost: '', accounts: {}, share: true, pip: { on: false, car: -1, source: 'obs', channels: {} }, overlays: {} };
+const defaults: Settings = { cockpit: COCKPIT_DEFAULT, lineHint: false, raceLeague: '', raceAutoFcy: false, raceSpeed: 80, iracingId: '', coachBrake: 'own', lang: 'de', demo: false, diag: false, mapNames: false, game: 'auto', iracingOk: false, track: TRACK_DEFAULTS, port: 8642, coachVoice: false, coachIdeal: true, coachVoiceLossOnly: false, coachBeep: false, coachLead: 6, beepVolume: 30, voiceVolume: 100, beepStyle: 'classic', radio: [], mfdPages: MFD_DEFAULT, mfdNext: '', mfdPrev: '', voiceName: '', voiceRate: 1, voicePitch: 1, pitRemind: true, voiceAsk: false, wakeWord: 'Hey Telemu', aiOn: true, aiKey: '', pitEntry: {}, pitExit: {}, pitLimit: {}, callParts: { dir: true, gear: true, kmh: true, tip: true }, lan: false, reserveLaps: 1, pitLoss: 30, warmCall: true, clips: { on: false, source: '', audio: false, kinds: ['damage', 'impact', 'spin', 'overtake', 'lead', 'duel'], button: '', maxGB: 5 }, focus: {}, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, touchDash: null, wheelDash: DASH_PRESETS.classic, rigDash: RIG_PRESETS.full, rigMap: RIG_MAP, images: {}, lanToken: '', relay: '', communityHost: '', accounts: {}, share: true, pip: { on: false, car: -1, source: 'obs', channels: {} }, overlays: {} };
 
 let settings: Settings;
 let inputs: InputState | null = null, inputsAt = 0;
@@ -322,6 +323,8 @@ let coachChecked = 0;
 /** Verlauf der Vergleichsrunde für das Ideallinien-Overlay */
 let lineRef: Sample[] = [];
 const cornerCoach = new CornerCoach();
+let clipAt = 0;
+const clipDir = () => join(dataDir(), 'clips');
 const warmUp = new WarmUp();
 const NO_REF: Sample[] = [];
 /** Vergleichsrunde (eigene Ideal-Runde oder schnellste Runde) und die Hinweise zur zuletzt gefahrenen. */
@@ -763,6 +766,21 @@ const api: Record<string, (...a: any[]) => unknown> = {
     return { track: session.track, className: session.className, vehicle: session.vehicle, started: session.started, laps: laps.length, clean: clean.length,
       best: best?.time ?? null, before: before?.time ?? null, scatter: scatter(clean.map((l) => l.time!)), ...cmp };
   },
+  clipList: () => listClips(clipDir()),
+  clipSave: (kind: string, track: string, ext: string, data: Uint8Array, maxGB: number) => saveClip(clipDir(), String(kind), String(track), ext, data, Math.min(50, Math.max(1, Number(maxGB) || 5)) * 1e9),
+  clipRead: (id: string) => new Uint8Array(readClip(clipDir(), id)),
+  clipDelete: (id: string) => deleteClip(clipDir(), id),
+  clipFolder: () => { mkdirSync(clipDir(), { recursive: true }); return shell.openPath(clipDir()); },
+  async clipExport(id: string) {
+    const source = clipPath(clipDir(), id);
+    const r = await dialog.showSaveDialog(win!, { defaultPath: `Telemu Clip.${id.split('.').pop()}` });
+    if (!r.canceled && r.filePath) copyFileSync(source, r.filePath);
+  },
+  async clipSaveAs(name: string, data: Uint8Array) {
+    const ext = String(name).endsWith('.mp4') ? 'mp4' : 'webm';
+    const r = await dialog.showSaveDialog(win!, { defaultPath: basename(String(name)), filters: [{ name: ext, extensions: [ext] }] });
+    if (!r.canceled && r.filePath) writeFileSync(r.filePath, data);
+  },
   async backupExport() {
     const r = await dialog.showSaveDialog(win!, { defaultPath: `Telemu Sicherung ${new Date().toISOString().slice(0, 10)}.telemu-backup`, filters: [{ name: 'Telemu', extensions: ['telemu-backup'] }] });
     if (r.canceled || !r.filePath) return false;
@@ -1011,6 +1029,7 @@ async function start() {
     save();
     arrangeSoon();
   });
+  globalShortcut.register('Control+Shift+C', () => { clipAt = Date.now(); });
   globalShortcut.register('Control+Shift+PageDown', () => { mfdIndex++; });
   globalShortcut.register('Control+Shift+PageUp', () => { mfdIndex--; });
   globalShortcut.register('Control+Shift+O', () => {
@@ -1027,6 +1046,7 @@ async function start() {
       snapshot.lmu = lmu;
       snapshot.rejoin = rejoin(snapshot.frame, settings.pitLoss, lmu?.pitSeconds ?? null);
       snapshot.cornerFb = cornerCoach.update(snapshot.frame, snapshot.coach ? lineRef : NO_REF, Date.now());
+      snapshot.clipAt = clipAt;
       snapshot.warmAt = warmUp.update(snapshot.frame.player, Date.now());
       const at = snapshot.frame.player, lap = snapshot.frame.session;
       const wantLine = settings.overlays.line?.on || settings.overlays.offset?.on || (settings.lineHint && (settings.overlays.coach?.on || settings.overlays.brake?.on));

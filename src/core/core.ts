@@ -32,6 +32,8 @@ export interface Snapshot {
   cornerFb?: import('./engine/cornerFeedback').CornerFeedback | null;
   /** Zeitpunkt, seit dem Reifen und Bremsen warm sind (0 = noch nicht gemeldet) */
   warmAt?: number;
+  /** Zeitpunkt des Tastendrucks „Clip speichern“ */
+  clipAt?: number;
   /** Boxen-Helfer, vom Hauptprozess ergänzt */
   pit?: import('./engine/pitHelper').PitView | null;
   frame: Frame; plan: FuelPlan | null; advice: Advice[]; laps: Omit<LapRecord, 'samples'>[];

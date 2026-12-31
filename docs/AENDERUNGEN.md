@@ -1,5 +1,10 @@
 # Änderungen
 
+**Neu in 0.84.0**
+- Neue Seite „Clips“: Rennszenen werden bei Schaden, Einschlag, Dreher, Überholen, Führung oder Duell gespeichert, oder per Lenkradknopf, Strg+Umschalt+C oder „Clip das“.
+- Clips ansehen, als Datei oder hochkant (9:16) mit Titel speichern.
+- Die Aufnahme ist aus, bis du sie einschaltest.
+
 **Neu in 0.83.0**
 - Neue Seite „Fahrbericht“: beste Runde, Vergleich mit früher, die drei Kurven mit dem meisten Verlust. Öffnet sich nach einer Fahrt von selbst.
 - Rundenanalyse: „Konstanz je Kurve“ zeigt, wo dein Bremspunkt schwankt. Mit „Trainieren“ sagt der Coach nur diese Kurve an.

@@ -1,4 +1,6 @@
 import { answer } from '../core/engine/ask';
+import { Moments } from '../core/engine/moments';
+import { recState, saveMoment, startRec, stopRec } from './clips';
 import { cornerVerdict } from '../core/engine/cornerFeedback';
 import { pitStage } from '../core/engine/pitReminder';
 import { beeps } from './sound';
@@ -139,6 +141,35 @@ function App() {
     say(t(state.settings.lang, v.key, [v.value]).replace('✓ ', ''), false, true);
   }, [snap?.cornerFb?.n, snap?.cornerFb?.at, !!snap?.cornerFb]);
   useEffect(() => { if (state?.settings.warmCall && (state.settings.speech || state.settings.coachVoice) && snap?.warmAt) say(t(state.settings.lang, 'say_warm'), false, true); }, [snap?.warmAt]);
+  // Clips: aufnehmen, solange eine Session läuft; speichern bei Rennmomenten, Knopf, Tastenkürzel oder Zuruf
+  const clips = state?.settings.clips;
+  const recording = !!clips?.on && !!snap?.frame.session && snap.frame.source === 'live';
+  useEffect(() => {
+    if (!recording) return;
+    void startRec(clips!.source, clips!.audio);
+    // Fenster noch nicht da: später erneut versuchen
+    const again = setInterval(() => { if (!recState.on) void startRec(clips!.source, clips!.audio); }, 10_000);
+    return () => { clearInterval(again); stopRec(); };
+  }, [recording, clips?.source, clips?.audio]);
+  const clipNow = (kind: string) => saveMoment(kind, snap?.frame.session?.track ?? '', clips?.maxGB ?? 5);
+  const moments = useRef(new Moments());
+  useEffect(() => {
+    if (!recording || !snap) return;
+    const found = moments.current.update(snap.frame, Date.now());
+    if (found && clips!.kinds.includes(found)) clipNow(found);
+  }, [snap]);
+  useEffect(() => { if (snap?.clipAt && Date.now() - snap.clipAt < 3000) clipNow('manual'); }, [snap?.clipAt]);
+  useEffect(() => { if (snap?.asked?.id === 'clip' && Date.now() - snap.asked.at < 3000) clipNow('manual'); }, [snap?.asked?.at]);
+  useEffect(() => {
+    if (!recording || !clips!.button) return;
+    let was = true;
+    const timer = setInterval(() => {
+      const is = readInputs(readDevices(), RIG_MAP).pressed.includes(clips!.button);
+      if (is && !was) clipNow('manual');
+      was = is;
+    }, 50);
+    return () => clearInterval(timer);
+  }, [recording, clips?.button, snap?.frame.session?.track]);
   // Session zu Ende: den Fahrbericht zeigen
   const drove = useRef(false);
   useEffect(() => {

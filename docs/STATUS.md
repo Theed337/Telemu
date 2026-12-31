@@ -161,3 +161,5 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 - 0.82.0: Rejoin-Schätzung, Kurven-Rückmeldung, Reifen beim Halt. Rechnung per Test geprüft; im Spiel noch nicht geprüft. Boxenmenü per Sprache nicht gebaut.
 
 - 0.83.0: Fahrbericht, Konstanz und Trainingsziel, Aufwärmhilfe (Bremsen ab 200 °C als Faustwert), Datensicherung. Rechnung und Sicherung per Test geprüft; im Spiel noch nicht geprüft.
+
+- 0.84.0: Clips. Erkennung und Speicherlimit per Test geprüft. Aufnahme, Ton, Export und FPS-Kosten unter Windows mit Spiel noch nicht geprüft. Dreher-Schwelle geschätzt. Ohne Webcam und ohne direktes Hochladen.
