@@ -179,3 +179,5 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 - Auf Wunsch: src und tools wie 0.85.0; 0.86.0-0.88.0 bleiben in der Git-Historie.
 
 - 0.90.0 Programme auf gewählten Bildschirm holen: gebaut, Einheitentests und Oberfläche geprüft; Verschieben echter Fenster unter Windows noch nicht ausprobiert.
+
+- 0.90.1 Seite zurück im Lenkrad-Dash: gebaut; am Handy und im Spiel noch nicht ausprobiert.

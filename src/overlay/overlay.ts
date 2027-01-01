@@ -97,11 +97,11 @@ function pip(s: Snapshot & { pip?: { on: boolean; car: number; source: string; c
 // MFD: Antippen (im Bearbeiten-Modus oder am Handy) blättert weiter
 let mfdLocal = 0;
 if (id === 'mfd') root.addEventListener('pointerdown', () => { mfdLocal++; if (last) es.onmessage?.(last); });
-// Lenkrad-Dash: Antippen blättert, Verstellen an TC/ABS/Bremsbalance wird groß eingeblendet
+// Lenkrad-Dash: Antippen blättert (linkes Drittel zurück, sonst vor), Verstellen an TC/ABS/Bremsbalance wird groß eingeblendet
 let wheelLocal = Number((() => { try { return localStorage.getItem('wheelPage'); } catch { return 0; } })()) || 0;
 let wheelRemote: number | null = null, aidsBefore: Record<string, string> | null = null, last: MessageEvent | null = null;
 const turn = (by: number) => { wheelLocal += by; try { localStorage.setItem('wheelPage', String(wheelLocal)); } catch { /* nur bis zum Neuladen */ } if (last) es.onmessage?.(last); };
-if (id === 'wheel') root.addEventListener('pointerdown', () => turn(1));
+if (id === 'wheel') root.addEventListener('pointerdown', (e) => turn(e.clientX < window.innerWidth / 3 ? -1 : 1));
 const popup = document.createElement('div');
 popup.className = 'wpop';
 let popupTimer = 0;

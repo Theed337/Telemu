@@ -3,7 +3,7 @@ export type DeckKind = 'app' | 'url' | 'keys' | 'media' | 'tele';
 export const DECK_KINDS: DeckKind[] = ['app', 'url', 'keys', 'media', 'tele'];
 export const MEDIA_KEYS = { playpause: 0xb3, next: 0xb0, prev: 0xb1, volup: 0xaf, voldown: 0xae, mute: 0xad } as const;
 export type MediaCmd = keyof typeof MEDIA_KEYS;
-export const TELE_CMDS = ['page', 'mfd', 'edit'] as const;
+export const TELE_CMDS = ['page', 'pageprev', 'mfd', 'edit'] as const;
 
 const NAMED: Record<string, number> = { ctrl: 0x11, strg: 0x11, shift: 0x10, umschalt: 0x10, alt: 0x12, win: 0x5b, space: 0x20, enter: 0x0d, tab: 0x09, esc: 0x1b, up: 0x26, down: 0x28, left: 0x25, right: 0x27, insert: 0x2d, delete: 0x2e, home: 0x24, end: 0x23, pageup: 0x21, pagedown: 0x22, pause: 0x13,
   // Satzzeichen wie auf der deutschen Tastatur, dazu der Ziffernblock

@@ -559,6 +559,7 @@ const api: Record<string, (...a: any[]) => unknown> = {
     else if (act.kind === 'keys') pressKeys(parseKeys(act.value)!);
     else if (act.kind === 'media') pressKeys([MEDIA_KEYS[act.value as MediaCmd]]);
     else if (act.value === 'page') touchPage++;
+    else if (act.value === 'pageprev') touchPage--;
     else if (act.value === 'mfd') mfdIndex++;
     else setEdit(!edit);
     return '';
@@ -1067,6 +1068,7 @@ async function start() {
   globalShortcut.register('Control+Shift+E', () => setEdit(!edit));
   // Lenkrad-Dash im Fenster auf die nächste Seite blättern
   globalShortcut.register('Control+Shift+D', () => { wheelPage++; });
+  globalShortcut.register('Control+Shift+A', () => { wheelPage--; });
   globalShortcut.register('Control+Shift+K', () => {
     settings.cockpit = { ...settings.cockpit, layout: LAYOUTS[(LAYOUTS.indexOf(settings.cockpit.layout) + 1) % LAYOUTS.length] };
     save();
