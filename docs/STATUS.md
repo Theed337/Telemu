@@ -208,3 +208,4 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 - 0.106.0: Dashboard-Vorlagen Ring, Bogen, Retro-LCD. Mit Demodaten im Browser angesehen, nicht auf Windows/im Spiel geprüft.
 - 0.107.0: 30 Dash-Vorlagen in 8 Kategorien mit Vorschau; mit Beispieldaten im Browser angesehen, nicht unter Windows/im Spiel geprüft.
 - 0.108.0: Licht-Seite mit Ziehen, Farbfeldern und Lampenfarben; im Browser mit Beispiellampen geprüft, nicht mit echten Lampen.
+- 0.109.0: Boxenplan (LMU-REST receivePitMenu/loadPitMenu, Zeilen per Name erkannt; nur mit gefälschtem Server getestet, NICHT im Spiel geprüft), Streckentipps (8 Strecken).

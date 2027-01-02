@@ -123,3 +123,5 @@ nav .search .hits{height:auto;bottom:auto;flex:none;justify-content:flex-start}
 .swpop>div,.addfn>div{position:absolute;z-index:20;top:calc(100% + 4px);left:0;background:var(--bg0,#0d1318);border:2px solid var(--accent);padding:8px;display:flex;flex-direction:column;gap:8px;box-shadow:4px 4px 0 #000}
 .swgrid{display:grid;grid-template-columns:repeat(6,28px);gap:4px}.swgrid button{width:28px;height:28px;min-height:0;padding:0;border:2px solid #0008}.swgrid button.on{border-color:#fff}
 .addfn>summary{cursor:pointer;border:2px solid var(--line,#25303a);padding:6px 12px}.addfn>div{flex-direction:row;flex-wrap:wrap;width:min(640px,70vw)}.addfn fieldset{border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:4px;min-width:140px}
+.toolbar small.pk{min-width:130px}
+.evgroup ul{padding-left:22px}

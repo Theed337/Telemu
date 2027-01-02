@@ -1,5 +1,10 @@
 # Änderungen
 
+**Neu in 0.109.0 – Boxenplan und Streckentipps**
+- Strategie → „Boxenplan (LMU)“: Energie/Sprit (bis ins Ziel, voll, fester Wert), Reifen, Mischung und Reparatur vorab festlegen.
+- Telemu trägt den Plan ins Boxenmenü ein: per Knopf, per Lenkradtaste oder automatisch, sobald du die Box anforderst. Nur mit deinem Haken; noch nicht im Spiel geprüft.
+- Strecken & Training: kurze Tipps für 8 Strecken (aus den Guides von NeotraceMK2) mit Link zum Video und zu Vergleichszeiten.
+
 **Neu in 0.108.0 – Licht neu bedient**
 - Funktionen links in aufklappbaren Gruppen; einzeln oder als ganze Gruppe auf eine Lampe ziehen. Ohne Ziehen geht es über „Funktion auswählen“.
 - 24 Farben zum Anklicken plus eigene Farbe, auf Wunsch je Lampe verschieden.

@@ -91,3 +91,24 @@ export async function focusCar(slot: number, port = 6397): Promise<string> {
   }
   return 'err_lmu';
 }
+
+/** Boxenmenü von LMU lesen (dieselbe lokale Schnittstelle, die das Spiel für seine Menüs nutzt). */
+export async function readPitMenu(port = 6397): Promise<{ host: string; menu: unknown } | null> {
+  for (const host of ['127.0.0.1', '::1']) {
+    const menu = await read(host, port, '/rest/garage/PitMenu/receivePitMenu');
+    if (menu) return { host, menu };
+  }
+  return null;
+}
+/** Boxenmenü setzen. Nur nach ausdrücklicher Zustimmung aufrufen. */
+export function writePitMenu(host: string, rows: unknown, port = 6397): Promise<boolean> {
+  const body = JSON.stringify(rows);
+  return new Promise((resolve) => {
+    const req = request({ host, port, path: '/rest/garage/PitMenu/loadPitMenu', method: 'POST', timeout: 2000, headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) } },
+      (res) => { res.resume(); resolve((res.statusCode ?? 0) >= 200 && (res.statusCode ?? 0) < 300); });
+    req.on('timeout', () => req.destroy());
+    req.on('error', () => resolve(false));
+    req.on('close', () => resolve(false));
+    req.end(body);
+  });
+}

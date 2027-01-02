@@ -1,5 +1,5 @@
 /** Funktionen, die sich auf Lenkradknöpfe legen lassen. */
-export const WHEEL_ACTIONS = ['dashNext', 'dashPrev', 'overlays', 'volUp', 'volDown', 'voice', 'spotter', 'coach', 'warm', 'mediaPlay', 'mediaNext', 'mediaPrev'] as const;
+export const WHEEL_ACTIONS = ['dashNext', 'dashPrev', 'overlays', 'volUp', 'volDown', 'voice', 'spotter', 'coach', 'warm', 'mediaPlay', 'mediaNext', 'mediaPrev', 'pitPlan'] as const;
 export type WheelAction = (typeof WHEEL_ACTIONS)[number];
 export type WheelKeys = Partial<Record<WheelAction, string>>;
 
