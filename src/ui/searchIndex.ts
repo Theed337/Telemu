@@ -25,6 +25,7 @@ const EXTRA: [string, string, string, string, string?][] = [
   ['lights', 'Hue- und Govee-Lampen', 'Hue and Govee lamps', 'licht lampe hue govee goove flagge led ambiente'],
   ['overlays', 'Streckenkarte dreht mit', 'Rotating track map', 'karte map drehen rotieren minimap'],
   ['overlays', 'Boxen-Helfer / Pit-Limiter', 'Pit limiter helper', 'pit limiter box boxengasse tempolimit helper'],
+  ['settings', 'Start-Fragen (Helfer einrichten)', 'Setup questions', 'intro anfänger profi helfer einrichten assistent'],
   ['camera', 'Kopf-Tracking', 'Head tracking', 'webcam blick fov opentrack'],
 ];
 

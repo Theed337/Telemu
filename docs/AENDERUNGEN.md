@@ -1,5 +1,8 @@
 # Änderungen
 
+**Neu in 0.96.0**
+- Beim Start fragt Telemu kurz nach Erfahrung, Art der Hilfe und Rennen und schlägt passende Helfer vor. Du kannst jederzeit überspringen und unter Einstellungen neu starten. Was schon eingeschaltet ist, bleibt angehakt.
+
 **Neu in 0.95.1:** Der Boxen-Helfer erscheint jetzt von selbst in der Boxengasse und davor (unter „Overlays“ abschaltbar). In Einladungen steht beim eigenen Community-Server nur noch der Code.
 
 **Neu in 0.95.0 – Licht, Suche, Teilen:** Neuer Tab „Licht“ für Philips Hue und Govee: Bridge wird automatisch gesucht, jede Lampe bekommt ihre eigenen Funktionen (Flaggen, Box, Auto links/rechts, Bestzeit und mehr). Suchfeld im Menü (Strg+K). Lenkrad-Tasten für Seiten, Lautstärke und Ansagen (unter Einstellungen). Neue Vorlagen mit Rundinstrumenten, Säulen und Verläufen für Dashboard, Lenkrad-Dash und Touch-Bildschirm; teilen per Code oder Community (Community-Teilen erst nach neuer Server-Bereitstellung). Streckenkarte kann sich mitdrehen. Tastenkombinationen lassen sich aufnehmen.

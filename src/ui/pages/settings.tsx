@@ -19,6 +19,7 @@ export function Settings({ state, lang, refresh }: PageProps) {
           try { localStorage.setItem('gameColors', e.target.checked ? 'on' : 'off'); } catch { /* nur für diese Sitzung */ }
           if (!e.target.checked) document.documentElement.dataset.game = '';
         }} />{t(lang, 'gameColors')}</label>
+        <button onClick={() => dispatchEvent(new Event('telemu-starter'))}>{t(lang, 'st_again')}</button>
       </Card>
       <WheelKeysCard state={state} lang={lang} refresh={refresh} snap={null} />
       <Card title={t(lang, 'updatesData')}>

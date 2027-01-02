@@ -16,6 +16,7 @@ import { noteText } from './widgets';
 import { Fragment, useEffect, useState, useRef } from 'react';
 import { call, onSnapshot, type AppState } from './bridge';
 import { t , type Lang } from './i18n';
+import { Starter } from './starter';
 import { HelpDialog, Intro, IracingRisk, Welcome } from './help';
 import { PAGES } from './helptext';
 import { GUIDES } from './guide';
@@ -246,7 +247,12 @@ function App() {
   const [help, setHelp] = useState(false);
   const [menuHelp, setMenuHelp] = useState(() => { try { return localStorage.getItem('menuHelp') !== 'off'; } catch { return true; } });
   // Tour beim ersten Start; „intro“ führt durch die Kacheln
-  const [tour, setTour] = useState<'' | 'welcome' | 'intro'>(() => { try { return localStorage.getItem('tourDone') ? '' : 'welcome'; } catch { return ''; } });
+  const [tour, setTour] = useState<'' | 'start' | 'welcome' | 'intro'>(() => { try { return !localStorage.getItem('starterDone') ? 'start' : localStorage.getItem('tourDone') ? '' : 'welcome'; } catch { return ''; } });
+  const endStarter = () => {
+    try { localStorage.setItem('starterDone', '1'); setTour(localStorage.getItem('tourDone') ? '' : 'welcome'); } catch { setTour(''); }
+    void refresh();
+  };
+  useEffect(() => { const again = () => setTour('start'); addEventListener('telemu-starter', again); return () => removeEventListener('telemu-starter', again); }, []);
   const endTour = () => { setTour(''); try { localStorage.setItem('tourDone', '1'); } catch { /* kommt beim nächsten Start wieder */ } };
   // Nach „Nicht nutzen“ bis zum nächsten Start nicht erneut fragen
   const [noIracing, setNoIracing] = useState(false);
@@ -263,6 +269,7 @@ function App() {
     <div className="app">
       <UpdateDialog state={state} live={!state.settings.demo && !!snap?.frame.session} />
       {help && <HelpDialog lang={lang} title={t(lang, page)} body={PAGES[page] ?? []} close={() => setHelp(false)} />}
+      {tour === 'start' && <Starter lang={lang} settings={state.settings} done={endStarter} />}
       {tour === 'welcome' && <Welcome lang={lang} skip={endTour} intro={() => { setPage('dashboard'); setTour('intro'); }} />}
       {tour === 'intro' && page === 'dashboard' && <Intro lang={lang} close={endTour} />}
       {!tour && !noIracing && !state.settings.iracingOk && !state.settings.demo && (snap?.iracingAsk || state.settings.game === 'iracing') && (

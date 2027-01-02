@@ -96,3 +96,4 @@ nav .search .hits{height:auto;bottom:auto;flex:none;justify-content:flex-start}
 .lightlist input[type=color],.cards input[type=color]{width:46px;height:28px;padding:2px;flex:none}
 .lamp{border:2px solid var(--line,#25303a);padding:6px 10px;margin:6px 0}.lamp.on{border-color:var(--accent)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chips button{display:flex;align-items:center;gap:6px;flex:none}.chips i{width:10px;height:10px;display:inline-block}
+.starter>div{max-height:92vh;overflow:auto}.starter .choice{display:flex;flex-direction:column;align-items:flex-start;width:100%;margin:6px 0;text-align:left;gap:2px}.starter .pair{display:flex;gap:24px;flex-wrap:wrap}.starter .pair>div{flex:1;min-width:200px}
