@@ -184,12 +184,37 @@ function gauge(r: number, big: string, small: string, color: string): string {
   const ring = (dash: number, stroke: string) => `<circle r="42" fill="none" stroke="${stroke}" stroke-width="11" stroke-dasharray="${dash.toFixed(1)} 999" transform="rotate(135)"/>`;
   return `<svg class="gauge" viewBox="-50 -50 100 100">${ring(len, '#ffffff22')}${part ? ring(len * part, color) : ''}<text y="8" text-anchor="middle" font-size="30" fill="currentColor">${esc(big)}</text><text y="25" text-anchor="middle" font-size="9" fill="currentColor" opacity=".6">${esc(small)}</text></svg>`;
 }
+const rpmColor = (r: number) => (r > 0.93 ? '#ff4757' : r > 0.82 ? '#ffb020' : 'var(--acc)');
+/** Großer Gang im Drehzahlring */
+function ringGauge(r: number, gear: string, speed: string): string {
+  const len = 2 * Math.PI * 44, part = Math.min(1, Math.max(0, r));
+  return `<svg class="gauge" viewBox="-50 -50 100 100"><circle r="44" fill="none" stroke="currentColor" stroke-opacity=".15" stroke-width="7"/><circle r="44" fill="none" style="stroke:${rpmColor(part)}" stroke-width="7" stroke-dasharray="${(len * part).toFixed(1)} 999" transform="rotate(-90)"/><text y="13" text-anchor="middle" font-size="58" fill="currentColor">${esc(gear)}</text><text y="33" text-anchor="middle" font-size="11" fill="currentColor" opacity=".65">${esc(speed)}</text></svg>`;
+}
+/** Drehzahlbogen: Balken steigen von links unten nach rechts, darunter der Gang */
+function arcGauge(r: number, thousands: number, gear: string, rpm: string): string {
+  const n = 32, part = Math.min(1, Math.max(0, r));
+  // Kurve von links unten nach rechts oben (quadratische Bézierkurve)
+  const at = (t: number) => [(1 - t) ** 2 * 12 + 2 * (1 - t) * t * 20 + t * t * 192, (1 - t) ** 2 * 96 + 2 * (1 - t) * t * 12 + t * t * 14] as const;
+  const bars = Array.from({ length: n }, (_, i) => {
+    const [x, y] = at((i + 0.5) / n), [bx, by] = at((i + 1) / n), [ax, ay] = at(i / n);
+    const lit = i < Math.round(part * n), angle = (Math.atan2(by - ay, bx - ax) * 180) / Math.PI;
+    return `<rect x="-2.6" y="-8" width="5.2" height="16" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${angle.toFixed(1)})" style="fill:${lit ? rpmColor((i + 1) / n) : 'currentColor'}" opacity="${lit ? 1 : 0.14}"/>`;
+  }).join('');
+  const ticks = Array.from({ length: thousands }, (_, i) => { if (!i) return ''; const [x, y] = at((i + 1) / thousands); return `<text x="${(x + 4).toFixed(1)}" y="${(y + 18).toFixed(1)}" text-anchor="middle" font-size="8" fill="currentColor" opacity=".6">${i + 1}</text>`; }).join('');
+  return `<svg class="gauge" viewBox="0 0 200 112">${bars}${ticks}<text x="124" y="92" text-anchor="middle" font-size="62" fill="currentColor">${esc(gear)}</text><text x="196" y="108" text-anchor="end" font-size="11" fill="currentColor" opacity=".65">${esc(rpm)}</text></svg>`;
+}
+/** Reihe runder Anzeigen mit farbigem Ring */
+const CHIPS = [['tc', '#ffd400'], ['tcCut', '#ff8a3d'], ['abs', '#4ea1ff'], ['brakeBias', '#ff5468'], ['range', '#35e0c2'], ['position', '#a78bfa'], ['airTemp', '#e5e7eb'], ['trackTemp', '#9aa3ad']] as const;
+const chips = (s: Snapshot | null, l: Lang) => `<div class="gchips">${CHIPS.map(([k, color]) => { const label = t(l, DASH_LABELS[k] ?? FIELDS[k].label); return `<div><i style="border-color:${color}"><b>${esc(s ? FIELDS[k].value(s) : '–')}</b></i><small>${esc(label)}</small></div>`; }).join('')}</div>`;
 /** Füllstand als Säule */
 const column = (r: number | null, label: string, value: string, color: string) => `<div class="gcol"><b>${esc(value)}</b><div><span style="height:${Math.round(Math.min(1, Math.max(0, r ?? 0)) * 100)}%;background:${color}"></span></div><small>${esc(label)}</small></div>`;
 const tyreColor = (c: number) => (c < 70 ? '#4ea1ff' : c < 85 ? '#35e0c2' : c <= 100 ? '#3ddc5a' : c <= 110 ? '#ffb020' : '#ff4757');
 function graphic(field: string, s: Snapshot | null, l: Lang): string {
   const p = s?.frame.player, live = !!(s && p && s.plan);
   if (field === 'gRpm') return gauge(live && p!.maxRpm ? p!.rpm / p!.maxRpm : 0, live ? FIELDS.gear.value(s!) : 'N', live ? fmt(p!.rpm, 0) + ' U/min' : 'U/min', live && p!.rpm / (p!.maxRpm || 1) > 0.93 ? '#ff4757' : '#35e0c2');
+  if (field === 'gRing') return ringGauge(live && p!.maxRpm ? p!.rpm / p!.maxRpm : 0, live ? FIELDS.gear.value(s!) : 'N', live ? fmt(p!.speedKmh, 0) + ' km/h' : 'km/h');
+  if (field === 'gArc') return arcGauge(live && p!.maxRpm ? p!.rpm / p!.maxRpm : 0, Math.min(16, Math.max(4, live && p!.maxRpm ? Math.floor(p!.maxRpm / 1000) : 8)), live ? FIELDS.gear.value(s!) : 'N', live ? fmt(p!.rpm, 0) + ' U/min' : 'U/min');
+  if (field === 'gChips') return chips(live ? s : null, l);
   if (field === 'gSpeed') return gauge(live ? p!.speedKmh / 350 : 0, live ? fmt(p!.speedKmh, 0) : '–', 'km/h', '#4ea1ff');
   if (field === 'gFuel') return column(live && p!.fuelCapacity ? p!.fuel / p!.fuelCapacity : null, l === 'de' ? 'Sprit' : 'Fuel', live ? fmtDown(p!.fuel, p!.fuel < 20 ? 1 : 0) + ' l' : '–', '#35e0c2');
   if (field === 'gVe') return column(live ? p!.virtualEnergy : null, 'VE', live ? FIELDS.ve.value(s!) : '–', '#a78bfa');
@@ -224,7 +249,7 @@ function graphic(field: string, s: Snapshot | null, l: Lang): string {
 }
 function shape(i: DashItem, s: Snapshot | null, l: Lang, src: (key: string) => string): string | null {
   switch (i.field) {
-    case 'gRpm': case 'gSpeed': case 'gFuel': case 'gVe': case 'gSoc': case 'gTyres': case 'gDelta': case 'gPedals': case 'gMap': case 'cTyres': case 'cPressure': case 'cBrakes': case 'cFuel': case 'gRadar': case 'gTrace': case 'gHint': case 'gWeather': case 'gFlag': return graphic(i.field, s, l);
+    case 'gRpm': case 'gSpeed': case 'gFuel': case 'gVe': case 'gSoc': case 'gTyres': case 'gDelta': case 'gPedals': case 'gMap': case 'cTyres': case 'cPressure': case 'cBrakes': case 'cFuel': case 'gRadar': case 'gTrace': case 'gHint': case 'gWeather': case 'gFlag': case 'gRing': case 'gArc': case 'gChips': return graphic(i.field, s, l);
     case 'text': return `<b class="free">${esc(i.text ?? '')}</b>`;
     case 'rect': case 'ellipse': return '';
     case 'image': return i.image ? `<img src="${esc(src(i.image))}" alt="">` : '';

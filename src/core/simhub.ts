@@ -14,7 +14,7 @@ const COLORS: Record<DashTheme, [bg: string, tile: string, text: string, label: 
   red: ['#160506', '#2a0d10', '#ffffff', '#9aa3ad', '#ff4d4d'], neon: ['#0b0614', '#1a1030', '#ffffff', '#8fe9ff', '#ff3df2'],
   lemans: ['#03140d', '#0a2a1c', '#ffffff', '#9aa3ad', '#4ade80'], gold: ['#100c02', '#241c07', '#ffffff', '#9aa3ad', '#fbbf24'],
   ice: ['#06121c', '#0f2538', '#ffffff', '#9aa3ad', '#7dd3fc'], day: ['#e9edf1', '#ffffff', '#10141a', '#56616e', '#0b72c4'],
-  clear: ['#000000', '#10141a', '#ffffff', '#9aa3ad', '#35e0c2'],
+  lcd: ['#46bdb6', '#46bdb6', '#08191a', '#123b3d', '#08191a'], clear: ['#000000', '#10141a', '#ffffff', '#9aa3ad', '#35e0c2'],
 };
 const SIZES: Record<string, [number, number]> = { '': [800, 480], '5:3': [800, 480], '16:9': [960, 540], '4:3': [800, 600], '8:3': [800, 300], '780:248': [780, 248] };
 /** SimHub schreibt Farben als #AARRGGBB */

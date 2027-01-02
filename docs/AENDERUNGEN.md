@@ -1,5 +1,10 @@
 # Änderungen
 
+**Neu in 0.106.0 – Drei neue Dashboards**
+- Neue Vorlagen: „Großer Ring“ (Gang im Drehzahlring, darunter runde Anzeigen), „Drehzahlbogen“ und „Retro-LCD“.
+- Neue Bausteine für eigene Layouts: Gang im Drehzahlring, Drehzahlbogen mit Gang, Reihe runder Anzeigen.
+- Neues Farbschema „Retro-LCD“.
+
 **Neu in 0.105.0 – Handy-Fernbedienung**
 - Einstellungen → „Handy-Fernbedienung“ einschalten und den QR-Code mit dem Handy scannen (gleiches WLAN, keine App nötig).
 - Vom Handy: Ansagen und Spotter an/aus, lauter/leiser, Overlays, Dash-Seiten, Musik und deine Touch-Tasten.

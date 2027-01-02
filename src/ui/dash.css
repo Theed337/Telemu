@@ -97,3 +97,9 @@
 .shiftcue.dim{background:#ffe100;color:#111;box-shadow:0 0 30px #ffe100}.shiftcue small{font-size:.28em;letter-spacing:0}.wdash{position:relative}.w-shift .shiftcue{position:static;font-size:26px;margin-top:4px;padding:6px 0}
 .wdash .f .gbox.gweather small{font-size:min(9cqh,8cqw)}.wdash .f .gbox.gweather b{font-size:min(13cqh,11cqw)}.wdash .f .gbox.ghint b{font-size:min(22cqh,6cqw);white-space:normal}.wdash .f .gbox.ghint small{font-size:min(10cqh,3cqw);white-space:normal;max-width:100%}.wdash .f .gbox.gflag b{font-size:min(30cqh,11cqw)}
 .wdash.shiftnow .leds i{background:#2b7cff;box-shadow:0 0 2cqw #2b7cff}.wdash.shiftnow.off .leds i{background:#fff;box-shadow:0 0 2cqw #fff}
+
+.wdash.th-lcd{--bg0:#46bdb6;--tile:#46bdb6;--txt:#08191a;--lab:#123b3d;--acc:#08191a}
+.wdash .gchips{display:flex;width:100%;height:100%;align-items:center;justify-content:space-around;container-type:size}
+.wdash .gchips>div{display:flex;flex-direction:column;align-items:center;gap:4cqh;width:11cqw}
+.wdash .gchips i{display:flex;align-items:center;justify-content:center;width:min(70cqh,10cqw);aspect-ratio:1;border:min(6cqh,.8cqw) solid;border-radius:50%;font-style:normal;background:var(--tile)}
+.wdash .gchips b{font-size:min(24cqh,3cqw)}.wdash .gchips small{font-size:min(15cqh,1.7cqw);color:var(--lab);white-space:nowrap}
