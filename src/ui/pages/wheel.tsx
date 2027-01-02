@@ -7,6 +7,7 @@ import { CanvasEditor } from '../canvas';
 import { FIELDS } from '../widgets';
 import { DASH_PRESETS, POPUP_DEFAULT, POPUP_FIELDS, RATIOS, fitDesign, type DashDesign } from '../../core/dash';
 import { dashHtml } from '../widgets';
+import { Templates } from './templates';
 import { Looks, PageBar, Steps } from './dashparts';
 import { Card } from './common';
 import { ShareBox } from './share';
@@ -29,7 +30,7 @@ function WheelEditor({ state, snap, lang, refresh }: PageProps) {
   const [design, setDesign] = useState<DashDesign>(() => fitDesign(state.settings.wheelDash));
   const [selected, setSelected] = useState(0);
   const [pageNo, setPageNo] = useState(0);
-  const [step, setStep] = useState<'ws_pages' | 'ws_look' | 'ws_show' | 'ws_popup'>('ws_pages');
+  const [step, setStep] = useState<'ws_tpl' | 'ws_pages' | 'ws_look' | 'ws_show' | 'ws_popup'>('ws_tpl');
   const [screens, setScreens] = useState<string[]>([]);
   useEffect(() => { void call<string[]>('displays').then(setScreens); }, []);
 
@@ -47,7 +48,8 @@ function WheelEditor({ state, snap, lang, refresh }: PageProps) {
   useEffect(() => { if (lan) void QRCode.toDataURL(lan, { margin: 2, width: 260 }).then(setQr); else setQr(''); }, [lan]);
   return (
     <>
-      <Steps items={['ws_pages', 'ws_look', 'ws_show', 'ws_popup']} value={step} set={setStep} lang={lang} />
+      <Steps items={['ws_tpl', 'ws_pages', 'ws_look', 'ws_show', 'ws_popup']} value={step} set={setStep} lang={lang} />
+      {step === 'ws_tpl' && <Templates lang={lang} take={(k) => { if (confirm(t(lang, 'ws_presetAsk'))) { const own = DASH_PRESETS[k]; goto(0); store({ ...design, pages: own.pages, theme: own.theme, style: own.style, bg: '' }); setStep('ws_pages'); } }} />}
       {step === 'ws_pages' && <>
         <PageBar design={design} no={no} lang={lang} goto={goto} store={store} newPage={() => ({ name: t(lang, 'dashNewPage'), items: [] })} />
         <p className="note">{t(lang, 'dashTurn')}</p>
@@ -55,8 +57,6 @@ function WheelEditor({ state, snap, lang, refresh }: PageProps) {
       </>}
       {step === 'ws_look' && <>
         <Card title={t(lang, 'dashLook')}>
-          <div className="toolbar"><small>{t(lang, 'dashLayout')}</small>
-            {Object.keys(DASH_PRESETS).map((k) => <button key={k} onClick={() => { if (confirm(t(lang, 'ws_presetAsk'))) { goto(0); store({ ...design, pages: DASH_PRESETS[k].pages }); } }}>{t(lang, 'dp_' + k)}</button>)}</div>
           <Looks design={design} lang={lang} store={store} />
           <label className="row"><input type="checkbox" checked={!!design.classDash} onChange={(e) => store({ ...design, classDash: e.target.checked })} />{t(lang, 'dashClass')}</label>
           <label className="row">{t(lang, 'dashRatio')} <select value={design.ratio ?? ''} onChange={(e) => store({ ...design, ratio: e.target.value })}>{RATIOS.map((r) => <option key={r} value={r}>{r || t(lang, 'dashFill')}</option>)}</select></label>

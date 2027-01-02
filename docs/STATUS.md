@@ -206,3 +206,4 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 - 0.105.0: Handy-Fernbedienung im WLAN (QR-Code, eigener Schlüssel, nur feste Befehle). Server automatisch getestet; nicht auf Windows/mit echtem Handy geprüft.
 
 - 0.106.0: Dashboard-Vorlagen Ring, Bogen, Retro-LCD. Mit Demodaten im Browser angesehen, nicht auf Windows/im Spiel geprüft.
+- 0.107.0: 30 Dash-Vorlagen in 8 Kategorien mit Vorschau; mit Beispieldaten im Browser angesehen, nicht unter Windows/im Spiel geprüft.

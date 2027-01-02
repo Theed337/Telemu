@@ -9,7 +9,7 @@ export interface DashItem {
   icon?: string;
 }
 /** Bausteine neben den Messwerten */
-export const SHAPES = ['gRpm', 'gSpeed', 'gFuel', 'gVe', 'gSoc', 'gTyres', 'gDelta', 'gPedals', 'gMap', 'cTyres', 'cPressure', 'cBrakes', 'cFuel', 'gRadar', 'gTrace', 'gHint', 'gWeather', 'gFlag', 'gRing', 'gArc', 'gChips', 'text', 'rect', 'ellipse', 'image', 'swheel', 'swGt', 'swProto', 'swFormula', 'swImage', 'hot', 'paddleL', 'paddleR', 'sbutton', 'rotary', 'pedals', 'plates', 'pThrottle', 'pBrake', 'pClutch', 'pHandbrake', 'button', 'key', 'media', 'web'] as const;
+export const SHAPES = ['gRpm', 'gSpeed', 'gFuel', 'gVe', 'gSoc', 'gTyres', 'gDelta', 'gPedals', 'gMap', 'cTyres', 'cPressure', 'cBrakes', 'cFuel', 'gRadar', 'gTrace', 'gHint', 'gWeather', 'gFlag', 'gRing', 'gArc', 'gChips', 'gBar', 'text', 'rect', 'ellipse', 'image', 'swheel', 'swGt', 'swProto', 'swFormula', 'swImage', 'hot', 'paddleL', 'paddleR', 'sbutton', 'rotary', 'pedals', 'plates', 'pThrottle', 'pBrake', 'pClutch', 'pHandbrake', 'button', 'key', 'media', 'web'] as const;
 /** nur auf dem Touch-Bildschirm sinnvoll */
 export const DECK_SHAPES: readonly string[] = ['key', 'media', 'web'];
 export interface DashPage { name: string; items: DashItem[] }
@@ -50,7 +50,7 @@ export function autoDesign(d: DashDesign, className: string | undefined): DashDe
   const own = DASH_PRESETS[cls];
   return { ...d, pages: own.pages, theme: own.theme, style: own.style, bg: '' };
 }
-export const THEMES = ['night', 'carbon', 'red', 'neon', 'lemans', 'gold', 'ice', 'day', 'lcd', 'clear'] as const;
+export const THEMES = ['night', 'carbon', 'red', 'neon', 'lemans', 'gold', 'ice', 'day', 'lcd', 'amber', 'clear'] as const;
 export const STYLES = ['box', 'frame', 'flat', 'color'] as const;
 export type DashTheme = (typeof THEMES)[number];
 export type DashStyle = (typeof STYLES)[number];
@@ -119,7 +119,7 @@ export const DASH_PRESETS: Record<string, DashDesign> = {
   focus: design([page('Fokus', 'leds:0:0:12:2 gear:3:2:6:6:ffd400 delta:0:2:3:6 speed:9:2:3:6')], 'carbon', 'flat'),
   endurance: design([page('Stint', 'leds:0:0:12:1 gear:0:1:3:4:ffd400 fuel:3:1:3:2:35e0c2 perLap:6:1:3:2 pitBy:9:1:3:2:ff8a3d ve:3:3:3:2:35e0c2 delta:6:3:3:2 position:9:3:3:2 tyres:0:5:6:3 lastLap:6:5:6:2 brakeBias:6:7:6:1'), ENERGY, WEATHER], 'lemans'),
   quali: design([page('Quali', 'leds:0:0:12:1 delta:0:1:8:4 gear:8:1:4:4:ffd400 s1:0:5:4:1:a78bfa s2:4:5:4:1:a78bfa s3:8:5:4:1:a78bfa bestLap:0:6:6:2 curLap:6:6:6:2'), TYRES], 'neon', 'frame'),
-  wall: design([page('Datenwand', 'leds:0:0:12:1 session:0:1:3:1 lap:3:1:2:1 speed:9:1:3:1:ffd400 pFL:0:2:2:2 pFR:2:2:2:2 bFL:4:2:2:2 gear:6:2:3:4 bFR:9:2:2:2 gapAhead:11:2:1:2 pRL:0:4:2:2 pRR:2:4:2:2 bRL:4:4:2:2 bRR:9:4:2:2 gapBehind:11:4:1:2 tc:0:6:2:2 abs:2:6:2:2 tcCut:4:6:2:2 fuel:6:6:3:2 ve:9:6:3:2'), ENERGY, WEATHER], 'carbon', 'color'),
+  wall: design([page('Datenwand', 'leds:0:0:12:1 session:0:1:3:1 lap:3:1:2:1 lastLap:5:1:4:1 speed:9:1:3:1:ffd400 pFL:0:2:2:2 pFR:2:2:2:2 bFL:4:2:2:2 gear:6:2:3:4 bFR:9:2:2:2 gapAhead:11:2:1:2 pRL:0:4:2:2 pRR:2:4:2:2 bRL:4:4:2:2 bRR:9:4:2:2 gapBehind:11:4:1:2 tc:0:6:2:2 abs:2:6:2:2 tcCut:4:6:2:2 fuel:6:6:3:2 ve:9:6:3:2'), ENERGY, WEATHER], 'carbon', 'color'),
   hyper: design([page('Hypercar', 'leds:0:0:12:1 soc:0:1:3:2:35e0c2 ve:0:3:3:2:35e0c2 regen:0:5:3:1 gear:3:1:6:4:ffd400 speed:3:5:3:2 delta:6:5:3:2 motorMap:9:1:3:2 tc:9:3:3:2 brakeBias:9:5:3:2 migration:0:6:3:2 curLap:3:7:6:1 position:9:7:3:1'), ENERGY, TYRES], 'carbon', 'frame'),
   lmp2: design([page('LMP2', 'leds:0:0:12:2 lastLap:0:2:3:2 bestLap:0:4:3:2 fuel:0:6:3:2:35e0c2 gear:3:2:6:4:ffd400 speed:3:6:3:2 delta:6:6:3:2 tc:9:2:3:2 tcSlip:9:4:3:2 brakeBias:9:6:3:2'), ENERGY, TYRES, SECTORS], 'ice', 'box'),
   gt3: design([page('GT3', 'leds:0:0:12:1 tc:0:1:2:2:4ea1ff tcCut:0:3:2:2:4ea1ff abs:0:5:2:2:ffb020 gear:4:1:4:4:ffd400 lastLap:2:1:2:2 delta:2:3:2:2 position:8:1:2:2 lap:8:3:2:2 brakeBias:10:1:2:2:ff5468 motorMap:10:3:2:2 water:10:5:2:2 speed:4:5:4:2 fuel:2:5:2:2:35e0c2 ve:8:5:2:2:35e0c2 gapAhead:0:7:4:1 curLap:4:7:4:1 gapBehind:8:7:4:1'), ENERGY, TYRES], 'night', 'color'),
@@ -136,6 +136,36 @@ Object.assign(DASH_PRESETS, {
   lcd: design([page('LCD', 'leds:0:0:12:1 gArc:0:1:8:5 speed:8:1:4:2 fuel:8:3:4:2 water:8:5:4:1 lastLap:0:6:6:2 delta:6:6:6:2'), TYRES], 'lcd', 'flat'),
   racer: design([page('Racer', 'gRpm:0:0:6:6 gSpeed:6:0:6:6 gDelta:0:6:12:1 curLap:0:7:4:1 position:4:7:4:1 lastLap:8:7:4:1')], 'neon', 'flat'),
 });
+
+/** Weitere Vorlagen */
+Object.assign(DASH_PRESETS, {
+  pitwall: design([page('Abstände', 'leds:0:0:12:1 gapAhead:0:1:4:3:ff8a3d gapBehind:8:1:4:3:4ea1ff gear:4:1:4:4:ffd400 position:0:4:4:2 lap:8:4:4:2 delta:4:5:4:3 lastLap:0:6:4:2 remaining:8:6:4:2'), ENERGY, WEATHER], 'red', 'box'),
+  sectors: design([page('Sektoren', 'leds:0:0:12:1 s1:0:1:4:3:a78bfa s2:4:1:4:3:a78bfa s3:8:1:4:3:a78bfa gear:0:4:3:4:ffd400 curLap:3:4:6:2 delta:9:4:3:4 bestLap:3:6:3:2 lastLap:6:6:3:2'), TYRES], 'carbon', 'frame'),
+  hotlap: design([page('Hotlap', 'leds:0:0:12:1.5 gDelta:0:1.5:12:2 curLap:0:3.5:8:3 gear:8:3.5:4:4.5:ffd400 bestLap:0:6.5:4:1.5 personalBest:4:6.5:4:1.5')], 'night', 'flat'),
+  fuel: design([page('Sprit', 'leds:0:0:12:1 gFuel:0:1:2:7 gVe:2:1:2:7 perLap:4:1:4:2.5:35e0c2 range:8:1:4:2.5 toFinish:4:3.5:4:2.5 toAdd:8:3.5:4:2.5:ff8a3d pitBy:4:6:4:2:ff8a3d stops:8:6:4:2'), TYRES], 'night', 'box'),
+  hybrid: design([page('Hybrid', 'leds:0:0:12:1 gSoc:0:1:2:7 gVe:2:1:2:7 gRing:4:1:5:5.5 regen:9:1:3:2:35e0c2 motorMap:9:3:3:2 migration:9:5:3:1.5 lastLap:4:6.5:4:1.5 delta:8:6.5:4:1.5'), ENERGY], 'ice', 'flat'),
+  rain: design([page('Regen', 'leds:0:0:12:1 gWeather:0:1:3:5 wetness:3:1:3:2:4ea1ff rain:3:3:3:2:4ea1ff gear:6:1:3:4:ffd400 gTyres:9:1:3:5 trackTemp:3:5:3:1 lastLap:0:6:6:2 delta:6:6:6:2'), WEATHER, TYRES], 'ice', 'box'),
+  gtbar: design([page('Lichtband', 'gBar:0:0:12:2 gear:4:2:4:4.5:ffd400 speed:4:6.5:4:1.5 tc:0:2:2:2:4ea1ff tcCut:2:2:2:2:4ea1ff abs:0:4:2:2:ffb020 brakeBias:2:4:2:2:ff5468 lastLap:8:2:4:2 delta:8:4:4:2 fuel:0:6:4:2:35e0c2 ve:8:6:4:2:35e0c2'), ENERGY, TYRES], 'carbon', 'box'),
+  twin: design([page('Zwei Uhren', 'leds:0:0:12:1 gSpeed:0:1:5:5.5 gRpm:7:1:5:5.5 delta:5:1:2:2 position:5:3:2:2 lap:5:5:2:1.5 lastLap:0:6.5:4:1.5 curLap:4:6.5:4:1.5 bestLap:8:6.5:4:1.5')], 'gold', 'flat'),
+  cluster: design([page('Cockpit', 'gBar:0:0:12:1.2 gFuel:0:1.5:1.5:5 gVe:1.5:1.5:1.5:5 gRing:3:1.2:6:5.5 gTyres:9:1.5:3:5 gChips:0:6.5:12:1.5'), ENERGY, TYRES], 'carbon', 'flat'),
+  amber: design([page('Amber', 'leds:0:0:12:1 gArc:0:1:8:5 speed:8:1:4:2 lastLap:8:3:4:2 fuel:8:5:4:1 curLap:0:6:6:2 delta:6:6:6:2'), ENERGY], 'amber', 'flat'),
+  bigspeed: design([page('Tempo', 'leds:0:0:12:1.5 speed:0:1.5:8:5 gear:8:1.5:4:5:ffd400 lap:0:6.5:4:1.5 position:4:6.5:4:1.5 delta:8:6.5:4:1.5')], 'day', 'flat'),
+  tyres: design([page('Reifen', 'leds:0:0:12:1 gTyres:0:1:5:7 tFL:5:1:3.5:2 tFR:8.5:1:3.5:2 tRL:5:3:3.5:2 tRR:8.5:3:3.5:2 cPressure:5:5:7:3'), page('Bremsen', 'leds:0:0:12:1 bFL:0:1:6:2 bFR:6:1:6:2 bRL:0:3:6:2 bRR:6:3:6:2 cBrakes:0:5:12:3')], 'night', 'box'),
+  pedals: design([page('Eingaben', 'leds:0:0:12:1 gTrace:0:1:9:3 gDelta:0:4:9:1.5 gPedals:9:1:3:7 gear:0:5.5:4.5:2.5:ffd400 speed:4.5:5.5:4.5:2.5')], 'carbon', 'box'),
+  radar: design([page('Verkehr', 'leds:0:0:12:1 gRadar:0:1:5:7 gMap:5:1:4:5 gFlag:9:1:3:2 gapAhead:9:3:3:2 gapBehind:9:5:3:2 position:5:6:2:2 gear:7:6:2:2:ffd400 delta:9:7:3:1')], 'night', 'box'),
+});
+
+/** Vorlagen nach Kategorie: Reihenfolge wie in der Auswahl. Jede Vorlage steht in genau einer. */
+export const DASH_GROUPS: Record<string, string[]> = {
+  race: ['classic', 'ring', 'info', 'wall', 'pitwall', 'radar'],
+  quali: ['quali', 'sectors', 'hotlap'],
+  endu: ['endurance', 'fuel', 'hybrid', 'rain'],
+  cls: ['hyper', 'lmp2', 'gt3', 'gtbar'],
+  inst: ['tacho', 'arc', 'racer', 'twin', 'cluster'],
+  retro: ['lcd', 'amber'],
+  data: ['graph', 'tyres', 'pedals'],
+  clean: ['minimal', 'focus', 'bigspeed'],
+};
 
 /** Vorlagen fürs virtuelle Lenkrad (durchsichtiger Hintergrund, für Stream und Spiel) */
 export const RIG_PRESETS: Record<string, DashDesign> = {

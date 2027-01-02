@@ -1,5 +1,11 @@
 # Änderungen
 
+**Neu in 0.107.0 – 30 Dashboards nach Kategorien**
+- Lenkrad-Dash hat jetzt den ersten Schritt „Vorlagen“: 30 Dashboards in 8 Kategorien, jedes mit Vorschau (Beispieldaten).
+- Kategorien: Rennen, Qualifying, Langstrecke, Fahrzeugklassen, Tacho & Ringe, Retro, Reifen & Analyse, Schlicht.
+- Neu: Drehzahl-Lichtband als Baustein und die Farbe „Bernstein-LCD“.
+- Behoben: Beim Wählen einer Vorlage werden jetzt auch ihre Farben und ihr Stil übernommen.
+
 **Neu in 0.106.0 – Drei neue Dashboards**
 - Neue Vorlagen: „Großer Ring“ (Gang im Drehzahlring, darunter runde Anzeigen), „Drehzahlbogen“ und „Retro-LCD“.
 - Neue Bausteine für eigene Layouts: Gang im Drehzahlring, Drehzahlbogen mit Gang, Reihe runder Anzeigen.

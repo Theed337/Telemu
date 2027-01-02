@@ -214,6 +214,10 @@ function graphic(field: string, s: Snapshot | null, l: Lang): string {
   if (field === 'gRpm') return gauge(live && p!.maxRpm ? p!.rpm / p!.maxRpm : 0, live ? FIELDS.gear.value(s!) : 'N', live ? fmt(p!.rpm, 0) + ' U/min' : 'U/min', live && p!.rpm / (p!.maxRpm || 1) > 0.93 ? '#ff4757' : '#35e0c2');
   if (field === 'gRing') return ringGauge(live && p!.maxRpm ? p!.rpm / p!.maxRpm : 0, live ? FIELDS.gear.value(s!) : 'N', live ? fmt(p!.speedKmh, 0) + ' km/h' : 'km/h');
   if (field === 'gArc') return arcGauge(live && p!.maxRpm ? p!.rpm / p!.maxRpm : 0, Math.min(16, Math.max(4, live && p!.maxRpm ? Math.floor(p!.maxRpm / 1000) : 8)), live ? FIELDS.gear.value(s!) : 'N', live ? fmt(p!.rpm, 0) + ' U/min' : 'U/min');
+  if (field === 'gBar') {
+    const r = live && p!.maxRpm ? p!.rpm / p!.maxRpm : 0;
+    return `<div class="gbar">${Array.from({ length: 30 }, (_, i) => `<i class="${r > 0.5 + i * 0.0165 ? (i < 16 ? 'g' : i < 24 ? 'y' : 'r') : ''}"></i>`).join('')}</div>`;
+  }
   if (field === 'gChips') return chips(live ? s : null, l);
   if (field === 'gSpeed') return gauge(live ? p!.speedKmh / 350 : 0, live ? fmt(p!.speedKmh, 0) : '–', 'km/h', '#4ea1ff');
   if (field === 'gFuel') return column(live && p!.fuelCapacity ? p!.fuel / p!.fuelCapacity : null, l === 'de' ? 'Sprit' : 'Fuel', live ? fmtDown(p!.fuel, p!.fuel < 20 ? 1 : 0) + ' l' : '–', '#35e0c2');
@@ -249,7 +253,7 @@ function graphic(field: string, s: Snapshot | null, l: Lang): string {
 }
 function shape(i: DashItem, s: Snapshot | null, l: Lang, src: (key: string) => string): string | null {
   switch (i.field) {
-    case 'gRpm': case 'gSpeed': case 'gFuel': case 'gVe': case 'gSoc': case 'gTyres': case 'gDelta': case 'gPedals': case 'gMap': case 'cTyres': case 'cPressure': case 'cBrakes': case 'cFuel': case 'gRadar': case 'gTrace': case 'gHint': case 'gWeather': case 'gFlag': case 'gRing': case 'gArc': case 'gChips': return graphic(i.field, s, l);
+    case 'gRpm': case 'gSpeed': case 'gFuel': case 'gVe': case 'gSoc': case 'gTyres': case 'gDelta': case 'gPedals': case 'gMap': case 'cTyres': case 'cPressure': case 'cBrakes': case 'cFuel': case 'gRadar': case 'gTrace': case 'gHint': case 'gWeather': case 'gFlag': case 'gRing': case 'gArc': case 'gChips': case 'gBar': return graphic(i.field, s, l);
     case 'text': return `<b class="free">${esc(i.text ?? '')}</b>`;
     case 'rect': case 'ellipse': return '';
     case 'image': return i.image ? `<img src="${esc(src(i.image))}" alt="">` : '';
