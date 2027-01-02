@@ -59,7 +59,7 @@ export class Community {
     if (f?.source !== 'live' || !f.session) return { state: s?.gameRunning ? 'game' : 'app' };
     const p = f.player;
     return { state: 'session', track: f.session.track, type: f.session.type, car: p?.vehicle,
-      ...(p ? { pos: p.place, lap: p.lap, fuel: Math.round(p.fuel * 10) / 10, ve: p.virtualEnergy == null ? undefined : Math.round(p.virtualEnergy * 1000) / 10, box: s!.box?.lapsLeft } : {}) };
+      ...(p ? { pos: p.place, lap: p.lap, fuel: Math.floor(p.fuel * 10 + 0.02) / 10, ve: p.virtualEnergy == null ? undefined : Math.round(p.virtualEnergy * 1000) / 10, box: s!.box?.lapsLeft } : {}) };
   }
 
   private async request(host: string, body: Record<string, unknown>, account?: { id: string; secret: string }) {

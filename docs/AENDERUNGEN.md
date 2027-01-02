@@ -1,5 +1,10 @@
 # Änderungen
 
+**Neu in 0.102.1 – Sprit genauer angezeigt**
+- Vorrat (Sprit, Virtual Energy, Reichweite) wird jetzt abgerundet: Aus 3,86 l wird 3,8 statt 3,9. Telemu zeigt nie mehr an, als drin ist.
+- Nachtanken und „bis ins Ziel“ werden aufgerundet, damit nie zu wenig getankt wird.
+- Die Sprit-Säule im Dash zeigt unter 20 l eine Nachkommastelle (vorher wurde aus 3,8 l eine 4).
+
 **Neu in 0.102.0 – Runden-Film, freies Diagramm, Musik**
 - Rundenanalyse: Runden-Film. Du und deine Vergleichsrunde fahren als zwei Pixel-Autos die Strecke ab – mit Abspielen, Zeitlupe, Kurve vor/zurück, kleiner Karte (rot = dort verlierst du), Abstand in Sekunden und Metern, Gas, Bremse, Gang und Tempo.
 - Rundenanalyse: freies Diagramm, zwei Messwerte selbst wählen.

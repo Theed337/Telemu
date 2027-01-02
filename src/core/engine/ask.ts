@@ -36,7 +36,7 @@ export function answer(id: AskId, s: Snapshot, lang: 'de' | 'en'): Answer {
   if (!p || !x) return say('ans_offline');
   const num = (v: number) => short(v, lang);
   switch (id) {
-    case 'fuel': return p.virtualEnergy === null ? say('ans_fuel', num(p.fuel)) : say('ans_fuelVe', num(p.fuel), Math.round(p.virtualEnergy * 100));
+    case 'fuel': return p.virtualEnergy === null ? say('ans_fuel', num(Math.floor(p.fuel * 10 + 0.02) / 10)) : say('ans_fuelVe', num(Math.floor(p.fuel * 10 + 0.02) / 10), Math.floor(p.virtualEnergy * 100 + 0.02));
     case 'range': {
       const laps = [plan?.lapsOnFuel, plan?.lapsOnVe].filter((v): v is number => v != null);
       return laps.length ? say('ans_range', num(Math.min(...laps))) : say('ans_needLap');

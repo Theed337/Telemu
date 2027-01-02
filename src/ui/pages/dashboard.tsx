@@ -2,7 +2,7 @@
 import { useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { arrange, clamp, flow, type Box } from '../../core/layout';
 import { addBoard, fitBoards, removeBoard, MAX_BOARDS, type Board, type Boards } from '../../core/boards';
-import { t, fmt, fmtTime, fmtClock } from '../i18n';
+import { t, fmt, fmtDown, fmtUp, fmtTime, fmtClock } from '../i18n';
 import { call, type PageProps } from '../bridge';
 import { widgets } from '../widgets';
 import { HelpDialog } from '../help';
@@ -143,9 +143,9 @@ export function Dashboard({ state, snap, lang, refresh }: PageProps) {
         <Stat k={t(lang, 'pb')} v={fmtTime(data.personalBest)} />
         <Stat k={t(lang, 'delta')} v={data.delta === null ? '–' : (data.delta > 0 ? '+' : '') + data.delta.toFixed(2)} cls={data.delta === null ? '' : data.delta > 0 ? 'bad' : 'good'} /></div>;
       case 'fuel': return <div className="grid">
-        <Stat k={t(lang, 'fuel')} v={fmt(p.fuel) + ' l'} /><Stat k={t(lang, 've')} v={p.virtualEnergy === null ? '–' : fmt(p.virtualEnergy * 100) + ' %'} />
+        <Stat k={t(lang, 'fuel')} v={fmtDown(p.fuel) + ' l'} /><Stat k={t(lang, 've')} v={p.virtualEnergy === null ? '–' : fmtDown(p.virtualEnergy * 100) + ' %'} />
         <Stat k={t(lang, 'perLap')} v={fmt(plan.fuel.avg5, 2) + ' l'} /><Stat k={t(lang, 'range')} v={fmt(Math.min(plan.lapsOnFuel ?? Infinity, plan.lapsOnVe ?? Infinity))} />
-        <Stat k={t(lang, 'toFinish')} v={fmt(plan.fuelToFinish) + ' l'} /><Stat k={t(lang, 'toAdd')} v={fmt(plan.fuelToAdd) + ' l'} />
+        <Stat k={t(lang, 'toFinish')} v={fmtUp(plan.fuelToFinish) + ' l'} /><Stat k={t(lang, 'toAdd')} v={fmtUp(plan.fuelToAdd) + ' l'} />
         <Stat k={t(lang, 'stops')} v={plan.stopsNeeded ?? '–'} /><Stat k={t(lang, 'pitBy')} v={plan.pitByLap ?? '–'} /></div>;
       case 'tyres': return <TyreAdviceView report={data.tyres} lang={lang} />;
       case 'weather': return <>

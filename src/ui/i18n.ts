@@ -937,4 +937,9 @@ export const t = (lang: Lang, key: string, values: (string | number)[] = []) =>
 export const fmtDate = (lang: Lang, iso?: string) => (iso ? new Date(iso).toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '–');
 export const fmtTime = (s: number | null | undefined) => (s == null || s <= 0 ? '–' : `${Math.floor(s / 60)}:${(s % 60).toFixed(3).padStart(6, '0')}`);
 export const fmtClock = (s: number | null | undefined) => (s == null ? '–' : `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`);
+/** Vorräte nie schöner rechnen als sie sind: abrunden. 3,86 l werden 3,8 (wie man getankt hat), nicht 3,9.
+ *  Der kleine Zuschlag fängt Rechenreste ab, damit aus 3,7999999 nicht 3,7 wird. */
+export const fmtDown = (v: number | null | undefined, digits = 1) => fmt(v == null ? v : Math.floor(v * 10 ** digits + 0.02) / 10 ** digits, digits);
+/** Bedarf aufrunden, damit nie zu wenig getankt wird. */
+export const fmtUp = (v: number | null | undefined, digits = 1) => fmt(v == null ? v : Math.max(0, Math.ceil(v * 10 ** digits - 0.02)) / 10 ** digits, digits);
 export const fmt = (v: number | null | undefined, digits = 1) => (v == null || !Number.isFinite(v) ? '–' : v.toFixed(digits));

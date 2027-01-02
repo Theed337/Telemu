@@ -7,7 +7,7 @@ import { fitPages, pageAt } from '../core/mfd';
 /** HTML-Widgets für Overlays und Dashboard-Kacheln. Alle Texte werden maskiert. */
 import type { Snapshot } from '../core/core';
 import type { Car } from '../core/types';
-import { t, fmt, fmtTime, fmtClock, type Lang } from './i18n';
+import { t, fmt, fmtDown, fmtUp, fmtTime, fmtClock, type Lang } from './i18n';
 import { boxText, changeText } from './tyreText';
 import { lineChart, WHEEL_COLORS } from './chart';
 import { autoDesign, DASH_COLS, DASH_PRESETS, DASH_ROWS, RIG_PRESETS, fitDesign, type DashDesign, type DashItem } from '../core/dash';
@@ -79,8 +79,8 @@ export const FIELDS: Record<string, { label: string; value: (s: Snapshot) => str
   bestLap: { label: 'bestLap', value: (s) => fmtTime(s.frame.player!.bestLap) },
   position: { label: 'classPos', value: (s) => `P${s.frame.player!.classPlace}` },
   lap: { label: 'lap', value: (s) => String(s.frame.player!.lap) },
-  fuel: { label: 'fuel', value: (s) => fmt(s.frame.player!.fuel) + ' l' },
-  ve: { label: 've', value: (s) => (s.frame.player!.virtualEnergy === null ? '–' : fmt(s.frame.player!.virtualEnergy! * 100) + ' %') },
+  fuel: { label: 'fuel', value: (s) => fmtDown(s.frame.player!.fuel) + ' l' },
+  ve: { label: 've', value: (s) => (s.frame.player!.virtualEnergy === null ? '–' : fmtDown(s.frame.player!.virtualEnergy! * 100) + ' %') },
   perLap: { label: 'perLap', value: (s) => fmt(s.plan!.fuel.avg5, 2) + ' l' },
   pitBy: { label: 'pitBy', value: (s) => String(s.box?.lap ?? s.plan!.pitByLap ?? '–') },
   brakeBias: { label: 'brakeBias', value: (s) => fmt((1 - s.frame.player!.brakeBiasRear) * 100) + ' %' },
@@ -106,9 +106,9 @@ export const FIELDS: Record<string, { label: string; value: (s: Snapshot) => str
   water: { label: 'water', value: (s) => (s.frame.player!.waterC ? fmt(s.frame.player!.waterC!, 0) + '°' : '–') },
   oil: { label: 'oil', value: (s) => (s.frame.player!.oilC ? fmt(s.frame.player!.oilC!, 0) + '°' : '–') },
   soc: { label: 'battery', value: (s) => (s.frame.player!.soc === null ? '–' : fmt(s.frame.player!.soc! * 100, 0) + ' %') },
-  range: { label: 'range', value: (s) => fmt(Math.min(s.plan!.lapsOnFuel ?? Infinity, s.plan!.lapsOnVe ?? Infinity)) },
-  toAdd: { label: 'toAdd', value: (s) => (s.plan!.fuelToAdd === null ? '–' : fmt(s.plan!.fuelToAdd) + ' l') },
-  toFinish: { label: 'toFinish', value: (s) => (s.plan!.fuelToFinish === null ? '–' : fmt(s.plan!.fuelToFinish) + ' l') },
+  range: { label: 'range', value: (s) => fmtDown(Math.min(s.plan!.lapsOnFuel ?? Infinity, s.plan!.lapsOnVe ?? Infinity)) },
+  toAdd: { label: 'toAdd', value: (s) => (s.plan!.fuelToAdd === null ? '–' : fmtUp(s.plan!.fuelToAdd) + ' l') },
+  toFinish: { label: 'toFinish', value: (s) => (s.plan!.fuelToFinish === null ? '–' : fmtUp(s.plan!.fuelToFinish) + ' l') },
   stops: { label: 'stops', value: (s) => String(s.plan!.stopsNeeded ?? '–') },
   airTemp: { label: 'airNow', value: (s) => fmt(s.frame.session!.ambientC, 0) + ' °C' },
   trackTemp: { label: 'asphalt', value: (s) => fmt(s.frame.session!.trackC, 0) + ' °C' },
@@ -191,7 +191,7 @@ function graphic(field: string, s: Snapshot | null, l: Lang): string {
   const p = s?.frame.player, live = !!(s && p && s.plan);
   if (field === 'gRpm') return gauge(live && p!.maxRpm ? p!.rpm / p!.maxRpm : 0, live ? FIELDS.gear.value(s!) : 'N', live ? fmt(p!.rpm, 0) + ' U/min' : 'U/min', live && p!.rpm / (p!.maxRpm || 1) > 0.93 ? '#ff4757' : '#35e0c2');
   if (field === 'gSpeed') return gauge(live ? p!.speedKmh / 350 : 0, live ? fmt(p!.speedKmh, 0) : '–', 'km/h', '#4ea1ff');
-  if (field === 'gFuel') return column(live && p!.fuelCapacity ? p!.fuel / p!.fuelCapacity : null, l === 'de' ? 'Sprit' : 'Fuel', live ? fmt(p!.fuel, 0) + ' l' : '–', '#35e0c2');
+  if (field === 'gFuel') return column(live && p!.fuelCapacity ? p!.fuel / p!.fuelCapacity : null, l === 'de' ? 'Sprit' : 'Fuel', live ? fmtDown(p!.fuel, p!.fuel < 20 ? 1 : 0) + ' l' : '–', '#35e0c2');
   if (field === 'gVe') return column(live ? p!.virtualEnergy : null, 'VE', live ? FIELDS.ve.value(s!) : '–', '#a78bfa');
   if (field === 'gSoc') return column(live ? p!.soc : null, t(l, 'battery'), live ? FIELDS.soc.value(s!) : '–', '#ffd400');
   if (field === 'gTyres') return `<div class="gtyres">${[0, 1, 2, 3].map((i) => { const w = p?.wheels[i], c = live ? w!.coreC ?? w!.tempC : null; return `<i style="background:${c === null ? '#ffffff22' : tyreColor(c)}"><b>${c === null ? '–' : fmt(c, 0) + '°'}</b><small>${live ? fmt(w!.pressureKPa, 0) : '–'}</small></i>`; }).join('')}</div>`;
@@ -215,7 +215,7 @@ function graphic(field: string, s: Snapshot | null, l: Lang): string {
   if (field === 'gHint') {
     if (!live) return `<div class="gbox"><small>${esc(t(l, 'el_gHint'))}</small></div>`;
     const f = s!.plan!, laps = Math.min(f.lapsOnFuel ?? Infinity, f.lapsOnVe ?? Infinity), box = s!.box && s!.box.lapsLeft <= 5 ? s!.box : null;
-    const head = box ? `<b class="${box.lapsLeft ? 'warn' : 'alert'}">${esc(boxText(l, box))}</b>` : `<b>${esc(Number.isFinite(laps) ? t(l, 'hintLaps', [fmt(laps)]) : t(l, 'recCollect'))}</b>`;
+    const head = box ? `<b class="${box.lapsLeft ? 'warn' : 'alert'}">${esc(boxText(l, box))}</b>` : `<b>${esc(Number.isFinite(laps) ? t(l, 'hintLaps', [fmtDown(laps)]) : t(l, 'recCollect'))}</b>`;
     const save = s!.saving.map((x) => `<small>${esc(t(l, x.kind === 'fuel' ? 'saveFuel' : 'saveVe', x.kind === 'fuel' ? [x.save.toFixed(2), x.target.toFixed(2), x.percent.toFixed(0)] : [(x.save * 100).toFixed(2), (x.target * 100).toFixed(2), x.percent.toFixed(0)]))}</small>`).join('');
     return `<div class="gbox ghint">${head}${save}</div>`;
   }
@@ -353,7 +353,7 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
   },
   fuel: (s, l) => {
     const p = s.frame.player!, f = s.plan!;
-    return `<div class="grid">${stat(t(l, 'fuel'), fmt(p.fuel) + ' l')}${stat(t(l, 've'), p.virtualEnergy === null ? '–' : fmt(p.virtualEnergy * 100) + ' %')}${stat(t(l, 'perLap'), fmt(f.fuel.avg5, 2) + ' l')}${stat(t(l, 'range'), fmt(Math.min(f.lapsOnFuel ?? Infinity, f.lapsOnVe ?? Infinity)))}${stat(t(l, 'toAdd'), f.fuelToAdd === null ? '–' : fmt(f.fuelToAdd) + ' l')}${stat(t(l, 'pitBy'), f.pitByLap === null ? '–' : String(f.pitByLap))}</div>${s.box && s.box.lapsLeft <= 5 ? `<div class="msg ${s.box.lapsLeft ? 'warn' : 'alert'}">${esc(boxText(l, s.box))}</div>` : ''}`;
+    return `<div class="grid">${stat(t(l, 'fuel'), fmtDown(p.fuel) + ' l')}${stat(t(l, 've'), p.virtualEnergy === null ? '–' : fmtDown(p.virtualEnergy * 100) + ' %')}${stat(t(l, 'perLap'), fmt(f.fuel.avg5, 2) + ' l')}${stat(t(l, 'range'), fmtDown(Math.min(f.lapsOnFuel ?? Infinity, f.lapsOnVe ?? Infinity)))}${stat(t(l, 'toAdd'), f.fuelToAdd === null ? '–' : fmtUp(f.fuelToAdd) + ' l')}${stat(t(l, 'pitBy'), f.pitByLap === null ? '–' : String(f.pitByLap))}</div>${s.box && s.box.lapsLeft <= 5 ? `<div class="msg ${s.box.lapsLeft ? 'warn' : 'alert'}">${esc(boxText(l, s.box))}</div>` : ''}`;
   },
   tyres: (s, l) => `<div class="grid">${s.frame.player!.wheels.map((w, i) => {
     const core = w.coreC ?? w.tempC;
@@ -634,7 +634,7 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     if (p.oilC) out += tile('oil', t(l, 'oil'), fmt(p.oilC, 0) + ' °C', x?.overheating ? 'warn' : '');
     if (x) out += tile('motorMap', t(l, 'torque'), fmt(x.torqueNm, 0) + ' Nm');
     if (p.soc !== null) out += tile('battery', t(l, 'battery'), fmt(p.soc * 100, 0) + ' %');
-    if (p.virtualEnergy !== null) out += tile('fuel', 'Virtual Energy', fmt(p.virtualEnergy * 100, 1) + ' %');
+    if (p.virtualEnergy !== null) out += tile('fuel', 'Virtual Energy', fmtDown(p.virtualEnergy * 100) + ' %');
     // 0 = kein E-Motor verbaut
     if (x && x.emotor.state > 0) {
       const m = x.emotor;
@@ -676,7 +676,7 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     const p = s.frame.player!, f = s.plan!, x = s.frame.session!;
     const head = x.type !== 'race' ? t(l, 'recNoRace') : f.stopsNeeded === null ? t(l, 'recCollect') : f.stopsNeeded === 0 ? t(l, 'recNoStop') : t(l, 'recStops', [f.stopsNeeded, f.pitByLap ?? '–']);
     const stintLaps = f.fuel.avg5 ? Math.floor(Math.min(p.fuelCapacity / f.fuel.avg5, f.ve.avg5 ? 1 / f.ve.avg5 : Infinity)) : null;
-    const add = f.fuelToAdd === null ? '–' : fmt(Math.min(f.fuelToAdd, p.fuelCapacity)) + ' l';
+    const add = f.fuelToAdd === null ? '–' : fmtUp(Math.min(f.fuelToAdd, p.fuelCapacity)) + ' l';
     return `<div class="rec">${esc(head)}</div><div class="grid">${stat(t(l, 'recNext'), add)}${stat(t(l, 'recStintLaps'), stintLaps === null ? '–' : String(stintLaps))}${stat(t(l, 'recStintTime'), stintLaps && f.avgLap ? fmtClock(stintLaps * f.avgLap) : '–')}${stat(t(l, 'pitEstimate'), s.lmu?.pitSeconds != null ? fmt(s.lmu.pitSeconds) + ' s' : '–')}</div>`;
   },
   wear: (s, l) => {
@@ -690,7 +690,7 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     const p = s.frame.player!, f = s.plan!;
     const bar = (name: string, share: number | null, text: string) => share === null ? '' : `<div><small>${esc(name)}</small><div class="meter"><i style="width:${Math.round(Math.max(0, Math.min(1, share)) * 100)}%"></i></div><b>${esc(text)}</b></div>`;
     const per = (v: number | null, ve = false) => (v === null ? '–' : ve ? fmt(v * 100, 2) + ' %' : fmt(v, 2) + ' l');
-    return `<div class="wear">${bar(t(l, 'fuel'), p.fuelCapacity ? p.fuel / p.fuelCapacity : 0, fmt(p.fuel) + ' l')}${bar(t(l, 've'), p.virtualEnergy, fmt((p.virtualEnergy ?? 0) * 100) + ' %')}${bar(t(l, 'battery'), p.soc, fmt((p.soc ?? 0) * 100, 0) + ' %')}</div><table>${row(['', t(l, 'lastLap'), 'Ø 3', 'Ø 5'])}${row([t(l, 'fuel'), per(f.fuel.last), per(f.fuel.avg3), per(f.fuel.avg5)])}${p.virtualEnergy === null ? '' : row([t(l, 've'), per(f.ve.last, true), per(f.ve.avg3, true), per(f.ve.avg5, true)])}</table>`;
+    return `<div class="wear">${bar(t(l, 'fuel'), p.fuelCapacity ? p.fuel / p.fuelCapacity : 0, fmtDown(p.fuel) + ' l')}${bar(t(l, 've'), p.virtualEnergy, fmtDown((p.virtualEnergy ?? 0) * 100) + ' %')}${bar(t(l, 'battery'), p.soc, fmt((p.soc ?? 0) * 100, 0) + ' %')}</div><table>${row(['', t(l, 'lastLap'), 'Ø 3', 'Ø 5'])}${row([t(l, 'fuel'), per(f.fuel.last), per(f.fuel.avg3), per(f.fuel.avg5)])}${p.virtualEnergy === null ? '' : row([t(l, 've'), per(f.ve.last, true), per(f.ve.avg3, true), per(f.ve.avg5, true)])}</table>`;
   },
   coast: (s, l) => {
     const laps = s.laps.filter((x) => x.coastM !== undefined).slice(-8).reverse();
