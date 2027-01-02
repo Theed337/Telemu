@@ -505,6 +505,8 @@ const d: Record<string, [string, string]> = {
   li_set_pits: ['Nur Box', 'Pits only'],
   li_set_none: ['Nichts', 'Nothing'],
   mapRotate: ['Streckenkarte dreht mit (dein Auto bleibt in der Mitte)', 'Track map rotates with you (your car stays centred)'],
+  pitAuto: ['Boxen-Helfer von selbst einblenden (Limit, Meter, Limiter)', 'Show the pit helper by itself (limit, metres, limiter)'],
+  pitAutoHelp: ['Erscheint in der Boxengasse und davor, wenn du diese Runde stoppst. Einfahrt und Tempolimit lernt Telemu beim ersten Boxenstopp je Strecke.', 'Appears in the pit lane and before it when you stop this lap. Telemu learns entry and limit on your first stop per track.'],
   w_offset: ['Abstand zur Ideallinie', 'Distance to racing line'], ob_offset: ['Pfeil und Meter zur besten Linie.', 'Arrow and metres to the best line.'],
   offLeft: ['weiter links', 'further left'], offRight: ['weiter rechts', 'further right'],
   offToggle: ['Pfeil-Anzeige zum Linienabstand (eigenes Fenster)', 'Arrow display for line distance (own window)'], offInside: ['Pfeil auch im Coach- und Bremspunkt-Overlay zeigen', 'Also show the arrow in coach and brake point overlays'],

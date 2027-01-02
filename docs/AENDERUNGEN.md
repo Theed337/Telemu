@@ -1,5 +1,7 @@
 # Änderungen
 
+**Neu in 0.95.1:** Der Boxen-Helfer erscheint jetzt von selbst in der Boxengasse und davor (unter „Overlays“ abschaltbar). In Einladungen steht beim eigenen Community-Server nur noch der Code.
+
 **Neu in 0.95.0 – Licht, Suche, Teilen:** Neuer Tab „Licht“ für Philips Hue und Govee: Bridge wird automatisch gesucht, jede Lampe bekommt ihre eigenen Funktionen (Flaggen, Box, Auto links/rechts, Bestzeit und mehr). Suchfeld im Menü (Strg+K). Lenkrad-Tasten für Seiten, Lautstärke und Ansagen (unter Einstellungen). Neue Vorlagen mit Rundinstrumenten, Säulen und Verläufen für Dashboard, Lenkrad-Dash und Touch-Bildschirm; teilen per Code oder Community (Community-Teilen erst nach neuer Server-Bereitstellung). Streckenkarte kann sich mitdrehen. Tastenkombinationen lassen sich aufnehmen.
 
 **Neu in 0.94.0 – Leichter zurechtfinden:** Jede Seite hat oben eine Anleitung in Schritten, „Zeig mir’s“ führt bewegt durch die Seite, und Knöpfe springen zu den Abschnitten. Im Menü steht unter jedem Punkt, wofür er da ist (abschaltbar). Community ohne Einladungscode – dafür muss der Community-Server einmal neu bereitgestellt werden.

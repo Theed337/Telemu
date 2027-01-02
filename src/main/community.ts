@@ -117,7 +117,9 @@ export class Community {
   /** `invite` = "CODE@adresse" (Einladung) oder nur die eigene Vermittler-Adresse. */
   async join(name: string, invite: string) {
     const [first, second] = String(invite).trim().split('@');
-    const code = second === undefined ? '' : first.toUpperCase(), host = cleanHost(second ?? first);
+    // ein Code ohne „@…“ gehört zum Standard-Server
+    const bare = second === undefined && /^[A-Za-z0-9]{8,14}$/.test(first);
+    const code = bare || second !== undefined ? first.toUpperCase() : '', host = cleanHost(second ?? (bare ? DEFAULT_RELAY : first));
     if (!validHost(host)) { this.error = 'host'; return this.view(); }
     const config = this.config();
     try {

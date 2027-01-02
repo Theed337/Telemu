@@ -1,4 +1,5 @@
 /** Freunde, Teams, Liga und Events über den eigenen Cloudflare-Vermittler. */
+import { DEFAULT_RELAY } from '../../core/relay/protocol';
 import { RaceTab } from './racecontrol';
 import { Discover, ShowSettings, type Show } from './discover';
 import { useEffect, useState } from 'react';
@@ -31,7 +32,7 @@ export function CommunityPage({ state, lang, refresh, snap }: PageProps) {
   const run = async (work: Promise<View>) => { setBusy(true); try { setView(await work); } finally { setBusy(false); } };
   const act = (action: string, data: Record<string, unknown> = {}) => run(call<View>('communityAct', action, data));
   const problem = view.error && <p className="bad">{t(lang, 'ce_' + view.error) === 'ce_' + view.error ? view.error : t(lang, 'ce_' + view.error)}</p>;
-  const share = (code: string) => `${code}@${view.host}`;
+  const share = (code: string) => (view.host === DEFAULT_RELAY ? code : `${code}@${view.host}`);
   /** Zwei Klicks, damit nichts aus Versehen gelöscht wird. */
   const confirm = (key: string, label: string, go: () => void) =>
     <button className="danger" onClick={() => (sure === key ? (setSure(''), go()) : setSure(key))}>{sure === key ? t(lang, 'sure') : label}</button>;

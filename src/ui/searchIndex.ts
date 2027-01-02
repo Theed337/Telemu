@@ -24,6 +24,7 @@ const EXTRA: [string, string, string, string, string?][] = [
   ['overlays', 'Anzeigen über dem Spiel und in OBS', 'Overlays and OBS', 'obs fenster stream mfd radar karte'],
   ['lights', 'Hue- und Govee-Lampen', 'Hue and Govee lamps', 'licht lampe hue govee goove flagge led ambiente'],
   ['overlays', 'Streckenkarte dreht mit', 'Rotating track map', 'karte map drehen rotieren minimap'],
+  ['overlays', 'Boxen-Helfer / Pit-Limiter', 'Pit limiter helper', 'pit limiter box boxengasse tempolimit helper'],
   ['camera', 'Kopf-Tracking', 'Head tracking', 'webcam blick fov opentrack'],
 ];
 
