@@ -1,3 +1,5 @@
+import { haptics, type HapticState } from '../core/engine/haptics';
+import { shake } from './shaker';
 import { answer } from '../core/engine/ask';
 import { Moments } from '../core/engine/moments';
 import { recState, saveMoment, startRec, stopRec } from './clips';
@@ -88,6 +90,23 @@ function App() {
   const boxNow = snap?.box?.lapsLeft === 0;
   useEffect(() => { if (state?.settings.spotter) { if (side) say('s_' + side, true); else if (clear) say('s_clear', true); } }, [side, clear]);
   useEffect(() => { if (state?.settings.spotter && hazard) say('s_hazard', true); }, [hazard]);
+  // Schnellere Klasse von hinten: je Auto höchstens alle 20 Sekunden ansagen
+  const warned = useRef(new Map<number, number>());
+  useEffect(() => {
+    const car = snap?.faster, s = state?.settings;
+    if (!car || !s?.classWarn || !(s.spotter || s.speech || s.coachVoice) || Date.now() - (warned.current.get(car.id) ?? 0) < 20_000) return;
+    warned.current.set(car.id, Date.now());
+    say(t(s.lang, 'say_faster', [car.className]), false, true);
+  }, [snap?.faster?.id]);
+  // Bass-Shaker
+  const buzz = useRef<HapticState | null>(null);
+  useEffect(() => {
+    const h = state?.settings.haptics;
+    if (!h?.on || !h.device || !snap) { buzz.current = null; return; }
+    const r = haptics(buzz.current, snap.frame, h.fx);
+    buzz.current = r.state;
+    void shake(r.out, h.device, h.volume);
+  }, [snap]);
   // Box-Ansage: eine Runde vorher und in der Runde selbst, jeweils mit Grund
   const box = snap?.box, boxKey = box && box.lapsLeft <= 1 ? `${box.lap}:${box.lapsLeft}` : '';
   useEffect(() => {
@@ -183,7 +202,7 @@ function App() {
   const drove = useRef(false);
   useEffect(() => {
     if (snap?.frame.session) { drove.current ||= snap.frame.source === 'live' && (snap.frame.player?.lap ?? 0) > 2; return; }
-    if (drove.current) { drove.current = false; setPage('report'); }
+    if (drove.current) { drove.current = false; setPage('report'); void call('discordSend', true); }
   }, [!!snap?.frame.session]);
   // Renningenieur: meldet Veränderungen (Runde, Abstände, Schaden …)
   // Rennleitung: Flaggenwechsel und eigene Strafen ansagen

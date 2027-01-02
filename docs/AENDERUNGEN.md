@@ -1,5 +1,11 @@
 # Änderungen
 
+**Neu in 0.101.0 – Warnung, Bass-Shaker, Autostart, Discord**
+- Warnung, wenn eine schnellere Klasse von hinten kommt: als Ansage und als neues Overlay „Schnellere Klasse“. Abschaltbar unter Ansagen.
+- Bass-Shaker (unter Ansagen): Motor, Gangwechsel, Randsteine, Einschlag und ABS/TC auf einem eigenen Audioausgang. Standardmäßig aus; erst den Ausgang wählen.
+- Mit dem Spiel starten (Einstellungen): angehakte Programme öffnen sich, sobald das Spiel läuft.
+- Ergebnis in Discord (Fahrbericht): Strecke, Auto und beste Runde per eigener Webhook-Adresse posten, auf Wunsch automatisch.
+
 **Neu in 0.100.0 – Setup-Werkstatt**
 - Unter „Setups“ gibt es den Reiter „Werkstatt: selbst einstellen“.
 - Setup wählen, nach Bereichen sortiert (Reifen, Fahrwerk, Dämpfer, Aero, Bremsen, Elektronik, Antrieb, Sprit) jeden Wert mit − und + verstellen.

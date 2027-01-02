@@ -175,7 +175,7 @@ es.onmessage = (e) => {
   const ready = ['tower', 'ticker', 'weather', 'averages', 'race'].includes(id) ? s.frame.session : id === 'rig' || (id === 'wheel' && s.frame.source === 'live') || (s.frame.player && s.plan);
   root.innerHTML = (s.frame.source === 'demo' ? '<div class="demo">DEMO</div>' : '') + (ready ? widgets[id]?.(s, l) ?? '' : '');
   // Boxen-Helfer und Flagge sind nur bei Bedarf zu sehen; zum Verschieben brauchen sie trotzdem eine Fläche
-  if ((id === 'pit' || id === 'flag') && !root.querySelector('.pith,.flagbox') && document.body.classList.contains('edit')) root.innerHTML = `<div class="msg">${esc(t(l, 'w_' + id))}</div>`;
+  if ((id === 'pit' || id === 'flag' || id === 'traffic') && !root.querySelector('.pith,.flagbox,.faster') && document.body.classList.contains('edit')) root.innerHTML = `<div class="msg">${esc(t(l, 'w_' + id))}</div>`;
   // aus dem Heimnetz brauchen auch Bilder das Token
   const token = q.get('token');
   if (token) for (const img of root.querySelectorAll<HTMLImageElement>('img[src^="/img/"]')) img.src += `?token=${encodeURIComponent(token)}`;

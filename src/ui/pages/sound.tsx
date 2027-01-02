@@ -1,4 +1,5 @@
 /** Alles, was Telemu sagt oder piept, an einer Stelle. */
+import { ShakerCard } from './shakercard';
 import { t } from '../i18n';
 import { useEffect, useState } from 'react';
 import { beeps, BEEP_STYLES } from '../sound';
@@ -11,7 +12,7 @@ import { Card } from './common';
 export function Sound({ lang, state, refresh }: PageProps) {
   const s = state.settings;
   const set = (patch: object) => void call('setSettings', patch).then(refresh);
-  const check = (k: 'speech' | 'spotter' | 'spotterSwap' | 'coachVoice' | 'coachIdeal' | 'coachVoiceLossOnly' | 'coachBeep' | 'pitRemind' | 'warmCall', label: string = k, disabled = false) =>
+  const check = (k: 'speech' | 'spotter' | 'spotterSwap' | 'coachVoice' | 'coachIdeal' | 'coachVoiceLossOnly' | 'coachBeep' | 'pitRemind' | 'warmCall' | 'classWarn', label: string = k, disabled = false) =>
     <label className="row"><input type="checkbox" checked={s[k]} disabled={disabled} onChange={(e) => set({ [k]: e.target.checked })} />{t(lang, label)}</label>;
   // Windows liefert die Stimmenliste erst kurz nach dem Start
   const [voices, setVoices] = useState(() => voicesFor(lang));
@@ -31,6 +32,7 @@ export function Sound({ lang, state, refresh }: PageProps) {
       <Card title={t(lang, 'soundVolume')} wide>
         {(['voiceVolume', 'beepVolume'] as const).map((k) => <label key={k} className="row">{t(lang, k)} <input type="range" min={0} max={100} step={5} value={s[k]} onChange={(e) => set({ [k]: Number(e.target.value) })} /> {s[k]} %</label>)}
       </Card>
+      <ShakerCard lang={lang} config={s.haptics} save={(haptics) => set({ haptics })} />
       <Card title={t(lang, 'voicePick')}>
         <label className="row">{t(lang, 'voicePick')} <select value={s.voiceName} onChange={(e) => change({ voiceName: e.target.value })}>
           <option value="">{t(lang, 'voiceAuto')}</option>{voices.map((v) => <option key={v.name} value={v.name}>{v.name.replace(/^Microsoft /, '').replace(/ - .*$/, '')}</option>)}</select></label>
@@ -46,6 +48,7 @@ export function Sound({ lang, state, refresh }: PageProps) {
         <div className="toolbar"><button className="primary" onClick={() => beeps(1.6, s.beepVolume, s.beepStyle)}>{t(lang, 'beepTest')}</button></div>
       </Card>
       <Card title={t(lang, 'soundCorner')}>
+        {check('classWarn', 'classWarn')}
         {check('coachIdeal', 'idealOn')}
         <p><small>{t(lang, 'idealHint')}</small></p>
         {check('coachVoice', 'voiceOn')}

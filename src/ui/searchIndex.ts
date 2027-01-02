@@ -29,6 +29,9 @@ const EXTRA: [string, string, string, string, string?][] = [
   ['news', 'Neuigkeiten (Update-Log)', 'What’s new (changelog)', 'update log änderungen version neu changelog'],
   ['wheel', 'Schnellmenü am Dash-Display', 'Quick menu on the dash screen', 'dash taste knopf display ansagen an aus touch menü', 'Zweitbildschirm|Second screen'],
   ['setups', 'Setup-Werkstatt: Auto selbst einstellen', 'Setup workshop', 'setup selbst einstellen reifendruck sturz feder dämpfer flügel erklärung', 'Werkstatt|Workshop'],
+  ['sound', 'Bass-Shaker', 'Bass shakers', 'bass shaker rumble vibration körperschall buttkicker haptik', 'Bass-Shaker'],
+  ['report', 'Ergebnis in Discord posten', 'Post result to Discord', 'discord webhook ergebnis teilen', 'Ergebnis in Discord'],
+  ['settings', 'Programme mit dem Spiel starten', 'Start programs with the game', 'autostart programm discord pithouse mitstarten', 'Mit dem Spiel starten'],
   ['camera', 'Kopf-Tracking', 'Head tracking', 'webcam blick fov opentrack'],
 ];
 

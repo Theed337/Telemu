@@ -396,6 +396,10 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     return `<div class="pith ${v.state}"><div class="pit-top"><div class="pit-limit${v.learned ? '' : ' guess'}">${v.limit}</div><div class="pit-speed"><b>${v.speed}</b><small>km/h</small></div>${where}</div>`
       + `<div class="pit-say">${esc(t(l, 'pit_' + v.state))}</div>${v.learned ? '' : `<small class="pit-note">${esc(t(l, 'pitGuess'))}</small>`}</div>`;
   },
+  traffic: (s, l) => {
+    const f = s.faster;
+    return f ? `<div class="faster"><b>▲ ${esc(f.className)}</b><small>${esc(t(l, 'fasterBehind', [f.metres, f.seconds.toFixed(1)]))}</small></div>` : '';
+  },
   flag: (s, l) => {
     const f = s.frame.player?.flag;
     return f ? `<div class="flagbox ${f}">${esc(t(l, 'flag_' + f))}</div>` : '';

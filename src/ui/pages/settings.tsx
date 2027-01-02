@@ -1,3 +1,4 @@
+import { AutoApps } from './autoapps';
 import { t } from '../i18n';
 import { call, type PageProps } from '../bridge';
 import { Card } from './common';
@@ -22,6 +23,7 @@ export function Settings({ state, lang, refresh }: PageProps) {
         <button onClick={() => dispatchEvent(new Event('telemu-starter'))}>{t(lang, 'st_again')}</button>
       </Card>
       <WheelKeysCard state={state} lang={lang} refresh={refresh} snap={null} />
+      <AutoApps lang={lang} chosen={state.settings.autoApps ?? []} save={(autoApps) => void set({ autoApps })} />
       <Card title={t(lang, 'updatesData')}>
         <p>Version {state.version} · {t(lang, 'up_' + state.update.status, [state.update.version, state.update.percent])}</p>
         <button onClick={() => call('checkUpdate').then(refresh)}>{t(lang, 'checkUpdate')}</button>
