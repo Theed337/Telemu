@@ -1,5 +1,10 @@
 # Änderungen
 
+**Neu in 0.105.0 – Handy-Fernbedienung**
+- Einstellungen → „Handy-Fernbedienung“ einschalten und den QR-Code mit dem Handy scannen (gleiches WLAN, keine App nötig).
+- Vom Handy: Ansagen und Spotter an/aus, lauter/leiser, Overlays, Dash-Seiten, Musik und deine Touch-Tasten.
+- Nur mit dem geheimen Link aus dem QR-Code. „Neuer Link“ meldet alte Handys ab.
+
 **Neu in 0.104.0 – Heruntergeladene Setups hinzufügen**
 - Setups: Neue Karte oben. Strecke wählen, heruntergeladene .svm-Datei wählen, Telemu legt sie in den richtigen LMU-Ordner. Vorhandene Dateien werden nie überschrieben.
 - Danach kannst du das Setup wie gewohnt vergleichen oder unter „Von anderen Setups lernen“ verwenden.

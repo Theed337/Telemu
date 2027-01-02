@@ -4,6 +4,8 @@ import { call, type PageProps } from '../bridge';
 import { Card } from './common';
 import { WheelKeysCard } from './wheelkeys';
 
+import { RemoteCard } from './remotecard';
+
 export function Settings({ state, lang, refresh }: PageProps) {
   const s = state.settings;
   const set = (patch: object) => call('setSettings', patch).then(refresh);
@@ -22,6 +24,7 @@ export function Settings({ state, lang, refresh }: PageProps) {
         }} />{t(lang, 'gameColors')}</label>
         <button onClick={() => dispatchEvent(new Event('telemu-starter'))}>{t(lang, 'st_again')}</button>
       </Card>
+      <RemoteCard state={state} lang={lang} refresh={refresh} snap={null} />
       <WheelKeysCard state={state} lang={lang} refresh={refresh} snap={null} />
       <AutoApps lang={lang} chosen={state.settings.autoApps ?? []} save={(autoApps) => void set({ autoApps })} />
       <Card title={t(lang, 'updatesData')}>

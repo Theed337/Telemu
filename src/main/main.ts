@@ -1,4 +1,5 @@
 import { HAPTIC_DEFAULT, type HapticConfig } from '../core/engine/haptics';
+import { remoteCommand } from '../core/remote';
 import { freeSetupName } from '../core/engine/setupImport';
 import { resultMessage, webhookOk } from '../core/discordPost';
 import type { FoundApp } from '../core/appList';
@@ -10,7 +11,7 @@ import { APP_SCREEN_DEFAULT, programList, toMove, type AppScreenSettings } from 
 import { appIcon, listApps } from './apps';
 import { gameScreen, startBounds, visible } from '../core/placement';
 import { pressKeys, windowText } from './deckKeys';
-import { quickPatch } from '../core/quick';
+import { quickPatch, QUICK_OVERLAYS, QUICK_SWITCHES } from '../core/quick';
 import { MEDIA_KEYS, parseAction, parseKeys, spotifyTitle, webUrl, type MediaCmd } from '../core/deck';
 import { COCKPIT_DEFAULT, LAYOUTS, exeOf, matchWindow, parseTasks, slotRects, type CockpitSettings, type CockpitSlot } from '../core/cockpit';
 import { toIracing } from '../core/livery/iracing';
@@ -86,10 +87,10 @@ let wheelPage = 0, mfdIndex = 0, mfdHeld: string[] = [];
 let diag: DiagRecorder;
 const WIDGETS = ['dash', 'hud', 'telebar', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'brake', 'map', 'spotter', 'tower', 'race', 'averages', 'battle', 'ticker', 'custom', 'session', 'lap', 'pressure', 'weather', 'saving', 'trend', 'duel', 'status', 'timing', 'laps', 'controls', 'chart_tyres', 'chart_pressure', 'chart_brakes', 'chart_env', 'chart_fuel', 'wheel', 'rig', 'phonecam', 'pip', 'coach', 'recommend', 'wear', 'energy', 'coast', 'sectors', 'classbest', 'car', 'engine', 'chassis', 'live', 'mfd', 'deltabar', 'shift', 'line', 'offset', 'pit', 'flag', 'traffic', 'music', 'forecast', 'tyreplus', 'damage', 'cornerfb', 'tyrestop'] as const;
 interface Settings {
-  haptics: HapticConfig; classWarn: boolean; autoApps: FoundApp[]; discordHook: string; discordAuto: boolean; discordSent: string; appScreen: AppScreenSettings; lang: 'de' | 'en'; demo: boolean; diag: boolean; mapNames: boolean; mapRotate: boolean; pitAuto: boolean; lineHint: boolean; game: GameChoice; iracingOk: boolean; track: TrackSettings; port: number; lan: boolean; reserveLaps: number; pitLoss: number; warmCall: boolean; clips: { on: boolean; source: string; audio: boolean; kinds: string[]; button: string; maxGB: number; cam: boolean; camId: string; camPos: string; camBig: boolean }; focus: Record<string, number>; coachVoice: boolean; coachIdeal: boolean; raceLeague: string; raceAutoFcy: boolean; raceSpeed: number; iracingId: string; coachBrake: 'own' | 'best'; cockpit: CockpitSettings; coachVoiceLossOnly: boolean; coachBeep: boolean; coachLead: number; beepVolume: number; voiceVolume: number; beepStyle: string; radio: string[]; mfdPages: string[]; mfdNext: string; mfdPrev: string; wheelKeys: WheelKeys; lights: LightConfig; voiceName: string; voiceRate: number; voicePitch: number; pitRemind: boolean; voiceAsk: boolean; wakeWord: string; aiOn: boolean; aiKey: string; pitEntry: Record<string, number>; pitExit: Record<string, number>; pitLimit: Record<string, number>; callParts: { dir: boolean; gear: boolean; kmh: boolean; tip: boolean; lift?: boolean }; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; touchDash: DashDesign | null; wheelDash: DashDesign; rigDash: DashDesign; rigMap: RigMap; images: Record<string, string>; lanToken: string; relay: string; communityHost: string; accounts: Record<string, { id: string; secret: string }>; share: boolean; pip: { on: boolean; car: number; code?: string; source: 'none' | 'obs' | 'twitch' | 'cam'; channels: Record<string, string> };
+  haptics: HapticConfig; classWarn: boolean; autoApps: FoundApp[]; discordHook: string; discordAuto: boolean; discordSent: string; appScreen: AppScreenSettings; lang: 'de' | 'en'; demo: boolean; diag: boolean; mapNames: boolean; mapRotate: boolean; pitAuto: boolean; lineHint: boolean; game: GameChoice; iracingOk: boolean; track: TrackSettings; port: number; lan: boolean; remote: boolean; remoteToken: string; reserveLaps: number; pitLoss: number; warmCall: boolean; clips: { on: boolean; source: string; audio: boolean; kinds: string[]; button: string; maxGB: number; cam: boolean; camId: string; camPos: string; camBig: boolean }; focus: Record<string, number>; coachVoice: boolean; coachIdeal: boolean; raceLeague: string; raceAutoFcy: boolean; raceSpeed: number; iracingId: string; coachBrake: 'own' | 'best'; cockpit: CockpitSettings; coachVoiceLossOnly: boolean; coachBeep: boolean; coachLead: number; beepVolume: number; voiceVolume: number; beepStyle: string; radio: string[]; mfdPages: string[]; mfdNext: string; mfdPrev: string; wheelKeys: WheelKeys; lights: LightConfig; voiceName: string; voiceRate: number; voicePitch: number; pitRemind: boolean; voiceAsk: boolean; wakeWord: string; aiOn: boolean; aiKey: string; pitEntry: Record<string, number>; pitExit: Record<string, number>; pitLimit: Record<string, number>; callParts: { dir: boolean; gear: boolean; kmh: boolean; tip: boolean; lift?: boolean }; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; touchDash: DashDesign | null; wheelDash: DashDesign; rigDash: DashDesign; rigMap: RigMap; images: Record<string, string>; lanToken: string; relay: string; communityHost: string; accounts: Record<string, { id: string; secret: string }>; share: boolean; pip: { on: boolean; car: number; code?: string; source: 'none' | 'obs' | 'twitch' | 'cam'; channels: Record<string, string> };
   overlays: Record<string, { on: boolean; bounds?: Electron.Rectangle; scale?: number; opacity?: number; bg?: number; locked?: boolean }>;
 }
-const defaults: Settings = { haptics: HAPTIC_DEFAULT, classWarn: true, autoApps: [], discordHook: '', discordAuto: false, discordSent: '', appScreen: APP_SCREEN_DEFAULT, cockpit: COCKPIT_DEFAULT, lineHint: false, raceLeague: '', raceAutoFcy: false, raceSpeed: 80, iracingId: '', coachBrake: 'own', lang: 'de', demo: false, diag: false, mapNames: false, mapRotate: false, pitAuto: true, game: 'auto', iracingOk: false, track: TRACK_DEFAULTS, port: 8642, coachVoice: false, coachIdeal: true, coachVoiceLossOnly: false, coachBeep: false, coachLead: 6, beepVolume: 30, voiceVolume: 100, beepStyle: 'classic', radio: [], mfdPages: MFD_DEFAULT, mfdNext: '', mfdPrev: '', wheelKeys: {}, lights: LIGHT_DEFAULT, voiceName: '', voiceRate: 1, voicePitch: 1, pitRemind: true, voiceAsk: false, wakeWord: 'Hey Telemu', aiOn: true, aiKey: '', pitEntry: {}, pitExit: {}, pitLimit: {}, callParts: { dir: true, gear: true, kmh: true, tip: true }, lan: false, reserveLaps: 1, pitLoss: 30, warmCall: true, clips: { on: false, source: '', audio: false, kinds: ['damage', 'impact', 'spin', 'overtake', 'lead', 'duel'], button: '', maxGB: 5, cam: false, camId: '', camPos: 'br', camBig: false }, focus: {}, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, touchDash: null, wheelDash: DASH_PRESETS.classic, rigDash: RIG_PRESETS.full, rigMap: RIG_MAP, images: {}, lanToken: '', relay: '', communityHost: '', accounts: {}, share: true, pip: { on: false, car: -1, source: 'obs', channels: {} }, overlays: {} };
+const defaults: Settings = { haptics: HAPTIC_DEFAULT, classWarn: true, autoApps: [], discordHook: '', discordAuto: false, discordSent: '', appScreen: APP_SCREEN_DEFAULT, cockpit: COCKPIT_DEFAULT, lineHint: false, raceLeague: '', raceAutoFcy: false, raceSpeed: 80, iracingId: '', coachBrake: 'own', lang: 'de', demo: false, diag: false, mapNames: false, mapRotate: false, pitAuto: true, game: 'auto', iracingOk: false, track: TRACK_DEFAULTS, port: 8642, coachVoice: false, coachIdeal: true, coachVoiceLossOnly: false, coachBeep: false, coachLead: 6, beepVolume: 30, voiceVolume: 100, beepStyle: 'classic', radio: [], mfdPages: MFD_DEFAULT, mfdNext: '', mfdPrev: '', wheelKeys: {}, lights: LIGHT_DEFAULT, voiceName: '', voiceRate: 1, voicePitch: 1, pitRemind: true, voiceAsk: false, wakeWord: 'Hey Telemu', aiOn: true, aiKey: '', pitEntry: {}, pitExit: {}, pitLimit: {}, callParts: { dir: true, gear: true, kmh: true, tip: true }, lan: false, remote: false, remoteToken: '', reserveLaps: 1, pitLoss: 30, warmCall: true, clips: { on: false, source: '', audio: false, kinds: ['damage', 'impact', 'spin', 'overtake', 'lead', 'duel'], button: '', maxGB: 5, cam: false, camId: '', camPos: 'br', camBig: false }, focus: {}, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, touchDash: null, wheelDash: DASH_PRESETS.classic, rigDash: RIG_PRESETS.full, rigMap: RIG_MAP, images: {}, lanToken: '', relay: '', communityHost: '', accounts: {}, share: true, pip: { on: false, car: -1, source: 'obs', channels: {} }, overlays: {} };
 
 let settings: Settings;
 let inputs: InputState | null = null, inputsAt = 0;
@@ -569,6 +570,28 @@ async function startAlong(playing: boolean) {
 
 const tracking = createTracking(() => settings.track, log);
 
+/** Was die Handy-Fernbedienung anzeigt. */
+function remoteState() {
+  const l = settings.lang, key = (id: string, label: string, on?: boolean) => ({ id, label, on });
+  const name = (de: string, en: string) => (l === 'de' ? de : en);
+  const switches: Record<string, string> = { coachVoice: name('Kurvenansagen', 'Corner calls'), coachBeep: name('Bremston', 'Brake tone'), spotter: 'Spotter', speech: name('Ingenieur-Stimme', 'Engineer voice'), pitRemind: name('Boxen-Erinnerung', 'Pit reminder') };
+  const overlay: Record<string, string> = { flag: name('Flaggen', 'Flags'), line: name('Ideallinie', 'Racing line'), radar: 'Radar', relative: 'Relative', fuel: name('Sprit', 'Fuel'), deltabar: name('Delta-Balken', 'Delta bar'), map: name('Karte', 'Map'), tyres: name('Reifen', 'Tyres') };
+  const deck = deckDesign().pages.flatMap((p, page) => p.items.filter((i) => i.field === 'key' && parseAction(i.action)).map((i) => key(`deck:${page}:${i.id}`, i.text?.trim() || parseAction(i.action)!.value.replace(/^.*\\/, '').replace(/\.(exe|lnk)$/i, ''))));
+  return [
+    { title: name('Ansagen', 'Calls'), keys: [...QUICK_SWITCHES.map((id) => key(id, switches[id], !!settings[id])), key('volDown', name('Leiser', 'Quieter')), key('volUp', `${name('Lauter', 'Louder')} (${settings.voiceVolume} %)`)] },
+    { title: 'Overlays', keys: [...QUICK_OVERLAYS.map((id) => key('ov:' + id, overlay[id], !!settings.overlays[id]?.on)), key('overlays', name('Alle aus-/einblenden', 'Hide / show all'))] },
+    { title: name('Dash und Musik', 'Dash and music'), keys: [key('dashPrev', name('◀ Dash-Seite', '◀ Dash page')), key('dashNext', name('Dash-Seite ▶', 'Dash page ▶')), key('mediaPrev', '⏮'), key('mediaPlay', '⏯'), key('mediaNext', '⏭')] },
+    ...(deck.length ? [{ title: name('Deine Touch-Tasten', 'Your touch keys'), keys: deck }] : []),
+  ];
+}
+async function remoteRun(text: string) {
+  const c = remoteCommand(text);
+  if (!c) return;
+  if (c.kind === 'quick') await api.quickToggle(c.id);
+  else if (c.kind === 'wheel') api.wheelAction(c.id);
+  else await api.deckPress(c.page, c.id);
+}
+
 const api: Record<string, (...a: any[]) => unknown> = {
   editorOpen: () => openEditor(),
   async cockpitPick(index: number, win: { id: string; name: string } | null) {
@@ -784,6 +807,7 @@ const api: Record<string, (...a: any[]) => unknown> = {
     // Die Zugangsschlüssel bleiben im Hauptprozess
     settings: { ...settings, accounts: {}, aiKey: '' }, snapshot, edit, update: updater.state, widgets: WIDGETS, serverError: server.error, telemetryDir: findTelemetryDir(), version: app.getVersion(),
     sourceError: source instanceof AutoSource ? source.lastError : null,
+    remoteUrls: settings.remote ? Object.values(networkInterfaces()).flat().filter((n) => n && n.family === 'IPv4' && !n.internal).map((n) => `http://${n!.address}:${settings.port}/remote#${settings.remoteToken}`) : [],
     lanUrls: settings.lan ? Object.values(networkInterfaces()).flat().filter((n) => n && n.family === 'IPv4' && !n.internal).map((n) => `http://${n!.address}:${settings.port}/overlay?w=dash&token=${server.token}`) : [],
   }),
   async setSettings(patch: Partial<Settings>) {
@@ -791,10 +815,12 @@ const api: Record<string, (...a: any[]) => unknown> = {
     delete patch.accounts;
     settings = { ...settings, ...patch };
     settings.port = Math.min(65535, Math.max(1024, Math.round(settings.port) || 8642));
+    // „Neuer Link“ leert den Schlüssel: dann gibt es sofort einen neuen
+    if (!settings.remoteToken) settings.remoteToken = randomBytes(16).toString('hex');
     save();
     configureCore();
     if (before.demo !== settings.demo || before.game !== settings.game || before.iracingOk !== settings.iracingOk) setSource();
-    if (before.port !== settings.port || before.lan !== settings.lan) await server.start(settings.port, settings.lan);
+    if (before.port !== settings.port || before.lan !== settings.lan || before.remote !== settings.remote) await server.start(settings.port, settings.lan, settings.remote);
     syncOverlays();
     syncCockpit();
     syncAppScreen();
@@ -1158,7 +1184,9 @@ async function start() {
   // Token bleibt gleich, damit ein einmal gescannter QR-Code nach dem Neustart weiter funktioniert
   if (!settings.lanToken) { settings.lanToken = server.token; save(); }
   server.token = settings.lanToken;
-  await server.start(settings.port, settings.lan);
+  if (!settings.remoteToken) { settings.remoteToken = randomBytes(16).toString('hex'); save(); }
+  server.remote = { token: () => settings.remoteToken, state: remoteState, run: remoteRun };
+  await server.start(settings.port, settings.lan, settings.remote);
 
   ipcMain.handle('api', (e, name: string, ...args: unknown[]) => {
     // Das Kamerafenster darf ausschließlich seine Werte melden

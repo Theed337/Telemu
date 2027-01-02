@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Telemu Fernbedienung</title>
+<style>
+@font-face{font-family:pix;src:url(/pixel-400.woff2) format('woff2')}
+*{box-sizing:border-box}
+body{margin:0;padding:12px 12px 32px;background:#0d0f12;color:#e8edf2;font:18px/1.3 pix,system-ui,sans-serif}
+h1{font-size:22px;margin:4px 0}h2{font-size:15px;color:#8b96a3;margin:18px 0 8px;text-transform:uppercase}
+#msg{min-height:22px;color:#ffb020;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+button{min-height:64px;background:#15181c;color:inherit;border:2px solid #2a3038;box-shadow:3px 3px 0 #000;font:inherit;padding:8px;touch-action:manipulation}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+button.on{border-color:#3ddc5a;color:#3ddc5a}
+</style>
+</head>
+<body>
+<h1>Telemu</h1>
+<div id="msg"></div>
+<div id="out"></div>
+<script>
+const token = location.hash.slice(1);
+const out = document.getElementById('out'), msg = document.getElementById('msg');
+let last = '';
+const head = { 'X-Telemu-Token': token };
+const say = (de, en) => (navigator.language.startsWith('de') ? de : en);
+async function load() {
+  try {
+    const r = await fetch('/remote/state', { headers: head, cache: 'no-store' });
+    if (!r.ok) { msg.textContent = say('Dieser Link gilt nicht mehr. Scanne den QR-Code in Telemu neu.', 'This link is no longer valid. Scan the QR code in Telemu again.'); out.textContent = ''; last = ''; return; }
+    msg.textContent = '';
+    const text = await r.text();
+    if (text !== last) { last = text; draw(JSON.parse(text)); }
+  } catch { msg.textContent = say('Telemu ist nicht erreichbar.', 'Telemu is not reachable.'); }
+}
+function draw(groups) {
+  out.textContent = '';
+  for (const g of groups) {
+    const h = document.createElement('h2'); h.textContent = g.title; out.append(h);
+    const grid = document.createElement('div'); grid.className = 'grid'; out.append(grid);
+    for (const k of g.keys) {
+      const b = document.createElement('button');
+      b.textContent = k.label; if (k.on) b.className = 'on';
+      if (k.on !== undefined) b.setAttribute('aria-pressed', String(k.on));
+      b.onclick = async () => {
+        navigator.vibrate?.(20);
+        try { await fetch('/remote/run', { method: 'POST', headers: head, body: k.id }); } catch { /* load zeigt den Fehler */ }
+        load();
+      };
+      grid.append(b);
+    }
+  }
+}
+load();
+setInterval(() => { if (!document.hidden) load(); }, 2000);
+</script>
+</body>
+</html>
