@@ -1,5 +1,7 @@
 # Änderungen
 
+**Neu in 0.91.0:** Setups besser auf dich anpassen: Fahrstil (sicher / wie Vorlage / spitz) und Quali-Setup beim Anlegen, „Was stört dich?“ mit zwölf Wünschen (einzeln zurücknehmbar), TC-Startwert für GT3 und Tipps aus deinen eigenen Runden.
+
 **Neu in 0.90.1:** Lenkrad-Dash blättert auch zurück: links antippen (Handy/Browser), Strg+Umschalt+A im Fenster über dem Spiel und als Touch-Taste „Vorherige Seite“.
 
 **Neu in 0.90.0:** Programme auf den kleinen Bildschirm holen (Lenkrad-Dash → Zweitbildschirm → Bildschirm). Ab Werk aus; verschoben werden nur angehakte Programme, wenn ihr Fenster neu erscheint oder du sie über eine Taste startest.

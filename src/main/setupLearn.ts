@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileS
 import { basename, dirname, join } from 'node:path';
 import { setupView, type ViewRow } from '../core/engine/setupView';
 import { carMatches, carOfSetup, fileName, folderMatches, stamped } from '../core/engine/setupNames';
+import { biasDirection, wishKeys, type WishId } from '../core/engine/setupWishes';
 import { learn, next, offsetsFor, readParams, weatherOf, writeSetup, type Feeling, type LapStats, type Project } from '../core/engine/setupCoach';
 
 interface Store {
@@ -15,6 +16,8 @@ interface Store {
 export type LearnEvent = 'ready' | 'created' | 'missing' | null;
 export interface Preview { folder: string; car: string; names: string[] }
 type Weather = 'dry' | 'wet';
+type Purpose = 'race' | 'quali';
+type Style = 'safe' | 'normal' | 'fast';
 
 export function createSetupLearn(file: string, setupDir: () => string, log: (e: unknown) => void) {
   let store: Store = { active: '', projects: [] };
@@ -36,7 +39,7 @@ export function createSetupLearn(file: string, setupDir: () => string, log: (e: 
   const ready = (p: Project) => { p.status = 'ready'; readyAt.set(p.id, exits); };
 
   /** Nur Telemu-Dateien anlegen oder ersetzen. Jede Änderung bekommt Datum und Uhrzeit in den Namen, die vorige Datei wird entfernt. */
-  function writeOut(p: Project) {
+  function writeOut(p: Project, wished = false) {
     const path = (name: string) => join(setupDir(), p.folder, name);
     const before = existsSync(path(p.out)) ? readFileSync(path(p.out), 'latin1') : null;
     if (before !== null && !isTelemu(before)) throw new Error('err_setup_foreign');
@@ -51,39 +54,65 @@ export function createSetupLearn(file: string, setupDir: () => string, log: (e: 
       (o, m) => { if (m[1]) o.section = m[1]; else o.list.push([`${o.section} · ${m[2].replace('Setting', '')}`, m[3]]); return o; }, { section: '', list: [] }).list);
     const old = before === null ? null : values(before);
     const changes = old ? [...values(text)].filter(([k, v]) => old.get(k) !== v).map(([k, v]) => `${k}: ${old.get(k) ?? '–'} → ${v}`) : [];
-    const why = before === null ? 'created' : p.status === 'locked' ? 'locked' : p.change?.why ?? 'back';
-    p.log = [...(p.log ?? []), { at: at.toISOString(), why, value: p.change?.value ?? 0, changes }].slice(-30);
+    const why = before === null ? 'created' : wished ? 'wish' : p.status === 'locked' ? 'locked' : p.change?.why ?? 'back';
+    p.log = [...(p.log ?? []), { at: at.toISOString(), why, value: wished ? 0 : p.change?.value ?? 0, changes }].slice(-30);
   }
 
   /** was aus einem vorhandenen Setup entstehen würde */
-  function preview(setup: string): Preview {
+  function preview(setup: string, purpose: Purpose = 'race'): Preview {
     const folder = dirname(setup), text = read(folder, basename(setup)), car = carOfSetup(text);
     if (folder === '.' || isTelemu(text) || !car || !Object.keys(readParams(text)).length) throw new Error('err_setup_empty');
     const maker = car.split('_')[0];
     // nur wenn der kurze Herstellername doppelt wäre, das volle Automodell
     const taken = store.projects.some((p) => p.folder === folder && carOf(p) !== car && carOf(p).split('_')[0] === maker);
-    const have = store.projects.filter((p) => p.out.startsWith('Telemu_') && p.folder === folder && p.purpose === 'race' && carOf(p) === car);
-    const names = (['dry', 'wet'] as const).filter((w) => !have.some((p) => p.weather === w)).map((w) => fileName(folder, taken ? car : maker, 'race', w));
+    const have = store.projects.filter((p) => p.out.startsWith('Telemu_') && p.folder === folder && p.purpose === purpose && carOf(p) === car);
+    const names = (['dry', 'wet'] as const).filter((w) => !have.some((p) => p.weather === w)).map((w) => fileName(folder, taken ? car : maker, purpose, w));
     return { folder, car, names };
   }
 
   /** zwei Kopien des Setups anlegen: Sonnig und Regen */
-  function create(setup: string) {
-    const { folder, car, names } = preview(setup);
+  function create(setup: string, purpose: Purpose = 'race', style: Style = 'normal') {
+    const { folder, car, names } = preview(setup, purpose);
     if (!names.length) throw new Error('err_setup_exists');
     const base = basename(setup);
     for (const out of names) {
       const weather: Weather = out.endsWith('_Regen.svm') ? 'wet' : 'dry';
       // Lernstand aus Version 0.43 (alter Dateiname) mitnehmen
-      const old = store.projects.find((p) => p.folder === folder && p.purpose === 'race' && p.weather === weather && carOf(p) === car && !p.out.startsWith('Telemu_'));
+      const old = store.projects.find((p) => p.folder === folder && p.purpose === purpose && p.weather === weather && carOf(p) === car && !p.out.startsWith('Telemu_'));
       const p: Project = {
-        id: `${Date.now().toString(36)}-${store.projects.length}`, name: car, base, folder, car, out, purpose: 'race', weather,
+        id: `${Date.now().toString(36)}-${store.projects.length}`, name: car, base, folder, car, out, purpose, weather,
         track: '', className: '', status: 'measure', offsets: { ...old?.offsets }, change: null, baseLaps: [], testLaps: [], blocked: old?.blocked ?? [], history: old?.history ?? [], note: '',
       };
+      if (style !== 'normal') applyWish(p, style === 'safe' ? 'styleSafe' : 'styleFast');
       writeOut(p);
       store.projects = [...store.projects.filter((x) => x !== old), p];
     }
     store.missing = null; save();
+  }
+
+  /** alle Dateien desselben Autos (für Klartexte und die Richtung der Bremsbalance) */
+  function sameCar(car: string): string[] {
+    const out: string[] = [];
+    for (const name of stamps().keys()) { const text = readFileSync(join(setupDir(), name), 'latin1'); if (carOfSetup(text) === car) out.push(text); }
+    return out;
+  }
+
+  /** Wunsch eintragen, ohne zu schreiben; false = dieses Auto gibt dafür nichts (mehr) her */
+  function applyWish(p: Project, id: WishId): boolean {
+    const base = baseText(p);
+    const keys = wishKeys(id, {
+      params: readParams(base), offsets: offsetsFor({ ...p, change: null }), gt3: /^VehicleClassSetting="[^"]*GT3/m.test(base),
+      biasDir: biasDirection([base, ...sameCar(carOfSetup(base))].filter((t) => !isTelemu(t)).map(readParams)),
+    });
+    if (!Object.keys(keys).length) return false;
+    p.wishes = [...(p.wishes ?? []), { id, keys }];
+    return true;
+  }
+
+  /** nach einem Wunsch zählt neu: sonst würden Runden mit altem und neuem Setup verglichen */
+  function restart(p: Project) {
+    p.change = null; p.baseLaps = []; p.testLaps = []; p.blocked = [];
+    ready(p); writeOut(p, true); save();
   }
 
   /** Änderungsstand aller Setup-Dateien, um das neu gespeicherte zu erkennen */
@@ -117,8 +146,7 @@ export function createSetupLearn(file: string, setupDir: () => string, log: (e: 
   function view(setup: string): ViewRow[] {
     const p = store.projects.find((x) => join(x.folder, x.out) === join(setup));
     const folder = p?.folder ?? dirname(setup), base = p ? baseText(p) : read(folder, basename(setup)), car = carOfSetup(base);
-    const others: string[] = [];
-    for (const name of stamps().keys()) { const text = readFileSync(join(setupDir(), name), 'latin1'); if (carOfSetup(text) === car) others.push(text); }
+    const others = sameCar(car);
     // die Dateien sind UTF-8, gelesen werden sie byteweise (damit das Schreiben nichts verändert)
     const utf8 = (t: string) => Buffer.from(t, 'latin1').toString('utf8');
     return setupView(utf8(base), p ? offsetsFor(p) : {}, others.map(utf8));
@@ -128,6 +156,18 @@ export function createSetupLearn(file: string, setupDir: () => string, log: (e: 
     view,
     list: () => store,
     preview, create, poll,
+    wish(id: string, wishId: WishId) {
+      const p = get(id);
+      if (!p || p.status === 'locked') return;
+      if (!applyWish(p, wishId)) throw new Error(wishId === 'looseBrake' || wishId === 'lockFront' ? 'err_wish_bias' : 'err_wish_none');
+      restart(p);
+    },
+    unwish(id: string, index: number) {
+      const p = get(id);
+      if (!p || p.status === 'locked' || !p.wishes?.[index]) return;
+      p.wishes.splice(index, 1);
+      restart(p);
+    },
     /** „Standard-Datei erstellen“ ein- oder ausschalten */
     wait(on: boolean) { before = stamps(); store.waiting = on ? Date.now() : 0; save(); },
     remove(id: string) { store.projects = store.projects.filter((p) => p.id !== id); if (store.active === id) store.active = ''; save(); },

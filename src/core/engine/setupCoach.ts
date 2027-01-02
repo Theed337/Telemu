@@ -116,7 +116,7 @@ export function summary(laps: LapStats[]) {
     frontRear: axle(0, 1) - axle(2, 3), counter: mean(laps.map((l) => l.counter)), fuel: mean(laps.map((l) => l.fuel)), trackC: mean(laps.map((l) => l.trackC)),
   };
 }
-type Summary = ReturnType<typeof summary>;
+export type Summary = ReturnType<typeof summary>;
 
 export const MAX_STEPS = 5;
 
@@ -165,6 +165,7 @@ export interface Project {
   status: 'measure' | 'ready' | 'testing' | 'done' | 'locked';
   offsets: Record<string, number>; change: Change | null; baseLaps: LapStats[]; testLaps: LapStats[];
   blocked: string[]; history: Step[]; feeling?: Feeling; note: '' | 'conditions';
+  wishes?: import('./setupWishes').Wish[];
   /** wann die Datei zuletzt geändert wurde und was sich dabei geändert hat */
   log?: { at: string; why: string; value: number; changes: string[] }[];
 }
@@ -173,6 +174,7 @@ export const weatherOf = (l: { wet: number }) => (l.wet > 0.15 ? 'wet' as const 
 /** Alle Änderungen, die in der Datei stehen sollen: bewährte plus die gerade getestete. */
 export const offsetsFor = (p: Project) => {
   const out = { ...p.offsets };
+  for (const w of p.wishes ?? []) for (const [k, v] of Object.entries(w.keys)) out[k] = (out[k] ?? 0) + v;
   if (p.change && p.status !== 'locked') for (const [k, v] of Object.entries(p.change.keys)) out[k] = (out[k] ?? 0) + v;
   return out;
 };
@@ -213,7 +215,7 @@ function better(id: string, a: Summary, b: Summary): boolean {
 
 export function next(p: Project, params: Record<string, Param>, reverted = false) {
   p.testLaps = [];
-  p.change = propose(summary(cleanLaps(p.baseLaps)), params, p.offsets, p.blocked, p.feeling);
+  p.change = propose(summary(cleanLaps(p.baseLaps)), params, offsetsFor({ ...p, change: null }), p.blocked, p.feeling);
   p.feeling = undefined;
   p.status = p.change ? 'ready' : 'measure';
   // gerade nichts zu tun: es wird weiter beobachtet, bis der Fahrer stoppt
