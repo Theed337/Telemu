@@ -1,5 +1,7 @@
 # Änderungen
 
+**Neu in 0.92.0 – Setup lernt mehr:** Regen-Datei wird auf Wunsch gleich für Regen vorbereitet (TC, Heckflügel, Stabis). Gewählte Wünsche wandern für dasselbe Auto auf die nächste Strecke mit. Neue Wünsche „Unruhig über Randsteine“, „Wenig Traktion am Ausgang“, „Auf Regen vorbereiten“. „Lenkt nicht ein“ senkt, wo einstellbar, auch die Differenzial-Vorspannung. Hinweis, wenn die Reifen deutlich zu heiß oder zu kalt laufen.
+
 **Neu in 0.91.0:** Setups besser auf dich anpassen: Fahrstil (sicher / wie Vorlage / spitz) und Quali-Setup beim Anlegen, „Was stört dich?“ mit zwölf Wünschen (einzeln zurücknehmbar), TC-Startwert für GT3 und Tipps aus deinen eigenen Runden.
 
 **Neu in 0.90.1:** Lenkrad-Dash blättert auch zurück: links antippen (Handy/Browser), Strg+Umschalt+A im Fenster über dem Spiel und als Touch-Taste „Vorherige Seite“.

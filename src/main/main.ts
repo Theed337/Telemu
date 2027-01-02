@@ -626,7 +626,7 @@ const api: Record<string, (...a: any[]) => unknown> = {
   setupCar(name: string) { setupPath(name); return setupLearn.view(name); },
   learnList: () => setupLearn.list(),
   learnPreview(name: string, purpose?: string) { setupPath(name); return setupLearn.preview(name, purpose === 'quali' ? 'quali' : 'race'); },
-  learnCreate(name: string, purpose?: string, style?: string) { setupPath(name); setupLearn.create(name, purpose === 'quali' ? 'quali' : 'race', style === 'safe' || style === 'fast' ? style : 'normal'); },
+  learnCreate(name: string, purpose?: string, style?: string, rain?: boolean, carry?: boolean) { setupPath(name); setupLearn.create(name, purpose === 'quali' ? 'quali' : 'race', style === 'safe' || style === 'fast' ? style : 'normal', { rain: !!rain, carry: !!carry }); },
   learnWish(id: string, wish: import('../core/engine/setupWishes').WishId) { setupLearn.wish(id, wish); },
   learnUnwish(id: string, index: number) { setupLearn.unwish(id, index); },
   learnWait(on: boolean) { setupLearn.wait(!!on); },

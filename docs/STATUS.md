@@ -183,3 +183,5 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 - 0.90.1 Seite zurück im Lenkrad-Dash: gebaut; am Handy und im Spiel noch nicht ausprobiert.
 
 - 0.91.0 Setup-Wünsche: gebaut und mit Einheitentests geprüft, im Spiel noch nicht ausprobiert. Grundlage: Videos von NeotraceMK2 (youtube lsgO_3AfYlM: Fahrhöhe, Federn, Flügel, halber Tank) und HDeeRacing (IRGKdwIWTYA, auch in m96jFZvUoNY: TC halbieren, TC Slip 11, Regen +1 bis +2). Fremde Setups sind nicht enthalten.
+
+- 0.92.0 Setup: Regen-Vorbereitung, Wünsche übernehmen, Randsteine/Traktion, Reifentemperatur-Hinweis. Automatisch getestet, noch nicht im Spiel geprüft.

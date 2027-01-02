@@ -44,3 +44,18 @@ test('Tipps aus den Runden', () => {
   const lap = { time: 140, valid: true, pit: false, temps: [[90, 90, 90], [90, 90, 90], [80, 80, 80], [80, 80, 80]], abs: 0.7, tc: 0.4, counter: 0, wet: 0, trackC: 20, fuel: 40 };
   assert.deepEqual(tips([lap, lap]).map((x) => x.id), ['tcStart', 'lockFront', 'pushEntry']);
 });
+
+test('Regen-Datei wird vorbereitet, Wünsche wandern auf die nächste Strecke', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wish-'));
+  mkdirSync(join(dir, 'Spa')); mkdirSync(join(dir, 'Monza'));
+  writeFileSync(join(dir, 'Spa', 'BMW.svm'), base, 'latin1'); writeFileSync(join(dir, 'Monza', 'BMW.svm'), base, 'latin1');
+  const l = createSetupLearn(join(dir, 'learn.json'), () => dir, (e) => { throw e; });
+  l.create(join('Spa', 'BMW.svm'), 'race', 'normal', { rain: true });
+  const [dry, wet] = l.list().projects;
+  assert.deepEqual([dry.wishes, wet.wishes?.map((w) => w.id)], [undefined, ['rain']]);
+  assert.match(readFileSync(join(dir, 'Spa', wet.out), 'latin1'), /TractionControlMapSetting=7\/\/Telemu/);
+  assert.doesNotMatch(readFileSync(join(dir, 'Spa', dry.out), 'latin1'), /\d\/\/Telemu/);
+  l.wish(dry.id, 'pushExit');
+  l.create(join('Monza', 'BMW.svm'), 'race', 'normal', { carry: true });
+  assert.deepEqual(l.list().projects[2].wishes?.map((w) => w.id), ['pushExit']);
+});

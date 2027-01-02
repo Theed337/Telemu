@@ -1,13 +1,16 @@
-/** Wünsche des Fahrers („was stört dich?“) → kleine, nachvollziehbare Änderungen. Richtungen nach gängiger Setup-Lehre
- *  und den Videos von NeotraceMK2 (Fahrhöhe, Federn, Flügel) und HDeeRacing (TC-Startwert). Nichts davon ist ein Idealwert. */
+/** Wünsche des Fahrers („was stört dich?“) → kleine, nachvollziehbare Änderungen. Richtungen nach dem offiziellen
+ *  „LMP3 Quick Setup Guide“ (lemansultimate.com: Stabis, Federn, Dämpfer, Differenzial-Vorspannung, Reifenfenster), dem
+ *  Coach-Dave-Guide (Bremsbalance) und den Videos von NeotraceMK2 (Fahrhöhe, Flügel) und HDeeRacing (TC). Keine Idealwerte.
+ *  ABS-Stufen bewusst nicht: laut offiziellem Guide sind sie keine Skala von wenig nach viel. */
 import type { LapStats, Param, Summary } from './setupCoach';
 import { cleanLaps, summary } from './setupCoach';
 
 export const WISH_GROUPS = [
   ['style', ['styleSafe', 'styleFast']],
   ['corner', ['pushEntry', 'pushExit', 'pushFast', 'looseFast']],
+  ['ground', ['kerbs', 'curbs', 'traction', 'rain']],
   ['pedal', ['tcStart', 'looseExit', 'looseBrake', 'lockFront']],
-  ['track', ['kerbs', 'topSpeed']],
+  ['track', ['topSpeed']],
 ] as const;
 export type WishId = (typeof WISH_GROUPS)[number][1][number];
 /** eingetragener Wunsch mit genau dem, was er verschoben hat (damit er sich zurücknehmen lässt) */
@@ -16,7 +19,11 @@ export interface Wish { id: WishId; keys: Record<string, number> }
 export const WISH_LIMIT = 5;
 const TC = 'CONTROLS.TractionControlMapSetting', SLIP = 'CONTROLS.TCSlipAngleMapSetting', BIAS = 'CONTROLS.RearBrakeSetting';
 const FRONT_BAR = 'SUSPENSION.FrontAntiSwaySetting', REAR_BAR = 'SUSPENSION.RearAntiSwaySetting', WING = 'REARWING.RWSetting';
-const HEIGHT = ['FRONTLEFT', 'FRONTRIGHT', 'REARLEFT', 'REARRIGHT'].map((w) => `${w}.RideHeightSetting`);
+const WHEELS = ['FRONTLEFT', 'FRONTRIGHT', 'REARLEFT', 'REARRIGHT'];
+const HEIGHT = WHEELS.map((w) => `${w}.RideHeightSetting`);
+const FAST_BUMP = WHEELS.map((w) => `${w}.FastBumpSetting`);
+const REAR_SPRING = ['REARLEFT.SpringSetting', 'REARRIGHT.SpringSetting'];
+const PRELOAD = 'DRIVELINE.DiffPreloadSetting';
 
 export interface WishContext {
   /** Setup-Werte der Vorlage */
@@ -44,7 +51,10 @@ export function wishKeys(id: WishId, c: WishContext): Record<string, number> {
   const tc = (by: number) => { if (plainStep(c.params[TC])) add(TC, by, 11); };
   if (id === 'styleSafe') { add(REAR_BAR, -1); add(WING, 1); }
   else if (id === 'styleFast') { add(REAR_BAR, 1); add(WING, -1); }
-  else if (id === 'pushEntry') add(FRONT_BAR, -1);
+  else if (id === 'pushEntry') { add(FRONT_BAR, -1); add(PRELOAD, -1); }
+  else if (id === 'traction') { add(REAR_BAR, -1); if (REAR_SPRING.every((k) => c.params[k])) REAR_SPRING.forEach((k) => add(k, -1)); }
+  else if (id === 'curbs') { if (FAST_BUMP.every((k) => c.params[k])) FAST_BUMP.forEach((k) => add(k, -2)); }
+  else if (id === 'rain') { tc(2); add(WING, 1); add(FRONT_BAR, -1); add(REAR_BAR, -1); }
   else if (id === 'pushExit') add(REAR_BAR, 1);
   else if (id === 'pushFast' || id === 'topSpeed') add(WING, -1);
   else if (id === 'looseFast') add(WING, 1);
@@ -68,11 +78,14 @@ export function biasDirection(all: Record<string, Param>[]): -1 | 0 | 1 {
 }
 
 /** Vorschläge aus den eigenen Runden: was die Daten nahelegen, entscheiden muss der Fahrer. */
-export function tips(laps: LapStats[]): { id: WishId; value: number }[] {
+export function tips(laps: LapStats[]): { id: WishId | 'tyreHot' | 'tyreCold'; value: number }[] {
   const ok = cleanLaps(laps);
   if (ok.length < 2) return [];
   const share = (k: 'tc' | 'abs') => ok.reduce((s, l) => s + (l[k] ?? 0), 0) / ok.length;
-  const sum: Summary = summary(ok), out: { id: WishId; value: number }[] = [];
+  const sum: Summary = summary(ok), out: { id: WishId | 'tyreHot' | 'tyreCold'; value: number }[] = [];
+  // Reifenfenster: laut Guide 85–95 °C; gemeldet wird erst deutlich daneben, und nur im Trockenen
+  const temp = ok.reduce((s, l) => s + l.temps.flat().reduce((a, b) => a + b, 0) / 12, 0) / ok.length;
+  if (ok.every((l) => l.wet <= 0.15)) { if (temp > 102) out.push({ id: 'tyreHot', value: Math.round(temp) }); else if (temp < 72) out.push({ id: 'tyreCold', value: Math.round(temp) }); }
   if (sum.counter > 0.12) out.push({ id: 'looseExit', value: Math.round(sum.counter * 100) });
   else if (share('tc') > 0.3) out.push({ id: 'tcStart', value: Math.round(share('tc') * 100) });
   if (share('abs') > 0.5) out.push({ id: 'lockFront', value: Math.round(share('abs') * 100) });

@@ -71,7 +71,7 @@ export function createSetupLearn(file: string, setupDir: () => string, log: (e: 
   }
 
   /** zwei Kopien des Setups anlegen: Sonnig und Regen */
-  function create(setup: string, purpose: Purpose = 'race', style: Style = 'normal') {
+  function create(setup: string, purpose: Purpose = 'race', style: Style = 'normal', extra: { rain?: boolean; carry?: boolean } = {}) {
     const { folder, car, names } = preview(setup, purpose);
     if (!names.length) throw new Error('err_setup_exists');
     const base = basename(setup);
@@ -83,7 +83,14 @@ export function createSetupLearn(file: string, setupDir: () => string, log: (e: 
         id: `${Date.now().toString(36)}-${store.projects.length}`, name: car, base, folder, car, out, purpose, weather,
         track: '', className: '', status: 'measure', offsets: { ...old?.offsets }, change: null, baseLaps: [], testLaps: [], blocked: old?.blocked ?? [], history: old?.history ?? [], note: '',
       };
-      if (style !== 'normal') applyWish(p, style === 'safe' ? 'styleSafe' : 'styleFast');
+      const wishes: WishId[] = style === 'normal' ? [] : [style === 'safe' ? 'styleSafe' : 'styleFast'];
+      // was du bei diesem Auto auf anderen Strecken gewählt hast (gleiches Wetter, zuletzt angelegte zuerst)
+      if (extra.carry) {
+        const from = [...store.projects].reverse().find((x) => x.wishes?.length && x.weather === weather && carOf(x) === car);
+        for (const w of from?.wishes ?? []) if (!w.id.startsWith('style')) wishes.push(w.id);
+      }
+      if (extra.rain && weather === 'wet' && !wishes.includes('rain')) wishes.push('rain');
+      for (const id of wishes) applyWish(p, id);
       writeOut(p);
       store.projects = [...store.projects.filter((x) => x !== old), p];
     }
