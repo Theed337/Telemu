@@ -1,7 +1,7 @@
 /** Lampen ansteuern, nur im eigenen Netz: Hue-Bridge per HTTPS, Govee per LAN-Steuerung (UDP). */
 import { request } from 'node:https';
 import { createSocket, type Socket } from 'node:dgram';
-import { LightDirector, hsv, isLanIp, lampEvent, type LightConfig, type LightEvent, type LightInput } from '../core/lights';
+import { LightDirector, hsv, isLanIp, lampColor, lampEvent, type LightConfig, type LightEvent, type LightInput } from '../core/lights';
 
 /** Die Bridge hat ein selbst ausgestelltes Zertifikat; deshalb nur an Adressen im Heimnetz. */
 function hue(ip: string, method: string, path: string, body?: unknown): Promise<unknown> {
@@ -165,7 +165,7 @@ export function createLights(log: (e: unknown) => void) {
         if (!e) want(lamp.key, config.rest === 'off' ? 'off' : config.rest === 'color' ? { color: config.restColor, bri: config.bri } : 'rest');
         else {
           const l = config.events[e];
-          want(lamp.key, l.blink && !blinkOn ? 'off' : { color: l.color, bri: config.bri });
+          want(lamp.key, l.blink && !blinkOn ? 'off' : { color: lampColor(lamp, e, config), bri: config.bri });
         }
       }
     },

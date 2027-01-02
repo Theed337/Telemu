@@ -3,7 +3,14 @@ export const LIGHT_EVENTS = ['red', 'fcy', 'yellow', 'green', 'blue', 'left', 'r
 export type LightEvent = (typeof LIGHT_EVENTS)[number];
 export interface EventLook { on: boolean; color: string; blink: boolean }
 /** events: welche Ereignisse diese Lampe zeigt */
-export interface Lamp { key: string; name: string; events: LightEvent[] }
+export interface Lamp { key: string; name: string; events: LightEvent[]; colors?: Partial<Record<LightEvent, string>> }
+export const LIGHT_GROUPS: Record<'flags' | 'side' | 'pits' | 'race', LightEvent[]> = {
+  flags: ['red', 'fcy', 'yellow', 'green', 'blue'], side: ['left', 'right'], pits: ['noLimiter', 'pit', 'box', 'fuelLow'],
+  race: ['shift', 'impact', 'pb', 'gain', 'loss', 'rain', 'drive'],
+};
+export const PALETTE = ['#ff0000', '#ff3000', '#ff6000', '#ff8000', '#ffb000', '#ffd000', '#ffff00', '#a0ff00', '#00ff40', '#00ff80', '#00ffc0', '#00ffff', '#0090ff', '#0040ff', '#2000ff', '#8000ff', '#a000ff', '#ff00ff', '#ff0080', '#ff80c0', '#ffffff', '#ffd8a8', '#102040', '#402000'];
+/** eigene Farbe der Lampe für dieses Ereignis, sonst die allgemeine */
+export const lampColor = (lamp: Lamp, event: LightEvent, cfg: LightConfig) => lamp.colors?.[event] ?? cfg.events[event].color;
 const FLAGS: LightEvent[] = ['red', 'fcy', 'yellow', 'green', 'blue'];
 export const LAMP_SETS = {
   all: LIGHT_EVENTS.filter((e) => e !== 'left' && e !== 'right'),
@@ -38,7 +45,8 @@ export function fitLights(v: unknown): LightConfig {
   return {
     on: x.on === true, hueIp: isLanIp(x.hueIp ?? '') ? x.hueIp! : '', hueUser: /^[A-Za-z0-9-]{10,80}$/.test(x.hueUser ?? '') ? x.hueUser! : '',
     lamps: (Array.isArray(x.lamps) ? x.lamps : []).filter((l) => l && /^(hue:\d{1,4}|govee:[\d.]{7,15})$/.test(l.key)).slice(0, 20)
-      .map((l) => ({ key: l.key, name: String(l.name ?? '').slice(0, 40), events: Array.isArray(l.events) ? LIGHT_EVENTS.filter((e) => l.events.includes(e)) : startEvents(String(l.name ?? '')) })),
+      .map((l) => ({ key: l.key, name: String(l.name ?? '').slice(0, 40), events: Array.isArray(l.events) ? LIGHT_EVENTS.filter((e) => l.events.includes(e)) : startEvents(String(l.name ?? '')),
+        ...(l.colors && typeof l.colors === 'object' ? { colors: Object.fromEntries(LIGHT_EVENTS.filter((e) => HEX.test(l.colors![e] ?? '')).map((e) => [e, l.colors![e]!])) } : {}) })),
     bri: Math.min(100, Math.max(5, Math.round(Number(x.bri) || d.bri))),
     rest: x.rest === 'off' || x.rest === 'color' ? x.rest : 'keep', restColor: HEX.test(x.restColor ?? '') ? x.restColor! : d.restColor,
     events: Object.fromEntries(LIGHT_EVENTS.map((e) => {

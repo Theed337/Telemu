@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LightDirector, LIGHT_DEFAULT, fitLights, hsv, lampEvent, type LightInput } from '../src/core/lights';
+import { LightDirector, LIGHT_DEFAULT, LIGHT_EVENTS, LIGHT_GROUPS, lampColor, fitLights, hsv, lampEvent, type LightInput } from '../src/core/lights';
 import { hueQuery } from '../src/main/lights';
 
 const base: LightInput = { flag: null, inPits: false, rpmShare: 0.5, side: null, boxNow: false, personalBest: 100, place: 5, race: true, lapsOnFuel: 10, rain: 0, speed: 200 };
@@ -21,6 +21,13 @@ test('jede Lampe zeigt nur ihre Funktionen; Flaggen gehen vor, Abgeschaltetes bl
   assert.equal(lampEvent(['box', 'right'], lamp(['box', 'right']), cfg), 'right');
   assert.equal(lampEvent(['shift'], lamp(['shift']), cfg), null);
   assert.ok(fitLights({ lamps: [{ key: 'hue:1', name: 'Play links' }] }).lamps[0].events.includes('left'));
+});
+
+test('eigene Lampenfarbe geht vor, Unsinn wird verworfen, jede Funktion steht in einer Gruppe', () => {
+  const cfg = fitLights({ lamps: [{ key: 'hue:1', name: 'x', events: ['red', 'blue'], colors: { red: '#00ff00', blue: 'rot' } }] });
+  assert.equal(lampColor(cfg.lamps[0], 'red', cfg), '#00ff00');
+  assert.equal(lampColor(cfg.lamps[0], 'blue', cfg), cfg.events.blue.color);
+  assert.deepEqual(Object.values(LIGHT_GROUPS).flat().sort(), [...LIGHT_EVENTS].sort());
 });
 
 test('Suchanfrage nach der Bridge ist ein gültiges DNS-Paket', () => {

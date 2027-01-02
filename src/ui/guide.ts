@@ -22,7 +22,7 @@ export const GUIDES: Record<string, Guide> = {
     s('Nur einschalten, was du wirklich hören willst. Für den Anfang reicht der Spotter.', 'Only switch on what you want to hear. The spotter is enough to start.', 'Spotter')),
   lights: g(['Lampen zum Rennen', 'Lamps for the race'], ['Deine Hue-Lampen und Govee-Bänder leuchten bei Flaggen, Box, Autos neben dir und Bestzeiten.', 'Your Hue lamps and Govee strips light up for flags, pit stops, cars alongside and best laps.'],
     s('Bridge verbinden bzw. Govee-Lampen suchen.', 'Connect the bridge or search for Govee lamps.', 'Verbinden|Connect'),
-    s('Lampe anhaken, mit „Zeigen“ erkennen und ihre Funktionen anklicken.', 'Tick a lamp, find it with “Show me” and click its functions.', 'Meine Lampen|My lamps'),
+    s('Bei der Lampe „Verwenden“ klicken und Funktionen auf sie ziehen.', 'Press “Use” on the lamp and drag functions onto it.', 'Meine Lampen|My lamps'),
     s('Farben wählen und testen.', 'Pick colours and test.', 'Was leuchtet|What lights')),
   camera: g(['Blick mit dem Kopf', 'Look with your head'], ['Deine Webcam lässt die Spielkamera deinem Kopf folgen. Das ist freiwillig.', 'Your webcam makes the game camera follow your head. Optional.'],
     s('Webcam auswählen und einschalten.', 'Pick and switch on your webcam.', 'Kamera|Camera'),

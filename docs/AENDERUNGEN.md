@@ -1,5 +1,10 @@
 # Änderungen
 
+**Neu in 0.108.0 – Licht neu bedient**
+- Funktionen links in aufklappbaren Gruppen; einzeln oder als ganze Gruppe auf eine Lampe ziehen. Ohne Ziehen geht es über „Funktion auswählen“.
+- 24 Farben zum Anklicken plus eigene Farbe, auf Wunsch je Lampe verschieden.
+- Lampen mit „Verwenden“ an- und abwählen, Funktionen mit ✕ entfernen.
+
 **Neu in 0.107.0 – 30 Dashboards nach Kategorien**
 - Lenkrad-Dash hat jetzt den ersten Schritt „Vorlagen“: 30 Dashboards in 8 Kategorien, jedes mit Vorschau (Beispieldaten).
 - Kategorien: Rennen, Qualifying, Langstrecke, Fahrzeugklassen, Tacho & Ringe, Retro, Reifen & Analyse, Schlicht.
