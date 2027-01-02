@@ -1,5 +1,10 @@
 # Änderungen
 
+**Neu in 0.99.0 – Schaltpunkt, neue Dash-Bausteine**
+- Am besten Schaltpunkt blinkt groß „▲ SCHALTEN ▲“ im Dash (abschaltbar unter Lenkrad-Dash → Aussehen), auch im Overlay „Schaltlicht“.
+- Telemu lernt den Punkt je Auto und Gang aus deinen Vollgas-Runden: Er liegt dort, wo der nächste Gang mehr Leistung bringt. Dafür mit Vollgas geradeaus bis nahe an den Begrenzer fahren. Bis genug Daten da sind, gilt ein Wert kurz vor dem Begrenzer und es steht „geschätzt“ dabei.
+- Neue Bausteine für Lenkrad- und Touch-Dash: Radar, Eingabe-Verlauf (Gas/Bremse), Sprit-/Energie-Hinweis, Wetter und Flagge. Fertige Vorlage „Rennübersicht“.
+
 **Neu in 0.98.0 – Schnellmenü am Dash, Scroll-Hinweis**
 - Auf dem Dash-Bildschirm (Lenkrad-Dash → Zweitbildschirm) sitzt oben rechts die Taste „☰ Menü“. Dahinter große Kacheln: Kurven-Ansagen, Piepton, Spotter, Warnungen, Box-Erinnerung, Lautstärke, Anzeigen im Spiel und Dash-Seiten.
 - Das Menü braucht einen Touch-Bildschirm oder die Maus. Ohne Touch lassen sich Ansagen und Spotter unter „Einstellungen“ auf Lenkradknöpfe legen.

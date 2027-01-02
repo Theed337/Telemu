@@ -1,3 +1,4 @@
+import { ShiftLearner, type ShiftTarget } from './engine/shift';
 import { WearTrend } from './engine/wearTrend';
 import { LapStatsCollector, type LapStats } from './engine/setupCoach';
 import type { CoachInfo } from './engine/coach';
@@ -18,6 +19,8 @@ import type { LmuData, TrackLine } from './sources/lmuRest';
 import type { Storage } from './storage';
 
 export interface Snapshot {
+  /** Schaltpunkt für den eingelegten Gang; learned=false ist nur eine Schätzung */
+  shift?: ShiftTarget | null;
   /** Hinweise des Runden-Coachs, vom Hauptprozess ergänzt */
   coach?: CoachInfo | null;
   /** Ideallinie voraus, nur wenn das Overlay an ist */
@@ -85,6 +88,7 @@ export class Core {
   private key = ''; private sessionId: number | null = null; private lastET = 0;
   private best: LapRecord | null = null; private pb: number | null = null;
   reserveLaps = 1;
+  readonly shiftPoints = new ShiftLearner();
   treadLimit = 0.3;
   tyreTargets: TyreTargets = { front: 0, rear: 0 };
   private tyres = new TyreMonitor(); private wearTrend = new WearTrend();
@@ -97,6 +101,13 @@ export class Core {
 
   /** Nach dem Löschen im Archiv: die nächste Runde legt eine neue Session an. */
   forget(sessionId: number) { if (this.sessionId === sessionId) this.sessionId = null; }
+
+  private shift(frame: Frame) {
+    const p = frame.player!, car = `${frame.game ?? 'lmu'}|${p.model || p.vehicle}`;
+    // aus erfundenen Demo-Werten wird nichts gelernt
+    if (frame.source !== 'demo') this.shiftPoints.add({ car, gear: p.gear, rpm: p.rpm, speedKmh: p.speedKmh, throttle: p.throttle, brake: p.brake, steering: p.steering, elapsed: p.elapsed, inPits: p.inPits });
+    return this.shiftPoints.target(car, p.gear, p.maxRpm);
+  }
 
   tick(source: TelemetrySource | null): Snapshot {
     let frame: Frame = source?.read() ?? { source: 'none', session: null, player: null, cars: [] };
@@ -143,7 +154,7 @@ export class Core {
     return {
       link: source?.link ?? null,
       wearPerLap: this.wearTrend.update(frame), history: this.history.points, field: this.field.update(frame), treadLimit: this.treadLimit,
-      frame, plan, advice, box, spotter: this.spotter.update(frame), trend: this.trend, saving: plan ? saving(frame, plan, this.reserveLaps) : [], tyres: this.tyres.report(this.tyreTargets),
+      frame, plan, advice, box, shift: p ? this.shift(frame) : null, spotter: this.spotter.update(frame), trend: this.trend, saving: plan ? saving(frame, plan, this.reserveLaps) : [], tyres: this.tyres.report(this.tyreTargets),
       laps: this.laps.slice(-30).map(({ samples, ...l }) => l), delta, personalBest: this.pb, stint: this.recorder.stint,
     };
   }

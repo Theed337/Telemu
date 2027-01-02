@@ -200,12 +200,31 @@ function graphic(field: string, s: Snapshot | null, l: Lang): string {
     return `<div class="gdelta"><span style="${d !== null && d > 0 ? 'left:50%;background:#ff4757' : 'right:50%;background:#3ddc5a'};width:${w.toFixed(1)}%"></span><b>${d === null ? '–' : (d > 0 ? '+' : '') + d.toFixed(2)}</b></div>`;
   }
   if (field === 'gPedals') return `<div class="pedals">${(['pClutch', 'pBrake', 'pThrottle'] as const).map((k) => pedal(k, s, l)).join('')}</div>`;
+  if (field === 'gRadar') return `<div class="gbox gradar">${live ? widgets.radar(s!, l) : `<small>${esc(t(l, 'el_gRadar'))}</small>`}</div>`;
+  if (field === 'gTrace') return `<div class="gbox gtrace">${live ? traceSvg(p!.elapsed, p!.throttle, p!.brake) : `<small>${esc(t(l, 'el_gTrace'))}</small>`}</div>`;
+  if (field === 'gFlag') {
+    const f = live ? p!.flag : null;
+    return `<div class="gbox gflag ${f ?? ''}">${f ? `<b>${esc(t(l, 'flag_' + f))}</b>` : `<small>${esc(t(l, live ? 'noFlag' : 'el_gFlag'))}</small>`}</div>`;
+  }
+  if (field === 'gWeather') {
+    if (!live) return `<div class="gbox"><small>${esc(t(l, 'el_gWeather'))}</small></div>`;
+    const x = s!.frame.session!, next = s!.lmu?.weather.length ? forecastSteps(s!.lmu.weather, x.currentET, x.remaining, s!.plan!.avgLap, null).find((n) => n.inSec > 0) : undefined;
+    const line = (a: string, b: string) => `<span><small>${esc(a)}</small><b>${b}</b></span>`;
+    return `<div class="gbox gweather">${line(t(l, 'fcAir'), fmt(x.ambientC) + '°')}${line(t(l, 'fcTrack'), fmt(x.trackC) + '°')}${line(t(l, 'fcWet'), fmt(x.wetness * 100, 0) + ' %')}${next ? line(t(l, 'rainSoon'), fmt(next.rain * 100, 0) + ' %') : ''}</div>`;
+  }
+  if (field === 'gHint') {
+    if (!live) return `<div class="gbox"><small>${esc(t(l, 'el_gHint'))}</small></div>`;
+    const f = s!.plan!, laps = Math.min(f.lapsOnFuel ?? Infinity, f.lapsOnVe ?? Infinity), box = s!.box && s!.box.lapsLeft <= 5 ? s!.box : null;
+    const head = box ? `<b class="${box.lapsLeft ? 'warn' : 'alert'}">${esc(boxText(l, box))}</b>` : `<b>${esc(Number.isFinite(laps) ? t(l, 'hintLaps', [fmt(laps)]) : t(l, 'recCollect'))}</b>`;
+    const save = s!.saving.map((x) => `<small>${esc(t(l, x.kind === 'fuel' ? 'saveFuel' : 'saveVe', x.kind === 'fuel' ? [x.save.toFixed(2), x.target.toFixed(2), x.percent.toFixed(0)] : [(x.save * 100).toFixed(2), (x.target * 100).toFixed(2), x.percent.toFixed(0)]))}</small>`).join('');
+    return `<div class="gbox ghint">${head}${save}</div>`;
+  }
   const inner = { gMap: 'map', cTyres: 'chart_tyres', cPressure: 'chart_pressure', cBrakes: 'chart_brakes', cFuel: 'chart_fuel' }[field]!;
   return `<div class="gbox w w-${inner}">${live ? widgets[inner](s!, l) : `<small>${esc(t(l, 'el_' + field))}</small>`}</div>`;
 }
 function shape(i: DashItem, s: Snapshot | null, l: Lang, src: (key: string) => string): string | null {
   switch (i.field) {
-    case 'gRpm': case 'gSpeed': case 'gFuel': case 'gVe': case 'gSoc': case 'gTyres': case 'gDelta': case 'gPedals': case 'gMap': case 'cTyres': case 'cPressure': case 'cBrakes': case 'cFuel': return graphic(i.field, s, l);
+    case 'gRpm': case 'gSpeed': case 'gFuel': case 'gVe': case 'gSoc': case 'gTyres': case 'gDelta': case 'gPedals': case 'gMap': case 'cTyres': case 'cPressure': case 'cBrakes': case 'cFuel': case 'gRadar': case 'gTrace': case 'gHint': case 'gWeather': case 'gFlag': return graphic(i.field, s, l);
     case 'text': return `<b class="free">${esc(i.text ?? '')}</b>`;
     case 'rect': case 'ellipse': return '';
     case 'image': return i.image ? `<img src="${esc(src(i.image))}" alt="">` : '';
@@ -227,6 +246,12 @@ function shape(i: DashItem, s: Snapshot | null, l: Lang, src: (key: string) => s
     case 'button': case 'sbutton': return `<b class="free">${esc(i.text ?? '')}</b>`;
     default: return null;
   }
+}
+/** Großes Blinken am Schaltpunkt. Das Dash wird laufend neu gezeichnet, darum kommt der Takt aus der Uhr und nicht aus CSS. */
+function shiftCue(s: Snapshot | null, l: Lang): string {
+  const p = s?.frame.player, at = s?.shift;
+  if (!p || !at || p.gear < 1 || p.throttle < 0.5 || p.rpm < at.rpm) return '';
+  return `<div class="shiftcue${Math.floor(Date.now() / 110) % 2 ? ' dim' : ''}">▲ ${l === 'de' ? 'SCHALTEN' : 'SHIFT'} ▲${at.learned ? '' : `<small>${l === 'de' ? 'geschätzt' : 'estimate'}</small>`}</div>`;
 }
 function pedal(k: keyof typeof PEDAL, s: Snapshot | null, l: Lang, nolabel?: boolean): string {
   const [role, color] = PEDAL[k], v = axis(s, role);
@@ -255,10 +280,11 @@ export function dashHtml(design: DashDesign, s: Snapshot | null, l: Lang, page =
     return `<div class="f f-${esc(i.field)}${own === null ? '' : ' shape'}${pressed ? ' pressed' : ''}" style="${style}">${inner}</div>`;
   }).join('');
   const flash = d.revFlash && p?.maxRpm && p.rpm / p.maxRpm > 0.965 ? ' flash' : '';
+  const cue = d.shiftFlash !== false ? shiftCue(s, l) : '';
   const [rw, rh] = (d.ratio ?? '').split(':').map(Number);
   // festes Verhältnis: so groß wie möglich im Fenster, Rest bleibt frei
   const look = [d.bg ? `background:${d.bg}` : '', rw && rh ? `--r:${(rw / rh).toFixed(4)}` : ''].filter(Boolean).join(';');
-  return `<div class="wdash th-${d.theme} st-${d.style}${flash}${rw && rh ? ' fixed' : ''}"${look ? ` style="${look}"` : ''}>${items}${banner}${d.pages.length > 1 ? `<div class="wp">${d.pages.map((x) => `<i class="${x === shown ? 'on' : ''}"></i>`).join('')}</div>` : ''}</div>`;
+  return `<div class="wdash th-${d.theme} st-${d.style}${flash}${rw && rh ? ' fixed' : ''}"${look ? ` style="${look}"` : ''}>${items}${banner}${d.pages.length > 1 ? `<div class="wp">${d.pages.map((x) => `<i class="${x === shown ? 'on' : ''}"></i>`).join('')}</div>` : ''}${cue}</div>`;
 }
 
 /** Abstand zur Ideallinie: Pfeil dorthin, wo die Linie liegt, Meter in der Mitte. Leer ohne Vergleichsrunde oder in der Box. */
@@ -544,10 +570,10 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     const bar = d === null ? '' : `<i class="${d > 0 ? 'slow' : 'fast'}" style="width:${w.toFixed(1)}%;${d > 0 ? `left:${(50 - w).toFixed(1)}%` : 'left:50%'}"></i>`;
     return `<div class="deltabar">${bar}<b>${d === null ? esc(t(l, 'deltaWait')) : (d > 0 ? '+' : '') + d.toFixed(2)}</b></div>`;
   },
-  shift: (s) => {
+  shift: (s, lang) => {
     const p = s.frame.player!, r = p.maxRpm ? p.rpm / p.maxRpm : 0;
     const lights = Array.from({ length: 16 }, (_, i) => `<i class="${r > 0.72 + i * 0.016 ? (i < 8 ? 'g' : i < 12 ? 'y' : 'r') : ''}"></i>`).join('');
-    return `<div class="shiftbar${r > 0.975 ? ' flash' : ''}">${lights}</div>`;
+    return `<div class="shiftbar${r > 0.975 ? ' flash' : ''}">${lights}</div>${shiftCue(s, lang)}`;
   },
   car: (s, l) => {
     const p = s.frame.player!, x = p.extra;

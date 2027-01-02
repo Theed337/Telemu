@@ -1074,6 +1074,13 @@ async function start() {
   core.onLapStats = (track, className, stats, session, car) => notify(setupLearn.lap(track, car, className, stats, session));
   core.onGarage = (inside) => notify(setupLearn.garage(inside));
   setInterval(() => notify(setupLearn.poll()), 2000);
+  const shiftFile = join(dataDir(), 'shiftpoints.json');
+  try { core.shiftPoints.load(JSON.parse(readFileSync(shiftFile, 'utf8'))); } catch { /* noch nichts gelernt */ }
+  setInterval(() => {
+    if (!core.shiftPoints.dirty) return;
+    core.shiftPoints.dirty = false;
+    try { writeFileSync(shiftFile, JSON.stringify(core.shiftPoints.data)); } catch (e) { log(e); }
+  }, 30_000);
 
   configureCore();
   setSource();

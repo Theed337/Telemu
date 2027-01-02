@@ -75,6 +75,8 @@ function WheelEditor({ state, snap, lang, refresh }: PageProps) {
         <label className="row"><input type="checkbox" checked={design.banner} onChange={(e) => store({ ...design, banner: e.target.checked })} />{t(lang, 'dashBanner')}</label>
         {(['flagBanner', 'pitBanner', 'boxBanner'] as const).map((k) => <label key={k} className="row sub"><input type="checkbox" disabled={!design.banner} checked={design[k] !== false} onChange={(e) => store({ ...design, [k]: e.target.checked })} />{t(lang, k)}</label>)}
         <label className="row"><input type="checkbox" checked={!!design.revFlash} onChange={(e) => store({ ...design, revFlash: e.target.checked })} />{t(lang, 'revFlash')}</label>
+        <label className="row"><input type="checkbox" checked={design.shiftFlash !== false} onChange={(e) => store({ ...design, shiftFlash: e.target.checked })} />{t(lang, 'shiftFlash')}</label>
+        <p><small>{t(lang, 'shiftHelp')}</small></p>
       </Card>
       </>}
       {step === 'ws_show' && <>

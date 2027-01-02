@@ -88,3 +88,11 @@
 .wdash .f .gbox .legend{justify-content:center;flex-wrap:nowrap;gap:3cqw;margin:0}
 .wdash .f .gbox .grid{display:flex;gap:3cqw;justify-content:center}.wdash .f .gbox .grid>*{padding:0;background:none;border:0;min-width:0}
 .wdash .f-gMap .gbox{align-items:center;justify-content:center}.wdash .f-gMap .gbox svg{height:100%;width:100%}
+.wdash .gradar svg{height:100%;width:100%}.wdash .gradar .self{fill:#35e0c2}.wdash .gradar .car{fill:#c9d1dc}.wdash .gradar .near{fill:#ff4757}
+.wdash .gtrace svg{width:100%;height:100%;max-height:none}
+.wdash .f .gbox.gflag{align-items:center;justify-content:center}.wdash .f .gflag b{font-size:min(30cqh,11cqw);color:inherit}.wdash .f .gflag.yellow,.wdash .f .gflag.fcy{background:#ffc400;color:#111}.wdash .f .gflag.blue{background:#1e6fe0;color:#fff}.wdash .f .gflag.red{background:#e53935;color:#fff}
+.wdash .f .gweather span{display:flex;justify-content:space-between;gap:4cqw}.wdash .f .gweather b{font-size:min(14cqh,9cqw)}
+.wdash .f .gbox.ghint{align-items:center;justify-content:center;text-align:center}.wdash .f .ghint b{font-size:min(22cqh,6cqw)}.wdash .f .ghint small{font-size:min(10cqh,3.4cqw)}.wdash .ghint .warn{color:#ffb020}.wdash .ghint .alert{color:#ff4757}
+.shiftcue{position:absolute;left:8%;right:8%;top:13%;z-index:30;display:flex;flex-direction:column;align-items:center;padding:1.5% 0;border-radius:12px;background:#ff1f3d;color:#fff;font-weight:900;font-size:min(8vw,12vh);letter-spacing:.06em;box-shadow:0 0 30px #ff1f3d;pointer-events:none}
+.shiftcue.dim{background:#ffe100;color:#111;box-shadow:0 0 30px #ffe100}.shiftcue small{font-size:.28em;letter-spacing:0}.wdash{position:relative}.w-shift .shiftcue{position:static;font-size:26px;margin-top:4px;padding:6px 0}
+.wdash .f .gbox.gweather small{font-size:min(9cqh,8cqw)}.wdash .f .gbox.gweather b{font-size:min(13cqh,11cqw)}.wdash .f .gbox.ghint b{font-size:min(22cqh,6cqw);white-space:normal}.wdash .f .gbox.ghint small{font-size:min(10cqh,3cqw);white-space:normal;max-width:100%}.wdash .f .gbox.gflag b{font-size:min(30cqh,11cqw)}

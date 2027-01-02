@@ -194,3 +194,4 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 0.96.0: Start-Fragen mit Helfer-Vorschlag. Geprüft: Typen, Tests, Browser-Vorschau; nicht unter Windows/im Spiel geprüft. 3D-Blockansicht verworfen (Wunsch), nicht ausgeliefert.
 0.97.0: Tab Neuigkeiten. Geprüft: Typen, Tests, Browser-Vorschau; nicht unter Windows.
 0.98.0: Schnellmenü im Dash-Fenster, Scroll-Hinweis. Geprüft: Typen, Tests, Browser-Vorschau; Touch auf echtem Display nicht geprüft.
+0.99.0: Schaltpunkt (gelernt, sonst gekennzeichnete Schätzung; nur mit erfundenen Testdaten geprüft, nicht im Spiel), Dash-Bausteine Radar/Verlauf/Hinweis/Wetter/Flagge.
