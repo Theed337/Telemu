@@ -34,6 +34,7 @@ export class Hub extends DurableObject {
       'showcase(grp TEXT PRIMARY KEY, public INTEGER, open INTEGER, about TEXT, season TEXT, discord TEXT, banner TEXT)',
       'banned(grp TEXT, user TEXT, PRIMARY KEY(grp, user))',
       'race(grp TEXT PRIMARY KEY, data TEXT)',
+      'signups(who TEXT, day TEXT)',
     ]) this.sql.exec(`CREATE TABLE IF NOT EXISTS ${table}`);
   }
 
@@ -47,7 +48,7 @@ export class Hub extends DurableObject {
       const raw = await request.text();
       if (raw.length > 260_000) throw new Fail('tooLarge', 413);
       const body = parse(raw) ?? {};
-      if (body.action === 'register') return Response.json(await this.register(body));
+      if (body.action === 'register') return Response.json(await this.register(body, request.headers.get('CF-Connecting-IP') ?? 'local'));
       const [, id, secret] = /^Bearer ([0-9a-f]+)\.([0-9a-f]+)$/.exec(request.headers.get('Authorization') ?? '') ?? [];
       const user = id && this.one('SELECT * FROM users WHERE id = ?', id);
       if (!user || user.hash !== (await hash(secret))) throw new Fail('auth', 401);
@@ -59,15 +60,15 @@ export class Hub extends DurableObject {
     }
   }
 
-  async register(body) {
+  async register(body, ip) {
     const name = text(body.name, 30);
     if (name.length < 2) throw new Fail('name');
-    // Schutz vor Missbrauch, falls die Adresse bekannt wird
-    const users = this.count('SELECT COUNT(*) n FROM users');
-    if (users >= 200) throw new Fail('full');
-    // Nur der Erste (der Betreiber) kommt ohne Einladung hinein
-    const invite = text(body.invite, 16).toUpperCase();
-    if (users && !this.one('SELECT 1 FROM users WHERE code = ?', invite) && !this.one('SELECT 1 FROM groups_ WHERE code = ?', invite)) throw new Fail('invite', 403);
+    // offen für alle mit der App; gegen Massenanmeldungen: Obergrenze und höchstens 5 neue Konten je Anschluss und Tag
+    if (this.count('SELECT COUNT(*) n FROM users') >= 5000) throw new Fail('full');
+    const day = new Date().toISOString().slice(0, 10), who = await hash(`${day}|${ip}`);
+    this.run('DELETE FROM signups WHERE day != ?', day);
+    if (this.count('SELECT COUNT(*) n FROM signups WHERE who = ?', who) >= 5) throw new Fail('full');
+    this.run('INSERT INTO signups VALUES (?, ?)', who, day);
     const id = random().slice(0, 16), secret = random();
     this.run("INSERT INTO users VALUES (?, ?, ?, ?, '', '', '', '', ?)", id, await hash(secret), code('F'), name, Date.now());
     return { id, secret };

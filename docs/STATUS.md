@@ -187,3 +187,5 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 - 0.92.0 Setup: Regen-Vorbereitung, Wünsche übernehmen, Randsteine/Traktion, Reifentemperatur-Hinweis. Automatisch getestet, noch nicht im Spiel geprüft.
 
 - 0.93.0 Setup-Vergleich (mehrere Dateien, gleiche Richtung, neue Telemu-Datei). Automatisch getestet, noch nicht mit echten fremden Setups und nicht im Spiel geprüft.
+
+- 0.94.0 Seitenanleitungen, Menü-Erklärungen, Community ohne Code (Server lokal geprüft: Anmeldung ohne Code, Sperre nach 5 je Anschluss und Tag; Bereitstellung bei Cloudflare steht noch aus).

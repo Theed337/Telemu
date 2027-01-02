@@ -1,5 +1,7 @@
 # Änderungen
 
+**Neu in 0.94.0 – Leichter zurechtfinden:** Jede Seite hat oben eine Anleitung in Schritten, „Zeig mir’s“ führt bewegt durch die Seite, und Knöpfe springen zu den Abschnitten. Im Menü steht unter jedem Punkt, wofür er da ist (abschaltbar). Community ohne Einladungscode – dafür muss der Community-Server einmal neu bereitgestellt werden.
+
 **Neu in 0.93.0 – Von anderen Setups lernen:** Unter „Setups“ eigenes Setup wählen und mindestens zwei andere desselben Autos dazunehmen. Telemu zeigt, worin sie sich einig sind, und speichert das auf Wunsch als neue Telemu-Datei. Dein Setup bleibt unverändert.
 
 **Neu in 0.92.0 – Setup lernt mehr:** Regen-Datei wird auf Wunsch gleich für Regen vorbereitet (TC, Heckflügel, Stabis). Gewählte Wünsche wandern für dasselbe Auto auf die nächste Strecke mit. Neue Wünsche „Unruhig über Randsteine“, „Wenig Traktion am Ausgang“, „Auf Regen vorbereiten“. „Lenkt nicht ein“ senkt, wo einstellbar, auch die Differenzial-Vorspannung. Hinweis, wenn die Reifen deutlich zu heiß oder zu kalt laufen.

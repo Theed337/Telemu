@@ -18,6 +18,8 @@ import { call, onSnapshot, type AppState } from './bridge';
 import { t , type Lang } from './i18n';
 import { HelpDialog, Intro, IracingRisk, Welcome } from './help';
 import { PAGES } from './helptext';
+import { GUIDES } from './guide';
+import { PageGuide } from './pageguide';
 import { Icon } from './pages/common';
 import { modules } from './modules';
 import type { Snapshot } from '../core/core';
@@ -225,6 +227,7 @@ function App() {
     document.documentElement.dataset.game = off ? '' : game ?? '';
   }, [game, page]);
   const [help, setHelp] = useState(false);
+  const [menuHelp, setMenuHelp] = useState(() => { try { return localStorage.getItem('menuHelp') !== 'off'; } catch { return true; } });
   // Tour beim ersten Start; „intro“ führt durch die Kacheln
   const [tour, setTour] = useState<'' | 'welcome' | 'intro'>(() => { try { return localStorage.getItem('tourDone') ? '' : 'welcome'; } catch { return ''; } });
   const endTour = () => { setTour(''); try { localStorage.setItem('tourDone', '1'); } catch { /* kommt beim nächsten Start wieder */ } };
@@ -253,10 +256,11 @@ function App() {
         {shown.map((m, i) => (
           <Fragment key={m.id}>
             {m.group !== shown[i - 1]?.group && <h3>{t(lang, m.group)}</h3>}
-            <button className={m.id === page ? 'active' : ''} onClick={() => setPage(m.id)}><Icon name={m.id} />{t(lang, m.id)}</button>
+            <button className={m.id === page ? 'active' : ''} onClick={() => setPage(m.id)}><Icon name={m.id} /><span>{t(lang, m.id)}{menuHelp && GUIDES[m.id] && <small>{GUIDES[m.id].menu[lang === 'de' ? 0 : 1]}</small>}</span></button>
           </Fragment>
         ))}
         <div className={'status ' + (connected ? 'on' : '')}>{t(lang, connected ? 'connected' : snap?.gameRunning ? 'gameStarting' : 'disconnected')}</div>
+        <button className="menuhelp" onClick={() => { setMenuHelp(!menuHelp); try { localStorage.setItem('menuHelp', menuHelp ? 'off' : 'on'); } catch { /* gilt bis zum Neustart */ } }}>{lang === 'de' ? (menuHelp ? 'Menü kurz' : 'Menü erklären') : (menuHelp ? 'Short menu' : 'Explain menu')}</button>
         <small>v{state.version}</small>
         {['available', 'downloading', 'ready'].includes(state.update.status) && <small>{t(lang, 'up_' + state.update.status, [state.update.version, state.update.percent])}</small>}
       </nav>
@@ -285,6 +289,7 @@ function App() {
               : <small>{diag}</small>}
           </div>
         )}
+        <PageGuide id={(shown.find((m) => m.id === page) ?? shown[0]).id} lang={lang} title={t(lang, (shown.find((m) => m.id === page) ?? shown[0]).id)} />
         <Page state={state} snap={snap} lang={lang} refresh={refresh} />
       </main>
     </div>

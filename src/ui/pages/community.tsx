@@ -105,17 +105,13 @@ const Avatar = ({ name, online }: { name: string; online?: boolean }) => <span c
 
 function Start({ lang, busy, host, problem, join }: { lang: 'de' | 'en'; busy: boolean; host: string; problem: React.ReactNode; join: (name: string, invite: string) => void }) {
   const [name, setName] = useState('');
-  const [code, setCode] = useState('');
   const [server, setServer] = useState(host);
-  // Ein eingefügter Code bringt seine Server-Adresse selbst mit
-  const invite = !code.trim() ? server : code.includes('@') ? code.trim() : `${code.trim()}@${server}`;
   return (
     <div className="cards community start">
       <Card title={t(lang, 'community')}>
         <p>{t(lang, 'cIntro')}</p>
         <label>{t(lang, 'cName')}<input value={name} maxLength={30} onChange={(e) => setName(e.target.value)} /></label>
-        <label>{t(lang, 'cInvite')}<input value={code} placeholder="F…" onChange={(e) => setCode(e.target.value)} /></label>
-        <p><button className="primary" disabled={busy || name.trim().length < 2 || !server.trim()} onClick={() => join(name, invite)}>{t(lang, 'cStart')}</button></p>
+        <p><button className="primary" disabled={busy || name.trim().length < 2 || !server.trim()} onClick={() => join(name, server)}>{t(lang, 'cStart')}</button></p>
         {problem}
         <p><small>{t(lang, 'cPrivacy')}</small></p>
         <details><summary>{t(lang, 'cOwnServer')}</summary>
