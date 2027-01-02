@@ -5,6 +5,7 @@ import { diffSetups, parseSetup, type SetupValue } from '../../core/engine/setup
 import { Card, Table } from './common';
 import { SetupLearn } from './learn';
 import { Agree } from './agree';
+import { Workshop } from './workshop';
 import { CarSetup } from './carsetup';
 import { TrackOptions } from './byTrack';
 
@@ -21,7 +22,11 @@ export function Setups({ lang, snap }: PageProps) {
     setValues((old) => old.map((x, k) => (k === i ? v : x)));
   };
   const [a, b] = values;
+  const [shop, setShop] = useState(false);
+  const tabs = <div className="toolbar">{[false, true].map((w) => <button key={String(w)} className={shop === w ? 'primary' : ''} onClick={() => setShop(w)}>{t(lang, w ? 'wsTab' : 'wsTabLearn')}</button>)}</div>;
+  if (shop) return <>{tabs}<div className="cards"><Workshop lang={lang} files={files} /></div></>;
   return (
+    <>{tabs}
     <div className="cards">
       <CarSetup lang={lang} files={files} />
       <SetupLearn lang={lang} files={files} track={snap?.frame.source === 'live' ? snap.frame.session?.track : undefined} />
@@ -40,5 +45,6 @@ export function Setups({ lang, snap }: PageProps) {
           : <Table head={['', '']} rows={a.map((v) => [v.key, v.value])} />}
       </Card>}
     </div>
+    </>
   );
 }

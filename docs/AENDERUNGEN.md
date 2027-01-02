@@ -1,5 +1,12 @@
 # Änderungen
 
+**Neu in 0.100.0 – Setup-Werkstatt**
+- Unter „Setups“ gibt es den Reiter „Werkstatt: selbst einstellen“.
+- Setup wählen, nach Bereichen sortiert (Reifen, Fahrwerk, Dämpfer, Aero, Bremsen, Elektronik, Antrieb, Sprit) jeden Wert mit − und + verstellen.
+- Wert antippen: Erklärung, was er macht, und zwei Zeichnungen für „weniger“ und „mehr“.
+- Am Schaltpunkt blinkt jetzt auch das Drehzahlband mit (alle Lampen blau/weiß).
+- Gespeichert wird immer als neue Datei („Telemu_…_Eigen“); dein Original bleibt. Neue Klartext-Werte zeigt Telemu nur, wenn sie aus einem deiner Setups bekannt sind, sonst die Zahl der Stufen.
+
 **Neu in 0.99.0 – Schaltpunkt, neue Dash-Bausteine**
 - Am besten Schaltpunkt blinkt groß „▲ SCHALTEN ▲“ im Dash (abschaltbar unter Lenkrad-Dash → Aussehen), auch im Overlay „Schaltlicht“.
 - Telemu lernt den Punkt je Auto und Gang aus deinen Vollgas-Runden: Er liegt dort, wo der nächste Gang mehr Leistung bringt. Dafür mit Vollgas geradeaus bis nahe an den Begrenzer fahren. Bis genug Daten da sind, gilt ein Wert kurz vor dem Begrenzer und es steht „geschätzt“ dabei.

@@ -153,3 +153,4 @@ body.w-pit:not(.edit) #root:empty,body.w-flag:not(.edit) #root:empty{display:non
 .cfb .good{color:#4ade80}.cfb .bad{color:#f87171}.cfb-t{font-weight:700;text-align:center}
 .tstop{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:6px 10px;text-align:center}.tstop small{opacity:.6;display:block}.tstop b{font-size:30px}.tstop b.good{color:#4ade80}.tstop b.mid{color:#fbbf24}.tstop b.bad{color:#f87171}.tstop span{display:flex;justify-content:center;gap:8px}.tstop i{font-style:normal}
 .w-shift .shiftcue{background:#ff1f3d;color:#fff;border-radius:8px;text-align:center;font-weight:900;font-size:26px;margin-top:4px;padding:6px 0}.w-shift .shiftcue.dim{background:#ffe100;color:#111}.w-shift .shiftcue small{display:block;font-size:11px}
+.shiftbar.shiftnow i{background:#2b7cff}.shiftbar.shiftnow.off i{background:#fff}

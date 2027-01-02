@@ -160,6 +160,34 @@ export function createSetupLearn(file: string, setupDir: () => string, log: (e: 
     return setupView(utf8(base), p ? offsetsFor(p) : {}, others.map(utf8));
   }
 
+  /** Werkstatt: nur bekannte, verstellbare Werte, wenige Stufen weit und nie unter null */
+  function cleanOffsets(text: string, offsets: Record<string, number>) {
+    const known = readParams(text), out: Record<string, number> = {};
+    for (const [key, by] of Object.entries(offsets ?? {})) {
+      if (!known[key] || !Number.isInteger(by)) continue;
+      const fit = Math.max(-known[key].index, Math.max(-10, Math.min(10, by)));
+      if (fit) out[key] = fit;
+    }
+    return out;
+  }
+
+  function edit(setup: string, offsets: Record<string, number>): ViewRow[] {
+    const text = readFileSync(join(setupDir(), setup), 'latin1'), utf8 = (t: string) => Buffer.from(t, 'latin1').toString('utf8');
+    return setupView(utf8(text), cleanOffsets(text, offsets), sameCar(carOfSetup(text)).map(utf8));
+  }
+
+  function editSave(setup: string, offsets: Record<string, number>): string {
+    const folder = dirname(setup), base = read(folder, basename(setup)), by = cleanOffsets(base, offsets);
+    if (!Object.keys(by).length) throw new Error('err_ws_none');
+    const maker = carOfSetup(base).split('_')[0] || 'Auto';
+    const name = stamped(`Telemu_${folder === '.' ? 'Alle' : basename(folder)}_${maker}_Eigen.svm`, new Date());
+    // nie überschreiben
+    let file = name, n = 2;
+    while (existsSync(join(setupDir(), folder, file))) file = name.replace(/\.svm$/, `_${n++}.svm`);
+    writeFileSync(join(setupDir(), folder, file), writeSetup(base, by), 'latin1');
+    return file;
+  }
+
   /** dein Setup gegen mehrere andere desselben Autos */
   function agree(mine: string, others: string[]): Agreement[] {
     const text = (n: string) => readFileSync(join(setupDir(), n), 'latin1');
@@ -181,7 +209,7 @@ export function createSetupLearn(file: string, setupDir: () => string, log: (e: 
   }
 
   return {
-    agree, agreeSave,
+    agree, agreeSave, edit, editSave,
     view,
     list: () => store,
     preview, create, poll,

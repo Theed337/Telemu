@@ -247,11 +247,18 @@ function shape(i: DashItem, s: Snapshot | null, l: Lang, src: (key: string) => s
     default: return null;
   }
 }
+/** 0 = noch nicht schalten, 1 und 2 = die zwei Takte des Blinkens */
+function shiftPhase(s: Snapshot | null): 0 | 1 | 2 {
+  const p = s?.frame.player, at = s?.shift;
+  if (!p || !at || p.gear < 1 || p.throttle < 0.5 || p.rpm < at.rpm) return 0;
+  return Math.floor(Date.now() / 110) % 2 ? 2 : 1;
+}
 /** Großes Blinken am Schaltpunkt. Das Dash wird laufend neu gezeichnet, darum kommt der Takt aus der Uhr und nicht aus CSS. */
 function shiftCue(s: Snapshot | null, l: Lang): string {
-  const p = s?.frame.player, at = s?.shift;
-  if (!p || !at || p.gear < 1 || p.throttle < 0.5 || p.rpm < at.rpm) return '';
-  return `<div class="shiftcue${Math.floor(Date.now() / 110) % 2 ? ' dim' : ''}">▲ ${l === 'de' ? 'SCHALTEN' : 'SHIFT'} ▲${at.learned ? '' : `<small>${l === 'de' ? 'geschätzt' : 'estimate'}</small>`}</div>`;
+  const at = s?.shift;
+  const phase = shiftPhase(s);
+  if (!phase || !at) return '';
+  return `<div class="shiftcue${phase === 2 ? ' dim' : ''}">▲ ${l === 'de' ? 'SCHALTEN' : 'SHIFT'} ▲${at.learned ? '' : `<small>${l === 'de' ? 'geschätzt' : 'estimate'}</small>`}</div>`;
 }
 function pedal(k: keyof typeof PEDAL, s: Snapshot | null, l: Lang, nolabel?: boolean): string {
   const [role, color] = PEDAL[k], v = axis(s, role);
@@ -281,10 +288,12 @@ export function dashHtml(design: DashDesign, s: Snapshot | null, l: Lang, page =
   }).join('');
   const flash = d.revFlash && p?.maxRpm && p.rpm / p.maxRpm > 0.965 ? ' flash' : '';
   const cue = d.shiftFlash !== false ? shiftCue(s, l) : '';
+  // das Drehzahlband blinkt im selben Takt mit
+  const phase = cue ? shiftPhase(s) : 0, blink = phase ? ` shiftnow${phase === 2 ? ' off' : ''}` : '';
   const [rw, rh] = (d.ratio ?? '').split(':').map(Number);
   // festes Verhältnis: so groß wie möglich im Fenster, Rest bleibt frei
   const look = [d.bg ? `background:${d.bg}` : '', rw && rh ? `--r:${(rw / rh).toFixed(4)}` : ''].filter(Boolean).join(';');
-  return `<div class="wdash th-${d.theme} st-${d.style}${flash}${rw && rh ? ' fixed' : ''}"${look ? ` style="${look}"` : ''}>${items}${banner}${d.pages.length > 1 ? `<div class="wp">${d.pages.map((x) => `<i class="${x === shown ? 'on' : ''}"></i>`).join('')}</div>` : ''}${cue}</div>`;
+  return `<div class="wdash th-${d.theme} st-${d.style}${flash}${blink}${rw && rh ? ' fixed' : ''}"${look ? ` style="${look}"` : ''}>${items}${banner}${d.pages.length > 1 ? `<div class="wp">${d.pages.map((x) => `<i class="${x === shown ? 'on' : ''}"></i>`).join('')}</div>` : ''}${cue}</div>`;
 }
 
 /** Abstand zur Ideallinie: Pfeil dorthin, wo die Linie liegt, Meter in der Mitte. Leer ohne Vergleichsrunde oder in der Box. */
@@ -573,7 +582,8 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
   shift: (s, lang) => {
     const p = s.frame.player!, r = p.maxRpm ? p.rpm / p.maxRpm : 0;
     const lights = Array.from({ length: 16 }, (_, i) => `<i class="${r > 0.72 + i * 0.016 ? (i < 8 ? 'g' : i < 12 ? 'y' : 'r') : ''}"></i>`).join('');
-    return `<div class="shiftbar${r > 0.975 ? ' flash' : ''}">${lights}</div>${shiftCue(s, lang)}`;
+    const phase = shiftPhase(s);
+    return `<div class="shiftbar${phase ? ` shiftnow${phase === 2 ? ' off' : ''}` : r > 0.975 ? ' flash' : ''}">${lights}</div>${shiftCue(s, lang)}`;
   },
   car: (s, l) => {
     const p = s.frame.player!, x = p.extra;

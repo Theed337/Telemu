@@ -28,6 +28,7 @@ const EXTRA: [string, string, string, string, string?][] = [
   ['settings', 'Start-Fragen (Helfer einrichten)', 'Setup questions', 'intro anfänger profi helfer einrichten assistent'],
   ['news', 'Neuigkeiten (Update-Log)', 'What’s new (changelog)', 'update log änderungen version neu changelog'],
   ['wheel', 'Schnellmenü am Dash-Display', 'Quick menu on the dash screen', 'dash taste knopf display ansagen an aus touch menü', 'Zweitbildschirm|Second screen'],
+  ['setups', 'Setup-Werkstatt: Auto selbst einstellen', 'Setup workshop', 'setup selbst einstellen reifendruck sturz feder dämpfer flügel erklärung', 'Werkstatt|Workshop'],
   ['camera', 'Kopf-Tracking', 'Head tracking', 'webcam blick fov opentrack'],
 ];
 

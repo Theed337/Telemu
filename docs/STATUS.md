@@ -195,3 +195,4 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 0.97.0: Tab Neuigkeiten. Geprüft: Typen, Tests, Browser-Vorschau; nicht unter Windows.
 0.98.0: Schnellmenü im Dash-Fenster, Scroll-Hinweis. Geprüft: Typen, Tests, Browser-Vorschau; Touch auf echtem Display nicht geprüft.
 0.99.0: Schaltpunkt (gelernt, sonst gekennzeichnete Schätzung; nur mit erfundenen Testdaten geprüft, nicht im Spiel), Dash-Bausteine Radar/Verlauf/Hinweis/Wetter/Flagge.
+0.100.0: Setup-Werkstatt. Geprüft mit Test und Browser-Vorschau; ob LMU die gespeicherten Dateien wie erwartet lädt, ist mit der Werkstatt nicht im Spiel geprüft.
