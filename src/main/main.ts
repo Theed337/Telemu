@@ -31,6 +31,7 @@ import { execFile as runFile, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import type { Sample } from '../core/types';
 import { idealLap } from '../core/engine/ideal';
+import { calcLap } from '../core/engine/calcLap';
 import type { OwnLap } from '../core/storage';
 import { consistency } from '../core/engine/consistency';
 import { compareLaps, scatter, type Report } from '../core/engine/report';
@@ -1177,6 +1178,12 @@ const api: Record<string, (...a: any[]) => unknown> = {
   },
   /** Nur fest hinterlegte Adressen im Browser öffnen. */
   pitPlanApply: () => applyPit(),
+  calcLap(sessionId: number) {
+    const s = storage.sessions().find((x) => x.id === Number(sessionId));
+    if (!s) return null;
+    const own = storage.ownLaps(s.track, s.className, s.vehicle, s.source === 'demo').filter((l) => l.clean).sort((a, b) => a.id - b.id);
+    return calcLap(own.map((l) => ({ time: l.time!, samples: cachedTrace(l) })));
+  },
   async pitMenuShow() {
     const got = await pitMenu();
     return got ? { rows: got.menu.map((r) => ({ name: r.name.replace(/[:\s]+$/, ''), text: r.settings[r.currentSetting]?.text ?? '' })) } : { error: 'pp_noMenu' };
@@ -1348,10 +1355,10 @@ async function start() {
       }) : null;
       if (settings.pitAuto && !settings.overlays.pit?.on) {
         const o = overlays.get('pit');
-        if (o && !!snapshot.pit !== o.isVisible()) snapshot.pit ? o.showInactive() : o.hide();
+        if (o && !o.isDestroyed() && !!snapshot.pit !== o.isVisible()) snapshot.pit ? o.showInactive() : o.hide();
       }
       if (++n % 2 === 0) server.broadcast({ ...snapshot, media, lang: settings.lang, custom: { fields: settings.customFields, columns: settings.customColumns }, mfd: { pages: settings.mfdPages, index: mfdIndex }, wheel: settings.wheelDash, rig: settings.rigDash, phone: settings.track?.camera === 'phone' && settings.track.phoneCode ? `${settings.track.phoneCode}@${settings.relay}` : undefined, wheelPage, pip: settings.pip });
-      if (n % 4 === 0) win?.webContents.send('snapshot', snapshot);
+      if (n % 4 === 0 && win && !win.isDestroyed()) win.webContents.send('snapshot', snapshot);
       if (n % 2 === 0 && cockpit && !cockpit.isDestroyed()) cockpit.webContents.send('snapshot', { ...snapshot, wheelPage, touchPage, media });
     } catch (e) { log(e); }
   }, 33);
@@ -1360,7 +1367,7 @@ async function start() {
   void pollTrack();
   pollProcess();
   // Spiele schieben sich gern nach vorn: Fenster regelmäßig wieder obenauf legen
-  setInterval(() => { for (const o of overlays.values()) if (o.isVisible()) o.moveTop(); }, 2000);
+  setInterval(() => { for (const o of overlays.values()) if (!o.isDestroyed() && o.isVisible()) o.moveTop(); }, 2000);
 }
 
 process.on('uncaughtException', log);

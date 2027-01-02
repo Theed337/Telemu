@@ -209,3 +209,4 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 - 0.107.0: 30 Dash-Vorlagen in 8 Kategorien mit Vorschau; mit Beispieldaten im Browser angesehen, nicht unter Windows/im Spiel geprüft.
 - 0.108.0: Licht-Seite mit Ziehen, Farbfeldern und Lampenfarben; im Browser mit Beispiellampen geprüft, nicht mit echten Lampen.
 - 0.109.0: Boxenplan (LMU-REST receivePitMenu/loadPitMenu, Zeilen per Name erkannt; nur mit gefälschtem Server getestet, NICHT im Spiel geprüft), Streckentipps (8 Strecken).
+- 0.110.0: Rechen-Runde (engine/calcLap.ts, Verkettung gefahrener 150-m-Stücke). An echten Runden (lokal) plausibel: Spa/Imola/Monza 1,4–3,1 s; Grip-Hochrechnung verworfen (3–5 s zu optimistisch). Nicht am Windows-PC angesehen.

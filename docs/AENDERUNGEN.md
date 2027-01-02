@@ -1,5 +1,10 @@
 # Änderungen
 
+**Neu in 0.110.0 – Rechen-Runde**
+- Rundenanalyse → „Rechen-Runde“: die schnellste Runde aus wirklich gefahrenen Stücken deiner Runden, mit den 5 Stellen mit dem meisten Gewinn.
+- Rechnet nach jeder Runde neu; mehr Runden machen sie verlässlicher. ✓ heißt: dort warst du mehr als einmal so schnell.
+- Fehler behoben: Meldung im Hintergrund beim Beenden bzw. Update („Object has been destroyed“).
+
 **Neu in 0.109.0 – Boxenplan und Streckentipps**
 - Strategie → „Boxenplan (LMU)“: Energie/Sprit (bis ins Ziel, voll, fester Wert), Reifen, Mischung und Reparatur vorab festlegen.
 - Telemu trägt den Plan ins Boxenmenü ein: per Knopf, per Lenkradtaste oder automatisch, sobald du die Box anforderst. Nur mit deinem Haken; noch nicht im Spiel geprüft.

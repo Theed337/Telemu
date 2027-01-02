@@ -11,6 +11,7 @@ import { Card, Table } from './common';
 import { Chart } from './chart';
 import { tipText } from '../widgets';
 import { CommunityLaps } from './shared';
+import { CalcLapCard } from './calclap';
 import type { Tip } from '../../core/engine/coach';
 import type { Steady } from '../../core/engine/consistency';
 
@@ -20,7 +21,7 @@ interface Help { refId: number; lapId: number; lapSession: number; refTime: numb
   corners: { n: number; d: number; dir: 'left' | 'right' | ''; gear: number; kmh: number; started: string; time: number | null }[] }
 const REF = '#35e0c2', CMP = '#ffb020';
 
-export function Analysis({ lang, state, refresh }: PageProps) {
+export function Analysis({ lang, state, refresh, snap }: PageProps) {
   const line = state.settings.overlays.line;
   const toggle = (id: string) => call('setSettings', { overlays: { ...state.settings.overlays, [id]: { ...state.settings.overlays[id], on: !state.settings.overlays[id]?.on } } }).then(refresh);
   const [options, setOptions] = useState<Opt[]>([]);
@@ -89,6 +90,7 @@ export function Analysis({ lang, state, refresh }: PageProps) {
         <label className="row">{t(lang, 'trackPick')} <select value={combos.some((s) => s.id === sessionId) ? sessionId : ''} onChange={(e) => showTrack(Number(e.target.value))}>
           {combos.map((s) => <option key={s.id} value={s.id}>{s.track} · {s.className}{s.source === 'demo' ? ` · ${t(lang, 'src_demo')}` : ''}</option>)}</select></label>
       </div>}
+      <CalcLapCard lang={lang} snap={snap} sessionId={sessionId} where={where} />
       {!!help?.corners.length && <Card title={`${t(lang, 'bestCorners')} · ${where}`} wide>
         <Table head={[t(lang, 'bcCorner'), t(lang, 'bcBrake'), t(lang, 'bcGear'), t(lang, 'bcSpeed'), t(lang, 'bcFrom')]} rows={help.corners.map((c) => [
           `${c.n}${c.dir ? ` · ${t(lang, 'say_' + c.dir)}` : ''}`, `${c.d} m`, c.gear, `${c.kmh} km/h`,
