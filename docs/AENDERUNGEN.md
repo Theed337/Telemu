@@ -1,5 +1,11 @@
 # Änderungen
 
+**Neu in 0.102.0 – Runden-Film, freies Diagramm, Musik**
+- Rundenanalyse: Runden-Film. Du und deine Vergleichsrunde fahren als zwei Pixel-Autos die Strecke ab – mit Abspielen, Zeitlupe, Kurve vor/zurück, kleiner Karte (rot = dort verlierst du), Abstand in Sekunden und Metern, Gas, Bremse, Gang und Tempo.
+- Rundenanalyse: freies Diagramm, zwei Messwerte selbst wählen.
+- Neues Overlay „Musik (Spotify)“ zeigt das laufende Lied.
+- Lenkrad-Tasten für Musik Start/Pause, nächstes und voriges Lied.
+
 **Neu in 0.101.0 – Warnung, Bass-Shaker, Autostart, Discord**
 - Warnung, wenn eine schnellere Klasse von hinten kommt: als Ansage und als neues Overlay „Schnellere Klasse“. Abschaltbar unter Ansagen.
 - Bass-Shaker (unter Ansagen): Motor, Gangwechsel, Randsteine, Einschlag und ABS/TC auf einem eigenen Audioausgang. Standardmäßig aus; erst den Ausgang wählen.

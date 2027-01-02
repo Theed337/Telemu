@@ -1,3 +1,4 @@
+import { FreeChart, Replay } from './replay';
 import { useEffect, useState } from 'react';
 import { t, fmt, fmtTime, fmtDate } from '../i18n';
 import { call, type PageProps } from '../bridge';
@@ -138,6 +139,8 @@ export function Analysis({ lang, state, refresh }: PageProps) {
         {!!picked.length && <p><button className="danger" onClick={() => void removePicked()}>{t(lang, 'deleteMarked', [picked.length])}</button></p>}
       </Card>
       {data && data.ref.length > 1 && data.cmp.length > 1 && <>
+        <Replay lang={lang} refLap={data.ref} own={data.cmp} delta={data.delta} corners={data.corners} />
+        <FreeChart lang={lang} refLap={data.ref} own={data.cmp} />
         <Card title={t(lang, 'w_map')}>
           <svg className="map" viewBox={`${x0 - r * 3} ${-z1 - r * 3} ${w + r * 6} ${h + r * 6}`}>
             {data.ref.slice(1).map((s, i) => {

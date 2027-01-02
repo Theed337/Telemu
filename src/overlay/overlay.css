@@ -155,3 +155,4 @@ body.w-pit:not(.edit) #root:empty,body.w-flag:not(.edit) #root:empty{display:non
 .w-shift .shiftcue{background:#ff1f3d;color:#fff;border-radius:8px;text-align:center;font-weight:900;font-size:26px;margin-top:4px;padding:6px 0}.w-shift .shiftcue.dim{background:#ffe100;color:#111}.w-shift .shiftcue small{display:block;font-size:11px}
 .shiftbar.shiftnow i{background:#2b7cff}.shiftbar.shiftnow.off i{background:#fff}
 .faster{background:#1d4ed8;color:#fff;border-radius:10px;text-align:center;padding:8px 12px}.faster b{display:block;font-size:34px}.faster small{font-size:18px}
+.music{background:#0f1720;border-left:6px solid #35e0c2;padding:10px 14px;color:#fff;overflow:hidden;white-space:nowrap}.music b{display:block;font-size:24px;overflow:hidden;text-overflow:ellipsis}.music small{font-size:17px;color:#9aa6b2}

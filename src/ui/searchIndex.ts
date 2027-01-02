@@ -32,6 +32,8 @@ const EXTRA: [string, string, string, string, string?][] = [
   ['sound', 'Bass-Shaker', 'Bass shakers', 'bass shaker rumble vibration körperschall buttkicker haptik', 'Bass-Shaker'],
   ['report', 'Ergebnis in Discord posten', 'Post result to Discord', 'discord webhook ergebnis teilen', 'Ergebnis in Discord'],
   ['settings', 'Programme mit dem Spiel starten', 'Start programs with the game', 'autostart programm discord pithouse mitstarten', 'Mit dem Spiel starten'],
+  ['analysis', 'Runden-Film', 'Lap replay', 'film replay abspielen zwei autos geist ghost vergleich', 'Runden-Film'],
+  ['overlays', 'Musik-Overlay (Spotify)', 'Music overlay', 'musik spotify lied song', 'Musik'],
   ['camera', 'Kopf-Tracking', 'Head tracking', 'webcam blick fov opentrack'],
 ];
 

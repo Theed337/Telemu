@@ -197,3 +197,4 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 0.99.0: Schaltpunkt (gelernt, sonst gekennzeichnete Schätzung; nur mit erfundenen Testdaten geprüft, nicht im Spiel), Dash-Bausteine Radar/Verlauf/Hinweis/Wetter/Flagge.
 0.100.0: Setup-Werkstatt. Geprüft mit Test und Browser-Vorschau; ob LMU die gespeicherten Dateien wie erwartet lädt, ist mit der Werkstatt nicht im Spiel geprüft.
 0.101.0: Warnung schnellere Klasse, Bass-Shaker, Mitstarten, Discord-Webhook. Nur mit erfundenen Testdaten geprüft; ohne Shaker-Hardware, ohne echten Webhook, nicht unter Windows im Spiel.
+0.102.0: Runden-Film, freies Diagramm, Musik-Overlay (nur Spotify-Fenstertitel) und Musik-Tasten. Film mit erfundenen Runden in der Browser-Vorschau geprüft, nicht mit echten Fahrten; Musik nicht unter Windows geprüft.

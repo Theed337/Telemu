@@ -6,7 +6,7 @@ export const OVERLAY_GROUPS: [string, string[]][] = [
   ['ov_strategy', ['tyrestop', 'pit', 'forecast', 'tyreplus', 'fuel', 'tyres', 'pressure', 'wear', 'energy', 'saving', 'coast', 'recommend', 'weather']],
   ['ov_car', ['damage', 'car', 'engine', 'chassis', 'live']],
   ['ov_charts', ['chart_tyres', 'chart_pressure', 'chart_brakes', 'chart_env', 'chart_fuel']],
-  ['ov_stream', ['wheel', 'rig', 'phonecam', 'pip']],
+  ['ov_stream', ['music', 'wheel', 'rig', 'phonecam', 'pip']],
 ];
 export function groupOverlays(ids: string[]): [string, string[]][] {
   const out: [string, string[]][] = OVERLAY_GROUPS.map(([g, list]) => [g, list.filter((x) => ids.includes(x))]);
