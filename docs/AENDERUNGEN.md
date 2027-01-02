@@ -1,5 +1,11 @@
 # Änderungen
 
+**Neu in 0.113.0 – Reifen & Wetter je Runde**
+- Zu jeder Runde werden jetzt Reifentemperaturen, Luft, Asphalt, Regen und Nässe gespeichert.
+- Intelligence zeigt je Reifen Mittel, Höchstwert und ob er zu heiß oder zu kalt ist (mehr als 15 °C neben dem Optimum aus dem Spiel).
+- Nasse und trockene Runden werden nicht mehr miteinander verglichen.
+- Ältere Runden haben diese Werte nicht und zählen als trocken.
+
 **Neu in 0.112.0 – Rückblick & Erfolge**
 - Neuer Tab „Rückblick & Erfolge“: dein Jahr oder Monat als durchklickbare Story, auch als Bild zum Teilen.
 - Erfolge in Stufen (Kilometer, Runden, Strecken, saubere Serien, Konstanz, Rennen u. a.) mit Datum und Fortschritt. Bisherige Fahrten zählen mit.

@@ -2,6 +2,7 @@
 import { copyFileSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ENGINE_VERSION, emptyMemory, groups, personal, recommend, validate, type IntelLap, type Memory } from '../core/engine/intelligence';
+import { condReport } from '../core/engine/conditions';
 import { outdated, parseKnowledge, parseNews, type Entry, type News } from '../core/knowledge';
 import { TRACK_NOTES, noteFor } from '../core/trackNotes';
 
@@ -60,7 +61,7 @@ export function createIntel(dir: string, laps: () => IntelLap[], query: (a: stri
       version: ENGINE_VERSION,
       combos: gs.map((x) => ({ key: `${x[0].track}|${x[0].className}`, track: x[0].track, className: x[0].className, laps: x.length })),
       key: g ? `${g[0].track}|${g[0].className}` : '',
-      personal: personal(all), recs: result.recs, best: g ? Math.min(...g.map((l) => l.time)) : null,
+      cond: condReport(g ?? []), personal: personal(all), recs: result.recs, best: g ? Math.min(...g.map((l) => l.time)) : null,
       community: { bench, error: benchError, view: !!view() },
       research: { at: cache.at, news: cache.news.slice(0, 8), entries: entries.map((e) => ({ ...e, old: outdated(e, cache.news), here: !!note && e.track === note.id })).sort((a, b) => Number(b.here) - Number(a.here)) },
       log: memory.log.slice(-10).reverse(),

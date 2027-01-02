@@ -66,7 +66,16 @@ export interface TelemetrySource {
   close(): void;
 }
 export interface Sample { d: number; t: number; v: number; th: number; br: number; st: number; g: number; rpm: number; x: number; z: number }
+/** Bedingungen einer Runde, über die Strecke gemittelt. Fehlt, was das Spiel nicht liefert. */
+export interface LapCond {
+  /** °C je Rad (VL, VR, HL, HR): Mittel und Höchstwert; optimal nur, wenn das Spiel es nennt */
+  tyre?: { avg: number[]; max: number[]; optimal: (number | null)[] };
+  air: number | null; track: number | null;
+  /** 0..1, höchster Wert der Runde */
+  rain: number | null; wetness: number | null;
+}
 export interface LapRecord {
+  cond?: LapCond;
   lap: number; time: number | null; s1: number | null; s2: number | null; s3: number | null;
   valid: boolean; pit: boolean; stint: number; fuelUsed: number | null; veUsed: number | null;
   treadLeft: number | null; samples: Sample[];

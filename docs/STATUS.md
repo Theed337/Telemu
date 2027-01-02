@@ -213,3 +213,4 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 - 0.111.0 Intelligence, Stufe 1 des Multi-KI-Konzepts. Vorhanden: Personal (Kurvenmuster, Fortschritt, Erfolgskontrolle, intelligence.json mit .bak), Research (knowledge/knowledge.json + Steam-News), Community-Vergleich (Server: benchPut/bench/benchDrop, lokal mit wrangler dev getestet, NICHT ausgeliefert). Regelbasiert/statistisch, kein trainiertes Modell.
   Offen: automatische Web-/YouTube-Recherche (keine kostenlose erlaubte Schnittstelle), Reifentemperaturen/Wetter je Runde speichern, Setups/Strategien im Community-Vergleich, Export der Community-Daten, Modellvergleich (erst bei lernendem Modell).
 - 0.112.0: Rückblick (engine/recap.ts) und Erfolge. Mit echten Daten im Browser geprüft, nicht am Windows-PC angesehen.
+- 0.113.0: Bedingungen je Runde (engine/conditions.ts, Spalte laps.cond). Tests und Umstellung der echten Datenbank geprüft, noch nicht mit laufendem Spiel.

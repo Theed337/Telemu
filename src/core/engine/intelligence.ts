@@ -2,12 +2,13 @@
  * Intelligence: persönliche Muster aus eigenen Runden, Empfehlungen mit Datengrundlage und Erfolgskontrolle.
  * Regelbasiert und rechnend, läuft lokal. Was nicht gemessen wird, wird auch nicht behauptet.
  */
-import type { Sample } from '../types';
+import type { LapCond, Sample } from '../types';
+import { isWet } from './conditions';
 import { at, corners, type Corner } from './analysis';
 
 export const ENGINE_VERSION = 1;
 export const PIECE_M = 150;
-export interface IntelLap { id: number; started: string; track: string; className: string; vehicle: string; time: number; samples: Sample[] }
+export interface IntelLap { id: number; started: string; track: string; className: string; vehicle: string; time: number; samples: Sample[]; cond?: LapCond | null }
 export type Code = Corner['findings'][number] | 'line';
 export interface Weakness {
   id: string; track: string; className: string; d: number; code: Code; loss: number; value: number;
@@ -31,7 +32,9 @@ export function groups(laps: IntelLap[]): IntelLap[][] {
   const map = new Map<string, IntelLap[]>();
   for (const l of laps) { const list = map.get(combo(l)); if (list) list.push(l); else map.set(combo(l), [l]); }
   // Regen, Verkehr und Dreher (über 107 % der Bestzeit) verfälschen Muster
-  return [...map.values()].map((g) => { const best = Math.min(...g.map((l) => l.time)); return g.filter((l) => l.time <= best * 1.07 && l.samples.length > 50).sort((a, b) => a.id - b.id); }).filter((g) => g.length);
+  // nass und trocken nie mischen: es zählt, was bei der letzten Runde galt (ohne Angabe = trocken)
+  const same = (g: IntelLap[]) => { const now = isWet(g.reduce((a, b) => (b.id > a.id ? b : a))); return g.filter((l) => isWet(l) === now); };
+  return [...map.values()].map(same).map((g) => { const best = Math.min(...g.map((l) => l.time)); return g.filter((l) => l.time <= best * 1.07 && l.samples.length > 50).sort((a, b) => a.id - b.id); }).filter((g) => g.length);
 }
 
 /** je Bremszone der Bestrunde: was die übrigen Runden dort verlieren und warum */

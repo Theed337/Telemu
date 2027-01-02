@@ -1,4 +1,5 @@
 import type { Frame, LapRecord, Sample } from '../types';
+import { CondMeter } from './conditions';
 
 const STEP = 5; // Meter zwischen Messpunkten
 
@@ -6,6 +7,7 @@ const STEP = 5; // Meter zwischen Messpunkten
 export class LapRecorder {
   private lap: number | null = null;
   private samples: Sample[] = [];
+  private cond = new CondMeter();
   private fuelStart = 0; private veStart: number | null = null;
   private sawPit = false; private invalid = false; private complete = false;
   private s1: number | null = null; private s2: number | null = null;
@@ -47,7 +49,7 @@ export class LapRecorder {
           rec: {
             lap: this.lap, time: null, s1: this.s1, s2: this.s2, s3: null, valid: !this.invalid, pit: this.sawPit, stint: this.stint,
             fuelUsed: used > 0 && !this.sawPit ? used : null, veUsed: ve !== null && ve > 0 && !this.sawPit ? ve : null,
-            treadLeft: Number.isFinite(tread) ? tread : null, samples: this.samples,
+            treadLeft: Number.isFinite(tread) ? tread : null, samples: this.samples, cond: this.cond.result(),
           },
         };
       }
@@ -68,7 +70,7 @@ export class LapRecorder {
     if (age > 3 && age < 15) this.baseLast = p.lastLap;
 
     // Position springt zurück (Zurücksetzen, Teleport): neu sammeln
-    if (this.samples.length && this.samples[this.samples.length - 1].d - p.lapDist > 500) this.samples = [];
+    if (this.samples.length && this.samples[this.samples.length - 1].d - p.lapDist > 500) { this.samples = []; this.cond = new CondMeter(); }
 
     this.sawPit ||= p.inPits;
     this.invalid ||= p.lapInvalid;
@@ -76,6 +78,7 @@ export class LapRecorder {
     const t = p.elapsed - p.lapStartET;
     if (t >= 0 && (!prev || p.lapDist - prev.d >= STEP)) {
       this.samples.push({ d: p.lapDist, t, v: p.speedKmh, th: p.throttle, br: p.brake, st: p.steering, g: p.gear, rpm: p.rpm, x: p.x, z: p.z });
+      this.cond.add(f);
     }
     return done;
   }
@@ -83,7 +86,7 @@ export class LapRecorder {
 
   private start(f: Frame) {
     const p = f.player!;
-    this.lap = p.lap; this.samples = []; this.baseLast = this.prevLast; this.fuelStart = p.fuel; this.veStart = p.virtualEnergy;
+    this.lap = p.lap; this.samples = []; this.cond = new CondMeter(); this.baseLast = this.prevLast; this.fuelStart = p.fuel; this.veStart = p.virtualEnergy;
     this.sawPit = p.inPits; this.invalid = p.lapInvalid; this.complete = true; this.s1 = null; this.s2 = null;
   }
   get currentSamples(): Sample[] { return this.samples; }

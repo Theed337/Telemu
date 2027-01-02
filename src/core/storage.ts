@@ -1,12 +1,12 @@
 import { DatabaseSync } from 'node:sqlite';
 import { gzipSync, gunzipSync } from 'node:zlib';
-import type { LapRecord, Sample } from './types';
+import type { LapCond, LapRecord, Sample } from './types';
 import type { ProfileLap } from './engine/profile';
 
 export interface SessionRow { id: number; started: string; track: string; type: string; vehicle: string; className: string; source: string; laps: number; best: number | null; place: number; classPlace: number }
 export interface CoachLap { id: number; sessionId: number; time: number; source: string; vehicle: string }
 export interface OwnLap { id: number; sessionId: number; time: number | null; clean: number; started: string }
-export type LapRow = Omit<LapRecord, 'samples'> & { id: number };
+export type LapRow = Omit<LapRecord, 'samples' | 'cond'> & { id: number };
 
 export class Storage {
   private db: DatabaseSync;
@@ -19,7 +19,10 @@ export class Storage {
     // Schema 2: Streckenlänge für die Kilometerstatistik (vorhandene Daten bleiben erhalten)
     const columns = this.db.prepare('PRAGMA table_info(sessions)').all() as { name: string }[];
     if (!columns.some((c) => c.name === 'trackLength')) this.db.exec('ALTER TABLE sessions ADD COLUMN trackLength REAL');
-    this.db.exec('PRAGMA user_version=2');
+    // Schema 3: Reifentemperaturen und Wetter je Runde
+    const lapColumns = this.db.prepare('PRAGMA table_info(laps)').all() as { name: string }[];
+    if (!lapColumns.some((c) => c.name === 'cond')) this.db.exec('ALTER TABLE laps ADD COLUMN cond TEXT');
+    this.db.exec('PRAGMA user_version=3');
   }
   createSession(s: { track: string; type: string; vehicle: string; className: string; source: string; trackLength?: number }): number {
     return Number(this.db.prepare('INSERT INTO sessions(started,track,type,vehicle,className,source,trackLength) VALUES(?,?,?,?,?,?,?)')
@@ -27,8 +30,8 @@ export class Storage {
   }
   setPlace(id: number, place: number, classPlace: number) { this.db.prepare('UPDATE sessions SET place=?, classPlace=? WHERE id=?').run(place, classPlace, id); }
   addLap(sessionId: number, l: LapRecord) {
-    this.db.prepare('INSERT INTO laps(sessionId,lap,time,s1,s2,s3,valid,pit,stint,fuelUsed,veUsed,treadLeft,trace) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
-      .run(sessionId, l.lap, l.time, l.s1, l.s2, l.s3, +l.valid, +l.pit, l.stint, l.fuelUsed, l.veUsed, l.treadLeft, gzipSync(JSON.stringify(l.samples)));
+    this.db.prepare('INSERT INTO laps(sessionId,lap,time,s1,s2,s3,valid,pit,stint,fuelUsed,veUsed,treadLeft,trace,cond) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .run(sessionId, l.lap, l.time, l.s1, l.s2, l.s3, +l.valid, +l.pit, l.stint, l.fuelUsed, l.veUsed, l.treadLeft, gzipSync(JSON.stringify(l.samples)), l.cond ? JSON.stringify(l.cond) : null);
   }
   sessions(): SessionRow[] {
     return this.db.prepare(`SELECT s.*, COUNT(l.id) AS laps, MIN(CASE WHEN l.valid=1 AND l.pit=0 THEN l.time END) AS best
@@ -49,9 +52,9 @@ export class Storage {
     return r.t;
   }
   /** Gültige eigene Runden ohne Box, für die Intelligence-Auswertung. */
-  intelLaps(): { id: number; started: string; track: string; className: string; vehicle: string; sessionId: number; time: number }[] {
-    return this.db.prepare(`SELECT l.id, l.sessionId, l.time, s.started, s.track, s.className, s.vehicle FROM laps l JOIN sessions s ON s.id=l.sessionId
-      WHERE s.source NOT IN ('demo','reference','imported') AND l.valid=1 AND l.pit=0 AND l.time IS NOT NULL ORDER BY l.id`).all() as any[];
+  intelLaps(): { id: number; started: string; track: string; className: string; vehicle: string; sessionId: number; time: number; cond: LapCond | null }[] {
+    return (this.db.prepare(`SELECT l.id, l.sessionId, l.time, l.cond, s.started, s.track, s.className, s.vehicle FROM laps l JOIN sessions s ON s.id=l.sessionId
+      WHERE s.source NOT IN ('demo','reference','imported') AND l.valid=1 AND l.pit=0 AND l.time IS NOT NULL ORDER BY l.id`).all() as any[]).map((r) => ({ ...r, cond: r.cond ? JSON.parse(r.cond) as LapCond : null }));
   }
   profileLaps(): ProfileLap[] {
     return (this.db.prepare(`SELECT s.id AS sessionId, s.started, s.track, s.className, s.vehicle, s.trackLength, l.time, l.valid, l.pit

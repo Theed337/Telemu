@@ -33,6 +33,16 @@ export function Intelligence({ lang, state, snap, refresh }: PageProps) {
         <p><small>{t(lang, 'in_how')}</small></p>
       </Card>
 
+      <Card title={t(lang, 'in_tyres')} tag={t(lang, 'in_meas')} wide>
+        {!r.cond.last && <p>{t(lang, 'in_noCond')}</p>}
+        {!!r.cond.wheels.length && <>
+          <Table head={[t(lang, 'in_wheel'), t(lang, 'in_tAvg'), t(lang, 'in_tMax'), t(lang, 'optimal'), t(lang, 'in_result')]} rows={r.cond.wheels.map((w, i) => [
+            t(lang, 'in_w' + i), `${Math.round(w.avg)} °C`, `${Math.round(w.max)} °C`, w.optimal === null ? '–' : `${Math.round(w.optimal)} °C`, t(lang, 'in_ty_' + w.state)])} />
+          <p><small>{t(lang, 'in_tyreNote', [r.cond.laps])}</small></p>
+        </>}
+        {r.cond.last && <p>{t(lang, r.cond.wet ? 'in_wet' : 'in_dry')}{r.cond.air !== null ? ` · ${t(lang, 'in_air')} ${Math.round(r.cond.air)} °C` : ''}{r.cond.track !== null ? ` · ${t(lang, 'in_trk')} ${Math.round(r.cond.track)} °C` : ''}</p>}
+      </Card>
+
       <Card title={t(lang, 'in_personal')}>
         <div className="grid"><Stat k={t(lang, 'in_laps')} v={r.personal.laps} /><Stat k={t(lang, 'in_patterns')} v={r.personal.habits.length} /></div>
         <ul>{r.personal.habits.slice(0, 4).map((h) => <li key={h.code}>{t(lang, 'in_habit_' + h.code, [pct(h.share)])}</li>)}
