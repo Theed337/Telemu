@@ -22,11 +22,13 @@ import { ReportPage } from './pages/report';
 import { RecordsPage } from './pages/records';
 import { Wheel } from './pages/wheel';
 import { Sound } from './pages/sound';
+import { LightsPage } from './pages/lights';
 
 export const modules: { id: string; group: string; page: ComponentType<PageProps> }[] = [
   { id: 'dashboard', group: 'g_drive', page: Dashboard },
   { id: 'overlays', group: 'g_drive', page: Overlays },
   { id: 'sound', group: 'g_drive', page: Sound },
+  { id: 'lights', group: 'g_drive', page: LightsPage },
   { id: 'camera', group: 'g_drive', page: CameraPage },
   { id: 'broadcast', group: 'g_drive', page: Broadcast },
   { id: 'strategy', group: 'g_plan', page: Strategy },

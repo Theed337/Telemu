@@ -18,11 +18,21 @@ export function parseKeys(text: string): number[] | null {
   const out = parts.map((p) => {
     if (NAMED[p] !== undefined) return NAMED[p];
     if (/^[a-z0-9]$/.test(p)) return p.toUpperCase().charCodeAt(0);
+    const vk = /^vk(\d{1,3})$/.exec(p);
+    if (vk) return +vk[1] > 0 && +vk[1] < 255 ? +vk[1] : 0;
     const f = /^f(\d{1,2})$/.exec(p), num = /^num([0-9])$/.exec(p);
     if (f && +f[1] >= 1 && +f[1] <= 24) return 0x6f + +f[1];
     return num ? 0x60 + +num[1] : 0;
   });
   return out.every((x) => x > 0) ? out : null;
+}
+/** Gedrückte Tastenkombination als Text; null, solange nur Strg/Umschalt/Alt gehalten wird. */
+export function recordKeys(e: { keyCode: number; code: string; key: string; ctrlKey: boolean; shiftKey: boolean; altKey: boolean; metaKey: boolean }): string | null {
+  if ([16, 17, 18, 91, 92].includes(e.keyCode) || !e.keyCode) return null;
+  const numpad: Record<string, string> = { NumpadSubtract: 'Num-', NumpadAdd: 'Num+', NumpadMultiply: 'Num*', NumpadDivide: 'Num/', NumpadDecimal: 'Num.' };
+  const name = numpad[e.code] ?? (/^Numpad\d$/.test(e.code) ? 'Num' + e.code.slice(6) : /^(Key[A-Z]|Digit\d)$/.test(e.code) ? String.fromCharCode(e.keyCode) : /^F\d{1,2}$/.test(e.key) ? e.key
+    : e.key === '-' ? '-' : 'vk' + e.keyCode);
+  return [e.ctrlKey && 'Strg', e.shiftKey && 'Umschalt', e.altKey && 'Alt', e.metaKey && 'Win', name].filter(Boolean).join('+');
 }
 export const webUrl = (text: string): string | null => { try { const u = new URL(String(text).trim()); return u.protocol === 'https:' ? u.href : null; } catch { return null; } };
 /** Nur bekannte Arten mit gültigem Wert; alles andere löst nichts aus. */

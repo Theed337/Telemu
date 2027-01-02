@@ -9,6 +9,9 @@ import { pressKeys, windowText } from './deckKeys';
 import { MEDIA_KEYS, parseAction, parseKeys, spotifyTitle, webUrl, type MediaCmd } from '../core/deck';
 import { COCKPIT_DEFAULT, LAYOUTS, exeOf, matchWindow, parseTasks, slotRects, type CockpitSettings, type CockpitSlot } from '../core/cockpit';
 import { toIracing } from '../core/livery/iracing';
+import { WHEEL_ACTIONS, type WheelKeys } from '../core/wheelKeys';
+import { createLights, findBridges, goveeScan, hueLamps, linkBridge } from './lights';
+import { LIGHT_DEFAULT, LIGHT_EVENTS, fitLights, type LightConfig, type LightEvent } from '../core/lights';
 import { createSetupLearn, type LearnEvent } from './setupLearn';
 import { PitEntryFinder, PitExitFinder } from '../core/engine/pitReminder';
 import { VoiceAsk } from './voiceAsk';
@@ -78,10 +81,10 @@ let wheelPage = 0, mfdIndex = 0, mfdHeld: string[] = [];
 let diag: DiagRecorder;
 const WIDGETS = ['dash', 'hud', 'telebar', 'inputs', 'relative', 'standings', 'fuel', 'tyres', 'radar', 'engineer', 'brake', 'map', 'spotter', 'tower', 'race', 'averages', 'battle', 'ticker', 'custom', 'session', 'lap', 'pressure', 'weather', 'saving', 'trend', 'duel', 'status', 'timing', 'laps', 'controls', 'chart_tyres', 'chart_pressure', 'chart_brakes', 'chart_env', 'chart_fuel', 'wheel', 'rig', 'phonecam', 'pip', 'coach', 'recommend', 'wear', 'energy', 'coast', 'sectors', 'classbest', 'car', 'engine', 'chassis', 'live', 'mfd', 'deltabar', 'shift', 'line', 'offset', 'pit', 'flag', 'forecast', 'tyreplus', 'damage', 'cornerfb', 'tyrestop'] as const;
 interface Settings {
-  appScreen: AppScreenSettings; lang: 'de' | 'en'; demo: boolean; diag: boolean; mapNames: boolean; lineHint: boolean; game: GameChoice; iracingOk: boolean; track: TrackSettings; port: number; lan: boolean; reserveLaps: number; pitLoss: number; warmCall: boolean; clips: { on: boolean; source: string; audio: boolean; kinds: string[]; button: string; maxGB: number; cam: boolean; camId: string; camPos: string; camBig: boolean }; focus: Record<string, number>; coachVoice: boolean; coachIdeal: boolean; raceLeague: string; raceAutoFcy: boolean; raceSpeed: number; iracingId: string; coachBrake: 'own' | 'best'; cockpit: CockpitSettings; coachVoiceLossOnly: boolean; coachBeep: boolean; coachLead: number; beepVolume: number; voiceVolume: number; beepStyle: string; radio: string[]; mfdPages: string[]; mfdNext: string; mfdPrev: string; voiceName: string; voiceRate: number; voicePitch: number; pitRemind: boolean; voiceAsk: boolean; wakeWord: string; aiOn: boolean; aiKey: string; pitEntry: Record<string, number>; pitExit: Record<string, number>; pitLimit: Record<string, number>; callParts: { dir: boolean; gear: boolean; kmh: boolean; tip: boolean; lift?: boolean }; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; touchDash: DashDesign | null; wheelDash: DashDesign; rigDash: DashDesign; rigMap: RigMap; images: Record<string, string>; lanToken: string; relay: string; communityHost: string; accounts: Record<string, { id: string; secret: string }>; share: boolean; pip: { on: boolean; car: number; code?: string; source: 'none' | 'obs' | 'twitch' | 'cam'; channels: Record<string, string> };
+  appScreen: AppScreenSettings; lang: 'de' | 'en'; demo: boolean; diag: boolean; mapNames: boolean; mapRotate: boolean; lineHint: boolean; game: GameChoice; iracingOk: boolean; track: TrackSettings; port: number; lan: boolean; reserveLaps: number; pitLoss: number; warmCall: boolean; clips: { on: boolean; source: string; audio: boolean; kinds: string[]; button: string; maxGB: number; cam: boolean; camId: string; camPos: string; camBig: boolean }; focus: Record<string, number>; coachVoice: boolean; coachIdeal: boolean; raceLeague: string; raceAutoFcy: boolean; raceSpeed: number; iracingId: string; coachBrake: 'own' | 'best'; cockpit: CockpitSettings; coachVoiceLossOnly: boolean; coachBeep: boolean; coachLead: number; beepVolume: number; voiceVolume: number; beepStyle: string; radio: string[]; mfdPages: string[]; mfdNext: string; mfdPrev: string; wheelKeys: WheelKeys; lights: LightConfig; voiceName: string; voiceRate: number; voicePitch: number; pitRemind: boolean; voiceAsk: boolean; wakeWord: string; aiOn: boolean; aiKey: string; pitEntry: Record<string, number>; pitExit: Record<string, number>; pitLimit: Record<string, number>; callParts: { dir: boolean; gear: boolean; kmh: boolean; tip: boolean; lift?: boolean }; treadLimit: number; tyreFront: number; tyreRear: number; speech: boolean; spotter: boolean; spotterSwap: boolean; telemetryDir: string; customFields: string[]; customColumns: number; touchDash: DashDesign | null; wheelDash: DashDesign; rigDash: DashDesign; rigMap: RigMap; images: Record<string, string>; lanToken: string; relay: string; communityHost: string; accounts: Record<string, { id: string; secret: string }>; share: boolean; pip: { on: boolean; car: number; code?: string; source: 'none' | 'obs' | 'twitch' | 'cam'; channels: Record<string, string> };
   overlays: Record<string, { on: boolean; bounds?: Electron.Rectangle; scale?: number; opacity?: number; bg?: number; locked?: boolean }>;
 }
-const defaults: Settings = { appScreen: APP_SCREEN_DEFAULT, cockpit: COCKPIT_DEFAULT, lineHint: false, raceLeague: '', raceAutoFcy: false, raceSpeed: 80, iracingId: '', coachBrake: 'own', lang: 'de', demo: false, diag: false, mapNames: false, game: 'auto', iracingOk: false, track: TRACK_DEFAULTS, port: 8642, coachVoice: false, coachIdeal: true, coachVoiceLossOnly: false, coachBeep: false, coachLead: 6, beepVolume: 30, voiceVolume: 100, beepStyle: 'classic', radio: [], mfdPages: MFD_DEFAULT, mfdNext: '', mfdPrev: '', voiceName: '', voiceRate: 1, voicePitch: 1, pitRemind: true, voiceAsk: false, wakeWord: 'Hey Telemu', aiOn: true, aiKey: '', pitEntry: {}, pitExit: {}, pitLimit: {}, callParts: { dir: true, gear: true, kmh: true, tip: true }, lan: false, reserveLaps: 1, pitLoss: 30, warmCall: true, clips: { on: false, source: '', audio: false, kinds: ['damage', 'impact', 'spin', 'overtake', 'lead', 'duel'], button: '', maxGB: 5, cam: false, camId: '', camPos: 'br', camBig: false }, focus: {}, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, touchDash: null, wheelDash: DASH_PRESETS.classic, rigDash: RIG_PRESETS.full, rigMap: RIG_MAP, images: {}, lanToken: '', relay: '', communityHost: '', accounts: {}, share: true, pip: { on: false, car: -1, source: 'obs', channels: {} }, overlays: {} };
+const defaults: Settings = { appScreen: APP_SCREEN_DEFAULT, cockpit: COCKPIT_DEFAULT, lineHint: false, raceLeague: '', raceAutoFcy: false, raceSpeed: 80, iracingId: '', coachBrake: 'own', lang: 'de', demo: false, diag: false, mapNames: false, mapRotate: false, game: 'auto', iracingOk: false, track: TRACK_DEFAULTS, port: 8642, coachVoice: false, coachIdeal: true, coachVoiceLossOnly: false, coachBeep: false, coachLead: 6, beepVolume: 30, voiceVolume: 100, beepStyle: 'classic', radio: [], mfdPages: MFD_DEFAULT, mfdNext: '', mfdPrev: '', wheelKeys: {}, lights: LIGHT_DEFAULT, voiceName: '', voiceRate: 1, voicePitch: 1, pitRemind: true, voiceAsk: false, wakeWord: 'Hey Telemu', aiOn: true, aiKey: '', pitEntry: {}, pitExit: {}, pitLimit: {}, callParts: { dir: true, gear: true, kmh: true, tip: true }, lan: false, reserveLaps: 1, pitLoss: 30, warmCall: true, clips: { on: false, source: '', audio: false, kinds: ['damage', 'impact', 'spin', 'overtake', 'lead', 'duel'], button: '', maxGB: 5, cam: false, camId: '', camPos: 'br', camBig: false }, focus: {}, treadLimit: 30, tyreFront: 0, tyreRear: 0, speech: false, spotter: false, spotterSwap: false, telemetryDir: '', customFields: ['speed', 'gear', 'delta', 'fuel'], customColumns: 2, touchDash: null, wheelDash: DASH_PRESETS.classic, rigDash: RIG_PRESETS.full, rigMap: RIG_MAP, images: {}, lanToken: '', relay: '', communityHost: '', accounts: {}, share: true, pip: { on: false, car: -1, source: 'obs', channels: {} }, overlays: {} };
 
 let settings: Settings;
 let inputs: InputState | null = null, inputsAt = 0;
@@ -760,6 +763,49 @@ const api: Record<string, (...a: any[]) => unknown> = {
     if (!file || !existsSync(file)) return null;
     try { return parseLmuControls(readFileSync(file, 'utf8')); } catch { return null; }
   },
+  /** Lampen suchen: Hue-Bridges und Govee-Lampen im Heimnetz */
+  async lightsFind() {
+    const cfg = fitLights(settings.lights);
+    const [bridges, govee] = await Promise.all([findBridges(), goveeScan()]);
+    let hueList: { key: string; name: string }[] = [];
+    // Bridge hat eine neue Adresse bekommen: der Schlüssel gilt weiter
+    if (cfg.hueUser && bridges.length && !bridges.includes(cfg.hueIp)) {
+      for (const ip of bridges) {
+        try {
+          if (!(await hueLamps(ip, cfg.hueUser)).length) continue;
+          cfg.hueIp = ip; settings = { ...settings, lights: cfg }; save(); break;
+        } catch (e) { log(e); }
+      }
+    }
+    if (cfg.hueIp && cfg.hueUser) { try { hueList = await hueLamps(cfg.hueIp, cfg.hueUser); } catch (e) { log(e); } }
+    return { bridges, lamps: [...hueList, ...govee] };
+  },
+  async lightsLink(ip: string) {
+    const user = await linkBridge(String(ip).trim());
+    settings = { ...settings, lights: { ...fitLights(settings.lights), hueIp: String(ip).trim(), hueUser: user } };
+    save();
+  },
+  lightsShow(key: string) { if (/^(hue:\d{1,4}|govee:[\d.]{7,15})$/.test(key)) lights.identify(key); },
+  lightsTest(event: string) { if ((LIGHT_EVENTS as readonly string[]).includes(event)) lights.test(event as LightEvent); },
+  /** Funktion vom Lenkradknopf; Rückgabe = was angesagt wird */
+  wheelAction(action: string): [string, number?] | null {
+    if (!(WHEEL_ACTIONS as readonly string[]).includes(action)) return null;
+    if (action === 'dashNext') wheelPage++;
+    else if (action === 'dashPrev') wheelPage--;
+    else if (action === 'overlays') for (const o of overlays.values()) o.isVisible() ? o.hide() : o.showInactive();
+    else if (action === 'volUp' || action === 'volDown') {
+      const step = action === 'volUp' ? 10 : -10, fit = (v: number) => Math.min(100, Math.max(0, v + step));
+      settings = { ...settings, voiceVolume: fit(settings.voiceVolume), beepVolume: fit(settings.beepVolume) };
+      save();
+      return ['wk_saidVol', settings.voiceVolume];
+    } else {
+      const key = action === 'spotter' ? 'spotter' : action === 'coach' ? 'coachVoice' : action === 'warm' ? 'warmCall' : 'speech';
+      settings = { ...settings, [key]: !settings[key] };
+      save();
+      return [`wk_said_${action}_${settings[key] ? 'on' : 'off'}`];
+    }
+    return null;
+  },
   inputs(state: InputState) {
     inputs = state; inputsAt = Date.now();
     // Lenkradknöpfe fürs MFD: nur beim Niederdrücken einmal weiterschalten
@@ -966,6 +1012,7 @@ const api: Record<string, (...a: any[]) => unknown> = {
   community: () => community.view(),
   communitySync: () => community.sync(),
   communityJoin: (name: string, invite: string) => community.join(name, invite),
+  communityShare: (action: string, data: Record<string, unknown>) => community.share(action, data),
   communityAct: (action: string, data: Record<string, unknown>) => community.act(action, data),
   raceSet: (flag: 'fcy' | 'green') => race.set(flag),
   raceNote: (kind: string, driver: string, text: string) => race.note(kind, driver, text, snapshot?.frame ?? null),
@@ -1085,6 +1132,17 @@ async function start() {
     for (const o of overlays.values()) o.isVisible() ? o.hide() : o.showInactive();
   });
 
+  setInterval(() => {
+    try {
+      const p = snapshot?.frame.player, s = snapshot?.frame.session;
+      lights.tick(fitLights(settings.lights), p && s && snapshot ? {
+        flag: p.flag, inPits: p.inPits, limiter: p.limiter, rpmShare: p.maxRpm ? p.rpm / p.maxRpm : 0, impactAgo: p.impactAgo, side: snapshot.spotter.side,
+        boxNow: !!snapshot.box && snapshot.box.lapsLeft === 0, personalBest: snapshot.personalBest, place: p.classPlace, race: s.type === 'race',
+        lapsOnFuel: snapshot.plan?.lapsOnFuel ?? null, rain: s.rain, speed: p.speedKmh,
+      } : null);
+    } catch (e) { log(e); }
+  }, 100);
+
   let n = 0;
   setInterval(() => {
     try {
@@ -1105,6 +1163,7 @@ async function start() {
       snapshot.learn = learnNotice;
       snapshot.gameRunning = gameRunning;
       snapshot.mapNames = settings.mapNames;
+      snapshot.mapRotate = settings.mapRotate;
       snapshot.inputs = Date.now() - inputsAt < 1000 ? inputs : null;
       // Erst fragen, dann lesen: ohne Zustimmung wird iRacing nicht angefasst
       snapshot.iracingAsk = !settings.demo && !settings.iracingOk && iracingRunning && !snapshot.frame.session;
@@ -1142,7 +1201,8 @@ async function start() {
 }
 
 process.on('uncaughtException', log);
-app.on('before-quit', () => { quitting = true; });
+const lights = createLights(log);
+app.on('before-quit', () => { quitting = true; lights.release(); });
 // gleiche Kennung wie die Verknüpfung des Installers, damit die Taskleiste deren Symbol nutzt
 app.setAppUserModelId('de.telemu.app');
 registerCameraScheme();

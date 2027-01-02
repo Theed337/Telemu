@@ -9,7 +9,7 @@ export interface DashItem {
   icon?: string;
 }
 /** Bausteine neben den Messwerten */
-export const SHAPES = ['text', 'rect', 'ellipse', 'image', 'swheel', 'swGt', 'swProto', 'swFormula', 'swImage', 'hot', 'paddleL', 'paddleR', 'sbutton', 'rotary', 'pedals', 'plates', 'pThrottle', 'pBrake', 'pClutch', 'pHandbrake', 'button', 'key', 'media', 'web'] as const;
+export const SHAPES = ['gRpm', 'gSpeed', 'gFuel', 'gVe', 'gSoc', 'gTyres', 'gDelta', 'gPedals', 'gMap', 'cTyres', 'cPressure', 'cBrakes', 'cFuel', 'text', 'rect', 'ellipse', 'image', 'swheel', 'swGt', 'swProto', 'swFormula', 'swImage', 'hot', 'paddleL', 'paddleR', 'sbutton', 'rotary', 'pedals', 'plates', 'pThrottle', 'pBrake', 'pClutch', 'pHandbrake', 'button', 'key', 'media', 'web'] as const;
 /** nur auf dem Touch-Bildschirm sinnvoll */
 export const DECK_SHAPES: readonly string[] = ['key', 'media', 'web'];
 export interface DashPage { name: string; items: DashItem[] }
@@ -124,6 +124,13 @@ export const DASH_PRESETS: Record<string, DashDesign> = {
   minimal: design([page('Minimal', 'leds:0:0:12:1 gear:3:1:6:7 speed:0:3:3:3 delta:9:3:3:3')], 'night', 'flat'),
 };
 
+/** Vorlagen mit Grafiken */
+Object.assign(DASH_PRESETS, {
+  tacho: design([page('Tacho', 'leds:0:0:12:1 gRpm:3:1:6:7 gFuel:0:1:1.5:5 gVe:1.5:1:1.5:5 delta:9:1:3:2 lastLap:9:3:3:2 bestLap:9:5:3:2 tc:0:6:1.5:2 abs:1.5:6:1.5:2 brakeBias:9:7:3:1'), page('Reifen', 'leds:0:0:12:1 gTyres:0:1:5:7 cTyres:5:1:7:3.5 cPressure:5:4.5:7:3.5'), page('Karte', 'leds:0:0:12:1 gMap:0:1:8:7 gapAhead:8:1:4:2 gapBehind:8:3:4:2 position:8:5:2:3 lap:10:5:2:3')], 'carbon', 'flat'),
+  graph: design([page('Grafik', 'leds:0:0:12:1 gDelta:0:1:12:1.5 gear:0:2.5:3:3.5:ffd400 gSpeed:3:2.5:4:3.5 gTyres:7:2.5:3:5.5 gPedals:10:2.5:2:5.5 curLap:0:6:3.5:2 lastLap:3.5:6:3.5:2'), page('Verlauf', 'leds:0:0:12:1 cTyres:0:1:6:3.5 cPressure:6:1:6:3.5 cBrakes:0:4.5:6:3.5 cFuel:6:4.5:6:3.5'), page('Energie', 'leds:0:0:12:1 gFuel:0:1:2:7 gVe:2:1:2:7 gSoc:4:1:2:7 perLap:6:1:3:3 range:9:1:3:3 pitBy:6:4:3:4:ff8a3d toAdd:9:4:3:4:ff8a3d')], 'night', 'box'),
+  racer: design([page('Racer', 'gRpm:0:0:6:6 gSpeed:6:0:6:6 gDelta:0:6:12:1 curLap:0:7:4:1 position:4:7:4:1 lastLap:8:7:4:1')], 'neon', 'flat'),
+});
+
 /** Vorlagen fürs virtuelle Lenkrad (durchsichtiger Hintergrund, für Stream und Spiel) */
 export const RIG_PRESETS: Record<string, DashDesign> = {
   full: design([page('Rig', 'swheel:0:0:6:8 pClutch:7:2:1:6 pBrake:8.25:2:1:6 pThrottle:9.5:2:1:6 pHandbrake:11:2:1:6 gear:7:0:2:2:ffd400 speed:9.5:0:2.5:2')], 'clear', 'flat'),
@@ -149,6 +156,23 @@ export function touchStart(wheel: DashDesign): DashDesign {
       ] },
     ],
   };
+}
+
+/** Fertige Layouts für den zweiten Bildschirm */
+export function touchPreset(id: 'cockpit' | 'graph' | 'deck' | 'voice', wheel: DashDesign): DashDesign {
+  if (id === 'cockpit') return touchStart(wheel);
+  const grid = (name: string, keys: [string, string, string][]): DashPage => ({ name, items: keys.slice(0, 24).map((k, n) => keyItem(n + 1, (n % 6) * 2, Math.floor(n / 6) * 2, k)) });
+  const by = (names: string[]) => names.map((n) => KEY_PRESETS.find((k) => k[0] === n)!);
+  const voice = by(['Discord Mute', 'Discord taub', 'TeamSpeak Mute', 'Lauter', 'Leiser', 'Ton aus']);
+  const music = by(['Zurück', 'Start/Pause', 'Weiter', 'LMU', 'MFD ▶', 'Seite ▶']);
+  const base = (pages: DashPage[]): DashDesign => ({ bg: '', theme: 'carbon', style: 'box', popup: true, banner: true, pages });
+  if (id === 'deck') return base([grid('Tasten', KEY_PRESETS), grid('Sprache', [...voice, ...music])]);
+  if (id === 'voice') return base([{ name: 'Medien', items: [
+    { id: 1, field: 'media', x: 0, y: 0, w: 6, h: 4, color: '' }, { id: 2, field: 'web', x: 6, y: 0, w: 6, h: 4, color: '' },
+    ...[...voice, ...music].map((k, n) => keyItem(n + 3, (n % 6) * 2, 4 + Math.floor(n / 6) * 2, k)),
+  ] }]);
+  const graph = DASH_PRESETS.graph;
+  return { ...graph, pages: [...graph.pages, grid('Tasten', [...voice, ...music])] };
 }
 
 /** Erster freier Platz von links oben; null, wenn die Seite voll ist. */

@@ -68,3 +68,23 @@
 .wdash .f .deckkey b{font-family:'Segoe UI',system-ui,sans-serif;font-weight:600;letter-spacing:0}
 .wdash .f .deckkey svg.deckico{width:auto!important;height:46cqh!important;color:var(--c,var(--acc))}
 .wdash .f .deckkey svg.pix{width:auto!important;height:46cqh!important;color:var(--c,var(--acc))}
+
+/* Grafiken auf Fahrer-Display und Touch-Bildschirm */
+.wdash .gauge{width:100%;height:100%;font-family:inherit;font-weight:700}
+.wdash .gcol{display:flex;flex-direction:column;align-items:center;width:100%;height:100%;gap:3cqh;padding:4cqh 0;box-sizing:border-box}
+.wdash .gcol>div{flex:1;width:60%;background:#ffffff18;display:flex;flex-direction:column;justify-content:flex-end}.wdash .gcol>div>span{display:block;width:100%}
+.wdash .f .gcol b{font-size:min(10cqh,24cqw)}.wdash .f .gcol small{font-size:min(7cqh,calc(120cqw / 10))}
+.wdash .gtyres{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:4cqh 14cqw;width:90%;height:90%}
+.wdash .gtyres i{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:18%;color:#05090c;font-style:normal}
+.wdash .f .gtyres b{font-size:min(14cqh,18cqw);color:#05090c}.wdash .f .gtyres small{font-size:min(8cqh,11cqw);color:#05090c}
+.wdash .gdelta{position:relative;width:96%;height:80%;background:#ffffff18}.wdash .gdelta span{position:absolute;top:0;bottom:0;opacity:.75}
+.wdash .f .gdelta b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:60cqh}
+.wdash .gbox{width:100%;height:100%;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.wdash .gbox svg{max-width:100%;max-height:100%}
+/* Diagramme im Dash: eigene Schriftgrößen statt der großen Messwerte */
+.wdash .f .gbox{padding:1cqh 1cqw;justify-content:flex-start;align-items:stretch;gap:1cqh}
+.wdash .f .gbox :is(b,small,span,td,th){font-size:min(8cqh,3.6cqw);text-transform:none}
+.wdash .f .gbox .chartbox{flex:1;min-height:0}.wdash .f .gbox .chartbox svg{height:100%;max-height:none;width:100%}
+.wdash .f .gbox .legend{justify-content:center;flex-wrap:nowrap;gap:3cqw;margin:0}
+.wdash .f .gbox .grid{display:flex;gap:3cqw;justify-content:center}.wdash .f .gbox .grid>*{padding:0;background:none;border:0;min-width:0}
+.wdash .f-gMap .gbox{align-items:center;justify-content:center}.wdash .f-gMap .gbox svg{height:100%;width:100%}

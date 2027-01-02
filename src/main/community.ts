@@ -1,6 +1,6 @@
 /** Verbindung zur eigenen Community auf dem Cloudflare-Vermittler. Schlüssel bleiben im Hauptprozess. */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { cleanHost, validHost } from '../core/relay/protocol';
+import { DEFAULT_INVITE, DEFAULT_RELAY, cleanHost, validHost } from '../core/relay/protocol';
 import type { Snapshot } from '../core/core';
 
 interface Config { communityHost: string; share: boolean; accounts: Record<string, { id: string; secret: string }> }
@@ -122,7 +122,7 @@ export class Community {
     const config = this.config();
     try {
       if (!config.accounts?.[host]) {
-        const account = await this.request(host, { action: 'register', name, invite: code });
+        const account = await this.request(host, { action: 'register', name, invite: code || (host === DEFAULT_RELAY ? DEFAULT_INVITE : '') });
         config.accounts = { ...config.accounts, [host]: { id: account.id, secret: account.secret } };
       }
       config.communityHost = host; this.data = null; this.save();
@@ -137,6 +137,15 @@ export class Community {
     const account = this.account();
     if (!account || !['discover', 'banner', 'race', 'raceSet', 'raceNote', 'raceClear'].includes(action)) return { error: 'auth' };
     try { return await this.request(this.config().communityHost, { ...data, action }, account); }
+    catch (e) { return { error: (e as Error).message }; }
+  }
+
+  /** Geteilte Dashboards: Antwort des Vermittlers direkt zurückgeben */
+  async share(action: string, data: Record<string, unknown>) {
+    if (!['shareDash', 'dashes', 'getDash', 'delDash'].includes(action)) return { error: 'unknown' };
+    const account = this.account();
+    if (!account) return { error: 'noAccount' };
+    try { return { data: await this.request(this.config().communityHost, { ...data, action }, account) }; }
     catch (e) { return { error: (e as Error).message }; }
   }
 

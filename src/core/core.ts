@@ -51,6 +51,8 @@ export interface Snapshot {
   gameRunning?: boolean;
   /** Fahrernamen an der Karte zeigen */
   mapNames?: boolean;
+  /** Karte mit der Fahrtrichtung drehen */
+  mapRotate?: boolean;
   /** iRacing läuft, das Restrisiko wurde aber noch nicht akzeptiert */
   iracingAsk?: boolean;
   /** Telemu-Setup hat etwas Neues (neue Datei oder fertig) */

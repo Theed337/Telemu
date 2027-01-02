@@ -9,6 +9,7 @@ import { DASH_PRESETS, POPUP_DEFAULT, POPUP_FIELDS, RATIOS, fitDesign, type Dash
 import { dashHtml } from '../widgets';
 import { Looks, PageBar, Steps } from './dashparts';
 import { Card } from './common';
+import { ShareBox } from './share';
 import { CockpitPage } from './cockpit';
 import { SIMHUB_FIELDS } from '../../core/simhubFields';
 
@@ -61,6 +62,7 @@ function WheelEditor({ state, snap, lang, refresh }: PageProps) {
           <label className="row">{t(lang, 'dashRatio')} <select value={design.ratio ?? ''} onChange={(e) => store({ ...design, ratio: e.target.value })}>{RATIOS.map((r) => <option key={r} value={r}>{r || t(lang, 'dashFill')}</option>)}</select></label>
         </Card>
         <div className="dashbox" dangerouslySetInnerHTML={{ __html: dashHtml(design, snap, lang, no, (key) => state.settings.images[key] ?? '') }} />
+        <ShareBox kind="wheel" lang={lang} name={t(lang, 'ws_mine')} data={() => design} take={(x) => { goto(0); store(x.data as DashDesign); }} />
       </>}
       {step === 'ws_popup' && <>
       <Card title={t(lang, 'dashPopupTitle')}>

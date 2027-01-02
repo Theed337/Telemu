@@ -16,7 +16,7 @@ export function pressKeys(codes: number[]): void {
   if (process.platform !== 'win32') return;
   const { key, scan } = load();
   for (const vk of codes) key(vk, scan(vk, 0) & 0xff, 0, 0);
-  setTimeout(() => { for (const vk of [...codes].reverse()) key(vk, scan(vk, 0) & 0xff, 2, 0); }, 60);
+  setTimeout(() => { for (const vk of [...codes].reverse()) key(vk, scan(vk, 0) & 0xff, 2, 0); }, 150);
 }
 export function windowText(handle: number): string {
   if (process.platform !== 'win32' || !handle) return '';

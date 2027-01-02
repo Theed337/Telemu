@@ -35,6 +35,7 @@ export class Hub extends DurableObject {
       'banned(grp TEXT, user TEXT, PRIMARY KEY(grp, user))',
       'race(grp TEXT PRIMARY KEY, data TEXT)',
       'signups(who TEXT, day TEXT)',
+      'shared(id INTEGER PRIMARY KEY, user TEXT, kind TEXT, name TEXT, code TEXT, vis TEXT, at INTEGER)',
     ]) this.sql.exec(`CREATE TABLE IF NOT EXISTS ${table}`);
   }
 
@@ -376,7 +377,38 @@ export class Hub extends DurableObject {
 
   do_dropLaps(user) { this.run('DELETE FROM laps WHERE user = ?', user.id); }
 
+  /** Geteilte Dashboards: nur der Text-Code; geprüft wird er zusätzlich in der App beim Übernehmen. */
+  do_shareDash(user, b) {
+    const kind = text(b.kind, 5), name = text(b.name, 24), code = String(b.code ?? ''), vis = b.vis === 'all' ? 'all' : 'friends';
+    if (!['board', 'wheel', 'touch'].includes(kind) || !name || !/^TLM1\.[A-Za-z0-9+/]+=*$/.test(code) || code.length > 60_000) throw new Fail('dash');
+    const old = this.one('SELECT id FROM shared WHERE user = ? AND kind = ? AND name = ?', user.id, kind, name);
+    if (old) this.run('DELETE FROM shared WHERE id = ?', old.id);
+    else if (this.count('SELECT COUNT(*) n FROM shared WHERE user = ?', user.id) >= 10) throw new Fail('full');
+    this.run('INSERT INTO shared (user, kind, name, code, vis, at) VALUES (?, ?, ?, ?, ?, ?)', user.id, kind, name, code, vis, Date.now());
+    return { ok: true };
+  }
+
+  visibleDash(me, row) { return row.user === me || row.vis === 'all' || this.circle(me).has(row.user); }
+
+  do_dashes(user, b) {
+    const kind = b.kind === 'board' ? 'board' : b.kind === 'touch' ? 'touch' : 'wheel';
+    const rows = this.all('SELECT s.id, s.user, s.name, s.vis, u.name author FROM shared s JOIN users u ON u.id = s.user WHERE s.kind = ? ORDER BY s.at DESC LIMIT 300', kind);
+    return { dashes: rows.filter((r) => this.visibleDash(user.id, r)).slice(0, 60).map((r) => ({ id: r.id, name: r.name, by: r.author, vis: r.vis, mine: r.user === user.id })) };
+  }
+
+  do_getDash(user, b) {
+    const row = this.one('SELECT user, vis, code FROM shared WHERE id = ?', Math.round(Number(b.id)) || 0);
+    if (!row || !this.visibleDash(user.id, row)) throw new Fail('dash', 404);
+    return { code: row.code };
+  }
+
+  do_delDash(user, b) {
+    this.run('DELETE FROM shared WHERE id = ? AND user = ?', Math.round(Number(b.id)) || 0, user.id);
+    return { ok: true };
+  }
+
   do_deleteAccount(user) {
+    this.run('DELETE FROM shared WHERE user = ?', user.id);
     this.run('DELETE FROM km WHERE user = ?', user.id);
     this.run('DELETE FROM laps WHERE user = ?', user.id);
     const me = user.id;

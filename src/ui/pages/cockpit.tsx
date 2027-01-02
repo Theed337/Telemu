@@ -2,14 +2,15 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { CanvasEditor, smallImage } from '../canvas';
 import type { FoundApp } from '../../core/appList';
-import { KEY_PRESETS, MAX_PAGES, fitDesign, fitItem, freeSlot, keyItem, keyPage, touchStart, type DashItem } from '../../core/dash';
-import { DECK_KINDS, MEDIA_KEYS, TELE_CMDS, parseAction, type DeckKind } from '../../core/deck';
+import { KEY_PRESETS, MAX_PAGES, fitDesign, fitItem, freeSlot, keyItem, keyPage, touchStart, type DashItem, touchPreset } from '../../core/dash';
+import { DECK_KINDS, MEDIA_KEYS, TELE_CMDS, parseAction, type DeckKind, recordKeys } from '../../core/deck';
 import { call, onSnapshot, type AppState, type PageProps } from '../bridge';
 import { t } from '../i18n';
 import { dashHtml } from '../widgets';
 import type { DashDesign } from '../../core/dash';
 import { DASH_SHARE, LAYOUTS, type CockpitSettings, type CockpitSlot } from '../../core/cockpit';
 import type { Snapshot } from '../../core/core';
+import { ShareBox } from './share';
 import { Card } from './common';
 import { Looks, PageBar, Steps, touchPageNew } from './dashparts';
 import { DECK_ICONS, deckIcon } from '../deckIcons';
@@ -117,6 +118,7 @@ function TouchCard({ state, lang, snap, refresh, look }: PageProps & { look: boo
         ? <label>{t(lang, 'deckWhich')}<select value={value} onChange={(e) => put(kind, e.target.value)}>{(kind === 'media' ? Object.keys(MEDIA_KEYS) : [...TELE_CMDS]).map((v) => <option key={v} value={v}>{t(lang, `deck_${kind}_${v}`)}</option>)}</select></label>
         : <label>{t(lang, 'deck_v_' + kind)}<input value={value} onChange={(e) => put(kind, e.target.value)} onKeyDown={typing} /></label>}
       {kind === 'app' && <button onClick={() => void call<string>('deckPickApp').then((p) => { if (p) put('app', p); })}>{t(lang, 'deckChoose')}</button>}
+      {kind === 'keys' && <input readOnly value="" placeholder={t(lang, 'deckRecord')} onKeyDown={(e) => { e.preventDefault(); e.stopPropagation(); const k = recordKeys(e); if (k) { put('keys', k); e.currentTarget.blur(); } }} />}
       {!!value && !parseAction(item.action) && <p className="bad">{t(lang, 'deckBad')}</p>}
       <div className="iconpick"><span>{t(lang, 'deckSymbol')}</span>{DECK_ICONS.map((n) => <button key={n} className={!item.image && item.icon === n ? 'on' : ''} title={n} onClick={() => patch({ icon: n, image: undefined })} dangerouslySetInnerHTML={{ __html: deckIcon(n) }} />)}</div>
       <label className="filebtn">{t(lang, 'deckPicture')}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void smallImage(f, 256).then((d) => call<string>('imageAdd', d)).then((key) => patch({ image: key })); }} /></label>
@@ -134,10 +136,14 @@ function TouchCard({ state, lang, snap, refresh, look }: PageProps & { look: boo
       <div>{apps.filter((a) => a.name.toLowerCase().includes(find.toLowerCase())).map((a) => <button key={a.path} onClick={() => void addApp(a)}>+ {a.name}</button>)}</div>
     </div>}
   </>;
-  if (!design) return <Card title={t(lang, 'deck')} wide><p>{t(lang, 'deckIntro')}</p><button className="primary" onClick={create}>{t(lang, 'deckCreate')}</button></Card>;
+  const use = (d: DashDesign) => { setPage(0); select(0); store(fitDesign(d)); };
+  const presets = <div className="toolbar"><small>{t(lang, 'tp_title')}</small>{(['cockpit', 'graph', 'deck', 'voice'] as const).map((k) => <button key={k} onClick={() => { if (!design || confirm(t(lang, 'deckResetAsk'))) use(touchPreset(k, state.settings.wheelDash as DashDesign)); }}>{t(lang, 'tp_' + k)}</button>)}</div>;
+  const share = <ShareBox kind="touch" lang={lang} name={t(lang, 'deck')} data={() => design ?? touchStart(state.settings.wheelDash as DashDesign)} take={(x) => use(x.data as DashDesign)} />;
+  if (!design) return <><Card title={t(lang, 'deck')} wide><p>{t(lang, 'deckIntro')}</p><button className="primary" onClick={create}>{t(lang, 'deckCreate')}</button>{presets}</Card>{share}</>;
   if (look) return (
     <>
       <Card title={t(lang, 'dashLook')} wide>
+        {presets}
         <Looks design={design} lang={lang} store={store} />
         <div className="toolbar">
           <button onClick={() => { if (confirm(t(lang, 'deckResetAsk'))) create(); }}>{t(lang, 'deckReset')}</button>
@@ -145,6 +151,7 @@ function TouchCard({ state, lang, snap, refresh, look }: PageProps & { look: boo
         </div>
       </Card>
       <div className="dashbox" dangerouslySetInnerHTML={{ __html: dashHtml(design, snap, lang, no, (key) => state.settings.images[key] ?? '') }} />
+      {share}
     </>
   );
   return (

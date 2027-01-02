@@ -20,6 +20,8 @@ import { HelpDialog, Intro, IracingRisk, Welcome } from './help';
 import { PAGES } from './helptext';
 import { GUIDES } from './guide';
 import { PageGuide } from './pageguide';
+import { Search } from './search';
+import { fired } from '../core/wheelKeys';
 import { Icon } from './pages/common';
 import { modules } from './modules';
 import type { Snapshot } from '../core/core';
@@ -219,6 +221,21 @@ function App() {
     }, 16);
     return () => clearInterval(timer);
   }, [rigOn, JSON.stringify(state?.settings.rigMap)]);
+  // Lenkradknöpfe für Funktionen der App
+  const wheelKeys = state?.settings.wheelKeys;
+  useEffect(() => {
+    if (!state || !Object.values(wheelKeys ?? {}).some(Boolean)) return;
+    let held = readInputs(readDevices(), RIG_MAP).pressed;
+    const timer = setInterval(() => {
+      const now = readInputs(readDevices(), RIG_MAP).pressed;
+      for (const action of fired(wheelKeys!, now, held)) void call<[string, number?] | null>('wheelAction', action).then((say) => {
+        if (say) { speechSynthesis.cancel(); speechSynthesis.speak(utterance(t(state.settings.lang, say[0], say[1] === undefined ? [] : [say[1]]), state.settings, 1.2)); }
+        void refresh();
+      });
+      held = now;
+    }, 40);
+    return () => clearInterval(timer);
+  }, [JSON.stringify(wheelKeys)]);
   // App-Farbe folgt dem Spiel, das gerade Daten liefert (abschaltbar unter Einstellungen)
   const game = !state?.settings.demo && snap?.frame.source === 'live' ? snap.frame.game ?? null : null;
   useEffect(() => {
@@ -253,6 +270,7 @@ function App() {
       )}
       <nav>
         <h1>TELE<span>MU</span></h1>
+        <Search lang={lang} pages={shown.map((m) => m.id)} go={setPage} />
         {shown.map((m, i) => (
           <Fragment key={m.id}>
             {m.group !== shown[i - 1]?.group && <h3>{t(lang, m.group)}</h3>}

@@ -9,6 +9,7 @@ import { HelpDialog } from '../help';
 import { TILES } from '../helptext';
 import { TyreAdviceView, boxText } from './tyres';
 import { Card, Icon, Stat, Table } from './common';
+import { ShareBox } from './share';
 import { TILE_ICON } from '../icons';
 import sampleData from '../sample.json';
 import type { Snapshot } from '../../core/core';
@@ -25,7 +26,14 @@ const PRESETS: Record<string, Box[]> = {
   race: tiles('status:12 timing:4 map:4 live_tyres:4 car:6 engine:6 controls:6 live:6 spotter:12 recommend:4 energy:4 wear:4 sectors:4 coast:4 classbest:4 dash:4 fuel:4 engineer:4 laps:8 chassis:4 tyres:6 relative:6 duel:6 trend:6 chart_tyres:6 chart_pressure:6 chart_brakes:4 chart_env:4 chart_fuel:4 weather:4 standings:8'),
   practice: tiles('status:12 timing:4 laps:8 car:6 chassis:6 engine:6 live:6 controls:4 sectors:4 coast:4 wear:4 energy:4 inputs:4 live_tyres:4 chart_tyres:6 chart_pressure:6 chart_brakes:6 chart_fuel:6 tyres:8 fuel:4 map:6 engineer:6'),
   wall: tiles('standings:8 map:4 session:4 fuel:4 saving:4 recommend:4 classbest:4 energy:4 trend:6 weather:6'),
+  graphs: tiles('status:12 chart_tyres:6 chart_pressure:6 chart_brakes:6 chart_fuel:6 chart_env:4 map:4 car:4'),
+  tyres: tiles('status:12 live_tyres:4 car:4 tyres:4 chart_tyres:6 chart_pressure:6 chart_brakes:6 wear:6'),
+  fuel: tiles('status:12 fuel:4 energy:4 recommend:4 chart_fuel:8 saving:4 standings:8 weather:4'),
+  quali: tiles('timing:6 sectors:6 laps:6 coast:6 map:4 classbest:4 live_tyres:4'),
+  compact: tiles('status:12 dash:6 relative:6 fuel:6 map:6'),
 };
+// ohne die beim ersten Start angelegten
+const FIRST = ['race', 'practice', 'wall'];
 // Kacheln, die aus den Overlay-Widgets stammen
 const HTML: Record<string, string> = { dash: 'dash', inputs: 'inputs', relative: 'relative', map: 'map', radar: 'radar', chart_tyres: 'chart_tyres', chart_pressure: 'chart_pressure', chart_brakes: 'chart_brakes', chart_env: 'chart_env', chart_fuel: 'chart_fuel', status: 'status', timing: 'timing', laps: 'laps', controls: 'controls', live_tyres: 'tyres', spotter: 'spotter', duel: 'duel', recommend: 'recommend', wear: 'wear', energy: 'energy', coast: 'coast', sectors: 'sectors', classbest: 'classbest', car: 'car', engine: 'engine', chassis: 'chassis', live: 'live' };
 // Kachel -> Fenster über dem Spiel (Name im Overlay, falls er abweicht)
@@ -55,7 +63,7 @@ function load(): Box[] {
   return PRESETS.race;
 }
 
-const PRESET_IDS = Object.keys(PRESETS);
+const PRESET_IDS = FIRST;
 /** Gespeicherte Dashboards; beim ersten Mal die drei Vorlagen, wobei das bisherige Layout erhalten bleibt. */
 function loadBoards(lang: PageProps['lang']): Boards {
   try {
@@ -166,6 +174,8 @@ export function Dashboard({ state, snap, lang, refresh }: PageProps) {
       <div className="boards">
         {boards.list.map((b) => <button key={b.id} className={b.id === board.id ? 'primary' : ''} onClick={() => { setLayout(null); save({ ...boards, active: b.id }); }}>{b.name || '–'}</button>)}
         {boards.list.length < MAX_BOARDS && <button onClick={() => create([])}>+ {t(lang, 'boardAdd')}</button>}
+        {boards.list.length < MAX_BOARDS && <select value="" aria-label={t(lang, 'boardGallery')} onChange={(e) => { const k = e.target.value; if (k) { setLayout(null); save(addBoard(boards, t(lang, 'preset_' + k), PRESETS[k])); } }}>
+          <option value="">{t(lang, 'boardGallery')}</option>{Object.keys(PRESETS).map((k) => <option key={k} value={k}>{t(lang, 'preset_' + k)}</option>)}</select>}
       </div>
       <div className="toolbar">
         {edit && <input value={board.name} maxLength={24} aria-label={t(lang, 'boardName')} onChange={(e) => save({ ...boards, list: boards.list.map((b) => (b.id === board.id ? { ...b, name: e.target.value } : b)) })} />}
@@ -177,6 +187,8 @@ export function Dashboard({ state, snap, lang, refresh }: PageProps) {
         {!!active.length && <button className={state.edit ? 'primary' : ''} onClick={() => call('setEdit', !state.edit).then(refresh)}>{t(lang, 'editMode')}</button>}
         <button className={edit ? 'primary' : ''} onClick={() => setEdit(!edit)}>{t(lang, edit ? 'done' : 'customize')}</button>
       </div>
+      <ShareBox kind="board" lang={lang} name={board.name} data={() => ({ ...board, tiles: layout })} known={(id) => !!TITLES[id]}
+        take={(x) => { setLayout(null); save(addBoard(boards, x.name, (x.data as Board).tiles)); }} />
       {!!active.length && <div className="activebar"><b>{t(lang, 'overlaysOn', [active.length])}</b>{active.map((n) => <button key={n} title={t(lang, 'overlayOff')} onClick={() => float(n)}>{overlayName(n)} ✕</button>)}</div>}
       {edit && <div className="card picker"><h2>{t(lang, 'pickTiles')}</h2><ul>{Object.keys(TITLES).map((id) => {
         const here = layout.some((x) => x.id === id);

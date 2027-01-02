@@ -189,3 +189,4 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 - 0.93.0 Setup-Vergleich (mehrere Dateien, gleiche Richtung, neue Telemu-Datei). Automatisch getestet, noch nicht mit echten fremden Setups und nicht im Spiel geprüft.
 
 - 0.94.0 Seitenanleitungen, Menü-Erklärungen, Community ohne Code (Server lokal geprüft: Anmeldung ohne Code, Sperre nach 5 je Anschluss und Tag; Bereitstellung bei Cloudflare steht noch aus).
+- 0.95.0 Licht (Hue/Govee, Suche per mDNS und discovery.meethue.com), Menüsuche, Lenkrad-Tasten, Grafik-Vorlagen, Teilen, drehende Karte, Standard-Einladungscode. Nur durch Tests und Vorschaubilder geprüft: keine echten Lampen, kein Windows, kein Spiel. Teilen auf dem Server lokal geprüft, Bereitstellung steht aus.

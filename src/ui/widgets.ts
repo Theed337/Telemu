@@ -178,8 +178,34 @@ const RIMS: Record<string, string> = {
 };
 const paddle = (left: boolean) => `<svg viewBox="0 0 40 100" preserveAspectRatio="none"><path class="pad" d="${left ? 'M36 4C14 8 4 26 4 50S14 92 36 96C30 70 30 30 36 4Z' : 'M4 4C26 8 36 26 36 50S26 92 4 96C10 70 10 30 4 4Z'}"/><path d="${left ? 'M13 50h13' : 'M14 50h13M20.5 43.5v13'}" stroke="currentColor" stroke-width="3.5" fill="none"/></svg>`;
 const turn = (s: Snapshot | null) => axis(s, 'steer') * ((s?.inputs?.range ?? 540) / 2);
+/** Rundinstrument: Bogen von 135° bis 405°, gefüllt bis zum Anteil r */
+function gauge(r: number, big: string, small: string, color: string): string {
+  const len = 2 * Math.PI * 42 * 0.75, part = Math.min(1, Math.max(0, r));
+  const ring = (dash: number, stroke: string) => `<circle r="42" fill="none" stroke="${stroke}" stroke-width="11" stroke-dasharray="${dash.toFixed(1)} 999" transform="rotate(135)"/>`;
+  return `<svg class="gauge" viewBox="-50 -50 100 100">${ring(len, '#ffffff22')}${part ? ring(len * part, color) : ''}<text y="8" text-anchor="middle" font-size="30" fill="currentColor">${esc(big)}</text><text y="25" text-anchor="middle" font-size="9" fill="currentColor" opacity=".6">${esc(small)}</text></svg>`;
+}
+/** Füllstand als Säule */
+const column = (r: number | null, label: string, value: string, color: string) => `<div class="gcol"><b>${esc(value)}</b><div><span style="height:${Math.round(Math.min(1, Math.max(0, r ?? 0)) * 100)}%;background:${color}"></span></div><small>${esc(label)}</small></div>`;
+const tyreColor = (c: number) => (c < 70 ? '#4ea1ff' : c < 85 ? '#35e0c2' : c <= 100 ? '#3ddc5a' : c <= 110 ? '#ffb020' : '#ff4757');
+function graphic(field: string, s: Snapshot | null, l: Lang): string {
+  const p = s?.frame.player, live = !!(s && p && s.plan);
+  if (field === 'gRpm') return gauge(live && p!.maxRpm ? p!.rpm / p!.maxRpm : 0, live ? FIELDS.gear.value(s!) : 'N', live ? fmt(p!.rpm, 0) + ' U/min' : 'U/min', live && p!.rpm / (p!.maxRpm || 1) > 0.93 ? '#ff4757' : '#35e0c2');
+  if (field === 'gSpeed') return gauge(live ? p!.speedKmh / 350 : 0, live ? fmt(p!.speedKmh, 0) : '–', 'km/h', '#4ea1ff');
+  if (field === 'gFuel') return column(live && p!.fuelCapacity ? p!.fuel / p!.fuelCapacity : null, l === 'de' ? 'Sprit' : 'Fuel', live ? fmt(p!.fuel, 0) + ' l' : '–', '#35e0c2');
+  if (field === 'gVe') return column(live ? p!.virtualEnergy : null, 'VE', live ? FIELDS.ve.value(s!) : '–', '#a78bfa');
+  if (field === 'gSoc') return column(live ? p!.soc : null, t(l, 'battery'), live ? FIELDS.soc.value(s!) : '–', '#ffd400');
+  if (field === 'gTyres') return `<div class="gtyres">${[0, 1, 2, 3].map((i) => { const w = p?.wheels[i], c = live ? w!.coreC ?? w!.tempC : null; return `<i style="background:${c === null ? '#ffffff22' : tyreColor(c)}"><b>${c === null ? '–' : fmt(c, 0) + '°'}</b><small>${live ? fmt(w!.pressureKPa, 0) : '–'}</small></i>`; }).join('')}</div>`;
+  if (field === 'gDelta') {
+    const d = live ? s!.delta : null, w = d === null ? 0 : Math.min(50, Math.abs(d) * 50);
+    return `<div class="gdelta"><span style="${d !== null && d > 0 ? 'left:50%;background:#ff4757' : 'right:50%;background:#3ddc5a'};width:${w.toFixed(1)}%"></span><b>${d === null ? '–' : (d > 0 ? '+' : '') + d.toFixed(2)}</b></div>`;
+  }
+  if (field === 'gPedals') return `<div class="pedals">${(['pClutch', 'pBrake', 'pThrottle'] as const).map((k) => pedal(k, s, l)).join('')}</div>`;
+  const inner = { gMap: 'map', cTyres: 'chart_tyres', cPressure: 'chart_pressure', cBrakes: 'chart_brakes', cFuel: 'chart_fuel' }[field]!;
+  return `<div class="gbox w w-${inner}">${live ? widgets[inner](s!, l) : `<small>${esc(t(l, 'el_' + field))}</small>`}</div>`;
+}
 function shape(i: DashItem, s: Snapshot | null, l: Lang, src: (key: string) => string): string | null {
   switch (i.field) {
+    case 'gRpm': case 'gSpeed': case 'gFuel': case 'gVe': case 'gSoc': case 'gTyres': case 'gDelta': case 'gPedals': case 'gMap': case 'cTyres': case 'cPressure': case 'cBrakes': case 'cFuel': return graphic(i.field, s, l);
     case 'text': return `<b class="free">${esc(i.text ?? '')}</b>`;
     case 'rect': case 'ellipse': return '';
     case 'image': return i.image ? `<img src="${esc(src(i.image))}" alt="">` : '';
@@ -678,14 +704,21 @@ export const widgets: Record<string, (s: Snapshot, l: Lang) => string> = {
     const me = s.frame.cars.find((c) => c.isPlayer);
     const fastest = fastestOf(s.frame.cars), classFastest = me ? fastestOf(s.frame.cars.filter((c) => c.className === me.className)) : null;
     const label = (c: Car, text: string, cls: string, up: number) => `<text class="${cls}" x="${c.x}" y="${-c.z - r * up}" font-size="${r * 2}" text-anchor="middle" stroke-width="${r / 2.5}">${esc(text)}</text>`;
+    // „Karte dreht mit“: eigenes Auto in der Mitte, Fahrtrichtung oben, näher herangeholt
+    const own = s.mapRotate && me && Number.isFinite(s.frame.player?.heading) ? me : null;
+    const turn = own ? (s.frame.player!.heading * 180) / Math.PI - 180 : 0;
+    const upright = (c: Car, body: string) => (own ? `<g transform="rotate(${(-turn).toFixed(1)} ${c.x} ${-c.z})">${body}</g>` : body);
     const car = (c: Car) => {
       const mine = c.isPlayer, size = r * (mine ? 2.1 : 1.5);
       // Gold = schnellste Runde insgesamt, Silber = schnellste in meiner Klasse
       const color = fastest && c.id === fastest.id ? '#ffd23f' : classFastest && c.id === classFastest.id ? '#dfe6ee' : '';
       const name = mine ? (l === 'de' ? 'DU' : 'YOU') : s.mapNames ? shortName(c.driver) : '';
-      return `${mine ? `<circle cx="${c.x}" cy="${-c.z}" r="${r * 3}" class="halo" stroke-width="${r / 2.5}"/>` : ''}<circle cx="${c.x}" cy="${-c.z}" r="${size}" class="${mine ? 'self' : 'car'}"/><text x="${c.x}" y="${-c.z}" font-size="${r * 1.7}" text-anchor="middle" dominant-baseline="central">${c.classPlace | 0}</text>${color ? star(c.x, -c.z - size - r * 1.3, r * 1.5, color) : ''}${name ? label(c, name, mine ? 'tag me' : 'tag', (mine ? 3.6 : 2) + (color ? 2.6 : 0)) : ''}`;
+      return upright(c, `${mine ? `<circle cx="${c.x}" cy="${-c.z}" r="${r * 3}" class="halo" stroke-width="${r / 2.5}"/>` : ''}<circle cx="${c.x}" cy="${-c.z}" r="${size}" class="${mine ? 'self' : 'car'}"/><text x="${c.x}" y="${-c.z}" font-size="${r * 1.7}" text-anchor="middle" dominant-baseline="central">${c.classPlace | 0}</text>${color ? star(c.x, -c.z - size - r * 1.3, r * 1.5, color) : ''}${name ? label(c, name, mine ? 'tag me' : 'tag', (mine ? 3.6 : 2) + (color ? 2.6 : 0)) : ''}`);
     };
-    return `<svg viewBox="${x0 - r * 6} ${y0 - r * 7} ${w + r * 12} ${h + r * 11}">${pit.length > 1 ? `<polyline points="${pit.map(xy).join(' ')}" class="line" stroke-width="${r / 5}" opacity="0.6"/>` : ''}<polyline points="${pts.map(xy).join(' ')}" class="line" stroke-width="${r / 2}"/>${[...s.frame.cars].sort((a, b) => Number(a.isPlayer) - Number(b.isPlayer)).map(car).join('')}</svg>`;
+    const body = `${pit.length > 1 ? `<polyline points="${pit.map(xy).join(' ')}" class="line" stroke-width="${r / 5}" opacity="0.6"/>` : ''}<polyline points="${pts.map(xy).join(' ')}" class="line" stroke-width="${r / 2}"/>${[...s.frame.cars].sort((a, b) => Number(a.isPlayer) - Number(b.isPlayer)).map(car).join('')}`;
+    if (!own) return `<svg viewBox="${x0 - r * 6} ${y0 - r * 7} ${w + r * 12} ${h + r * 11}">${body}</svg>`;
+    const half = Math.max(w, h) * 0.28;
+    return `<svg viewBox="${own.x - half} ${-own.z - half} ${half * 2} ${half * 2}"><g transform="rotate(${turn.toFixed(1)} ${own.x} ${-own.z})">${body}</g></svg>`;
   },
 };
 export { esc };

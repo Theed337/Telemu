@@ -1,6 +1,7 @@
 import { t } from '../i18n';
 import { call, type PageProps } from '../bridge';
 import { Card } from './common';
+import { WheelKeysCard } from './wheelkeys';
 
 export function Settings({ state, lang, refresh }: PageProps) {
   const s = state.settings;
@@ -19,6 +20,7 @@ export function Settings({ state, lang, refresh }: PageProps) {
           if (!e.target.checked) document.documentElement.dataset.game = '';
         }} />{t(lang, 'gameColors')}</label>
       </Card>
+      <WheelKeysCard state={state} lang={lang} refresh={refresh} snap={null} />
       <Card title={t(lang, 'updatesData')}>
         <p>Version {state.version} · {t(lang, 'up_' + state.update.status, [state.update.version, state.update.percent])}</p>
         <button onClick={() => call('checkUpdate').then(refresh)}>{t(lang, 'checkUpdate')}</button>
