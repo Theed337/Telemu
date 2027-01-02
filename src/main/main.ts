@@ -6,6 +6,7 @@ import { APP_SCREEN_DEFAULT, programList, toMove, type AppScreenSettings } from 
 import { appIcon, listApps } from './apps';
 import { gameScreen, startBounds, visible } from '../core/placement';
 import { pressKeys, windowText } from './deckKeys';
+import { quickPatch } from '../core/quick';
 import { MEDIA_KEYS, parseAction, parseKeys, spotifyTitle, webUrl, type MediaCmd } from '../core/deck';
 import { COCKPIT_DEFAULT, LAYOUTS, exeOf, matchWindow, parseTasks, slotRects, type CockpitSettings, type CockpitSlot } from '../core/cockpit';
 import { toIracing } from '../core/livery/iracing';
@@ -205,6 +206,8 @@ function overlayUrl(w: string) { return `http://${w === 'pip' ? 'localhost' : '1
 const BASE: Record<string, [number, number]> = { deltabar: [460, 90], shift: [520, 70], line: [300, 460], offset: [360, 130], pit: [360, 210], flag: [420, 100], forecast: [460, 180], tyreplus: [360, 300], damage: [260, 320], cornerfb: [420, 170], tyrestop: [380, 340], mfd: [520, 520], car: [460, 520], engine: [520, 260], chassis: [520, 340], live: [520, 220], hud: [460, 150], telebar: [640, 190], standings: [480, 320], tower: [380, 520], relative: [380, 260], duel: [520, 150], ticker: [640, 80], battle: [520, 130], spotter: [420, 110], map: [390, 360], status: [900, 110], timing: [360, 330], laps: [520, 340], chart_tyres: [440, 240], chart_pressure: [440, 240], chart_brakes: [440, 240], chart_env: [440, 240], chart_fuel: [400, 260], wheel: [800, 480], coach: [420, 250], rig: [600, 400], phonecam: [480, 360], brake: [320, 230], recommend: [420, 240], wear: [360, 260], energy: [400, 280], coast: [440, 300], sectors: [400, 200], classbest: [420, 250], pip: [440, 330], tyres: [360, 320] };
 const clamp = (v: number | undefined, min: number, max: number, fallback: number) => Math.min(max, Math.max(min, v ?? fallback));
 function syncOverlays() {
+  // beim Beenden keine Fenster mehr anlegen, sonst läuft Telemu unsichtbar weiter
+  if (quitting) return;
   for (const id of WIDGETS) {
     // Boxen-Helfer von selbst: Fenster liegt versteckt bereit und erscheint erst an der Box
     const auto = id === 'pit' && settings.pitAuto && !settings.overlays.pit?.on;
@@ -410,7 +413,7 @@ async function openEditor() {
 
 /** Cockpit-Bildschirm: eigenes Fenster, auf Wunsch formatfüllend auf einem zweiten Monitor. */
 let cockpit: BrowserWindow | null = null, cockpitOn = -2;
-const COCKPIT_CALLS = /^(state|cockpitResolve|deckPress|deckMedia|deckViews)$/;
+const COCKPIT_CALLS = /^(state|cockpitResolve|deckPress|deckMedia|deckViews|deckPage|quickToggle)$/;
 /** Seite des Touch-Layouts und die offenen Webfenster darauf. */
 let touchPage = 0;
 const deckWeb = new Map<string, { view: WebContentsView; url: string }>();
@@ -791,6 +794,11 @@ const api: Record<string, (...a: any[]) => unknown> = {
   lightsShow(key: string) { if (/^(hue:\d{1,4}|govee:[\d.]{7,15})$/.test(key)) lights.identify(key); },
   lightsTest(event: string) { if ((LIGHT_EVENTS as readonly string[]).includes(event)) lights.test(event as LightEvent); },
   /** Funktion vom Lenkradknopf; Rückgabe = was angesagt wird */
+  /** Schnellmenü am Dash-Display */
+  async quickToggle(id: string) {
+    const patch = quickPatch(settings, String(id));
+    if (patch) await api.setSettings(patch as Partial<Settings>);
+  },
   wheelAction(action: string): [string, number?] | null {
     if (!(WHEEL_ACTIONS as readonly string[]).includes(action)) return null;
     if (action === 'dashNext') wheelPage++;
@@ -1110,6 +1118,7 @@ async function start() {
   win.on('closed', () => { quitting = true; win = null; tracking.close(); editor?.destroy(); cockpit?.destroy(); app.quit(); });
   await win.loadFile(join(__dirname, 'index.html'));
   await introDone;
+  if (quitting) return;
   win?.show();
   syncOverlays();
   syncCockpit();

@@ -1,5 +1,12 @@
 # Änderungen
 
+**Neu in 0.98.0 – Schnellmenü am Dash, Scroll-Hinweis**
+- Auf dem Dash-Bildschirm (Lenkrad-Dash → Zweitbildschirm) sitzt oben rechts die Taste „☰ Menü“. Dahinter große Kacheln: Kurven-Ansagen, Piepton, Spotter, Warnungen, Box-Erinnerung, Lautstärke, Anzeigen im Spiel und Dash-Seiten.
+- Das Menü braucht einen Touch-Bildschirm oder die Maus. Ohne Touch lassen sich Ansagen und Spotter unter „Einstellungen“ auf Lenkradknöpfe legen.
+- Kommt auf einer Seite unten noch etwas, steht dort jetzt deutlich „Weiter unten gibt es mehr“. Antippen scrollt weiter.
+- Behoben: Wurde Telemu noch während der Startanimation geschlossen, lief es unsichtbar weiter.
+- Die Versionen 0.95.1 bis 0.97.0 wurden wegen dieses Fehlers nicht einzeln ausgeliefert; alles daraus steckt in diesem Update.
+
 **Neu in 0.97.0 – Neuigkeiten in der App**
 - Neuer Tab „Neuigkeiten“ (im Menü direkt über den Einstellungen): alle Versionen mit ihren Änderungen, die neueste oben, mit Suchfeld.
 - Nach einem Update steht im Menü „NEU“, bis du den Tab geöffnet hast.

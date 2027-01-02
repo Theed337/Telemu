@@ -27,6 +27,7 @@ const EXTRA: [string, string, string, string, string?][] = [
   ['overlays', 'Boxen-Helfer / Pit-Limiter', 'Pit limiter helper', 'pit limiter box boxengasse tempolimit helper'],
   ['settings', 'Start-Fragen (Helfer einrichten)', 'Setup questions', 'intro anfänger profi helfer einrichten assistent'],
   ['news', 'Neuigkeiten (Update-Log)', 'What’s new (changelog)', 'update log änderungen version neu changelog'],
+  ['wheel', 'Schnellmenü am Dash-Display', 'Quick menu on the dash screen', 'dash taste knopf display ansagen an aus touch menü', 'Zweitbildschirm|Second screen'],
   ['camera', 'Kopf-Tracking', 'Head tracking', 'webcam blick fov opentrack'],
 ];
 

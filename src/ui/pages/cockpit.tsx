@@ -11,6 +11,7 @@ import type { DashDesign } from '../../core/dash';
 import { DASH_SHARE, LAYOUTS, type CockpitSettings, type CockpitSlot } from '../../core/cockpit';
 import type { Snapshot } from '../../core/core';
 import { ShareBox } from './share';
+import { QuickMenu } from './quickmenu';
 import { Card } from './common';
 import { Looks, PageBar, Steps, touchPageNew } from './dashparts';
 import { DECK_ICONS, deckIcon } from '../deckIcons';
@@ -50,10 +51,11 @@ function Mirror({ slot, lang }: { slot: CockpitSlot; lang: PageProps['lang'] }) 
 }
 
 /** Das Dashboard selbst: Antippen auswerten und melden, wo die Webfenster liegen. */
-function Dash({ html, page, share, pages }: { html: string; page: number; share: number; pages: number }) {
+function Dash({ html, page, share, pages, covered }: { html: string; page: number; share: number; pages: number; covered: boolean }) {
   const box = useRef<HTMLDivElement>(null), sent = useRef({ key: '', at: 0 });
   useEffect(() => {
-    const rects = [...box.current!.querySelectorAll<HTMLElement>('[data-web]')].map((el) => { const r = el.getBoundingClientRect(); return { id: Number(el.dataset.web), x: r.x, y: r.y, width: r.width, height: r.height }; });
+    // Webfenster liegen über allem: bei offenem Schnellmenü ausblenden
+    const rects = covered ? [] : [...box.current!.querySelectorAll<HTMLElement>('[data-web]')].map((el) => { const r = el.getBoundingClientRect(); return { id: Number(el.dataset.web), x: r.x, y: r.y, width: r.width, height: r.height }; });
     const key = page + JSON.stringify(rects);
     // auch ohne Änderung gelegentlich melden, damit eine geänderte Adresse ankommt
     if (key === sent.current.key && Date.now() - sent.current.at < 2000) return;
@@ -167,6 +169,8 @@ function TouchCard({ state, lang, snap, refresh, look }: PageProps & { look: boo
 export function CockpitScreen() {
   const [state, setState] = useState<AppState | null>(null);
   const [snap, setSnap] = useState<Snapshot | null>(null);
+  const [menu, setMenu] = useState(false);
+  const reload = () => void call<AppState>('state').then(setState);
   useEffect(() => {
     const refresh = () => void call<AppState>('state').then(setState);
     refresh();
@@ -189,7 +193,8 @@ export function CockpitScreen() {
   const html = share ? dashHtml(design, snap, lang, page, (key) => state.settings.images[key] ?? '') : '';
   return (
     <div className="cp">
-      {share > 0 && <Dash html={html} page={page} share={share} pages={design.pages.length} />}
+      {share > 0 && <Dash html={html} page={page} share={share} pages={design.pages.length} covered={menu} />}
+      {share > 0 && <QuickMenu lang={lang} settings={state.settings} open={menu} setOpen={setMenu} refresh={reload} pages={design.pages.length} />}
       {share < 1 && <div className="cp-media">{slots.map((s, i) => (c.real
         ? <div key={i + s.name} className="cp-slot"><p>{s.name}</p></div>
         : <Mirror key={i + s.name} slot={s} lang={lang} />))}</div>}

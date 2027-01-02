@@ -17,6 +17,7 @@ import { Fragment, useEffect, useState, useRef } from 'react';
 import { call, onSnapshot, type AppState } from './bridge';
 import { t , type Lang } from './i18n';
 import { Starter } from './starter';
+import { ScrollHint } from './scrollhint';
 
 /** Nach einem Update zeigt das Menü „NEU“, bis die Neuigkeiten offen waren. */
 const unseen = (version: string) => { try { return localStorage.getItem('newsSeen') !== version; } catch { return false; } };
@@ -319,6 +320,7 @@ function App() {
         )}
         <PageGuide id={(shown.find((m) => m.id === page) ?? shown[0]).id} lang={lang} title={t(lang, (shown.find((m) => m.id === page) ?? shown[0]).id)} />
         <Page state={state} snap={snap} lang={lang} refresh={refresh} />
+        <ScrollHint lang={lang} />
       </main>
     </div>
   );

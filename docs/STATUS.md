@@ -193,3 +193,4 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 - 0.95.1 Boxen-Helfer automatisch, Einladung ohne Serveradresse. Nur durch Tests geprüft, nicht unter Windows/im Spiel.
 0.96.0: Start-Fragen mit Helfer-Vorschlag. Geprüft: Typen, Tests, Browser-Vorschau; nicht unter Windows/im Spiel geprüft. 3D-Blockansicht verworfen (Wunsch), nicht ausgeliefert.
 0.97.0: Tab Neuigkeiten. Geprüft: Typen, Tests, Browser-Vorschau; nicht unter Windows.
+0.98.0: Schnellmenü im Dash-Fenster, Scroll-Hinweis. Geprüft: Typen, Tests, Browser-Vorschau; Touch auf echtem Display nicht geprüft.
