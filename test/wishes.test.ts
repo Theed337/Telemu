@@ -59,3 +59,17 @@ test('Regen-Datei wird vorbereitet, Wünsche wandern auf die nächste Strecke', 
   l.create(join('Monza', 'BMW.svm'), 'race', 'normal', { carry: true });
   assert.deepEqual(l.list().projects[2].wishes?.map((w) => w.id), ['pushExit']);
 });
+
+test('Vergleich mit anderen Setups: schreibt nur eine neue Telemu-Datei', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'cmp-'));
+  mkdirSync(join(dir, 'Spa'));
+  const other = base.replace(/RWSetting=\d+/, 'RWSetting=2');
+  for (const [n, t] of [['BMW.svm', base], ['a.svm', other], ['b.svm', other]]) writeFileSync(join(dir, 'Spa', n), t, 'latin1');
+  const l = createSetupLearn(join(dir, 'learn.json'), () => dir, (e) => { throw e; });
+  const mine = join('Spa', 'BMW.svm'), rest = [join('Spa', 'a.svm'), join('Spa', 'b.svm')];
+  assert.deepEqual(l.agree(mine, rest).map((a) => a.key), ['REARWING.RWSetting']);
+  const out = l.agreeSave(mine, rest);
+  assert.match(out, /^Telemu_Spa_.+_Vergleich_/);
+  assert.match(readFileSync(join(dir, 'Spa', out), 'latin1'), /RWSetting=2\/\/Telemu/);
+  assert.equal(readFileSync(join(dir, 'Spa', 'BMW.svm'), 'latin1'), base);
+});

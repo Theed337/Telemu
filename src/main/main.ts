@@ -624,6 +624,8 @@ const api: Record<string, (...a: any[]) => unknown> = {
   },
   setupRead: (name: string) => readFileSync(setupPath(name), 'latin1'),
   setupCar(name: string) { setupPath(name); return setupLearn.view(name); },
+  setupAgree(mine: string, others: string[]) { setupPath(mine); others.forEach(setupPath); return setupLearn.agree(mine, others); },
+  setupAgreeSave(mine: string, others: string[]) { setupPath(mine); others.forEach(setupPath); return setupLearn.agreeSave(mine, others); },
   learnList: () => setupLearn.list(),
   learnPreview(name: string, purpose?: string) { setupPath(name); return setupLearn.preview(name, purpose === 'quali' ? 'quali' : 'race'); },
   learnCreate(name: string, purpose?: string, style?: string, rain?: boolean, carry?: boolean) { setupPath(name); setupLearn.create(name, purpose === 'quali' ? 'quali' : 'race', style === 'safe' || style === 'fast' ? style : 'normal', { rain: !!rain, carry: !!carry }); },

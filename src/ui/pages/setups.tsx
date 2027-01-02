@@ -4,6 +4,7 @@ import { call, type PageProps } from '../bridge';
 import { diffSetups, parseSetup, type SetupValue } from '../../core/engine/setup';
 import { Card, Table } from './common';
 import { SetupLearn } from './learn';
+import { Agree } from './agree';
 import { CarSetup } from './carsetup';
 import { TrackOptions } from './byTrack';
 
@@ -24,6 +25,7 @@ export function Setups({ lang, snap }: PageProps) {
     <div className="cards">
       <CarSetup lang={lang} files={files} />
       <SetupLearn lang={lang} files={files} track={snap?.frame.source === 'live' ? snap.frame.session?.track : undefined} />
+      <Agree lang={lang} files={files} />
       <Card title={t(lang, 'setups')} wide>
         {!files.length && <p>{t(lang, 'noSetups')}</p>}
         <div className="form">{[0, 1].map((i) => (

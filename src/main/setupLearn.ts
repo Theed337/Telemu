@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileS
 import { basename, dirname, join } from 'node:path';
 import { setupView, type ViewRow } from '../core/engine/setupView';
 import { carMatches, carOfSetup, fileName, folderMatches, stamped } from '../core/engine/setupNames';
+import { consensus, type Agreement } from '../core/engine/setupConsensus';
 import { biasDirection, wishKeys, type WishId } from '../core/engine/setupWishes';
 import { learn, next, offsetsFor, readParams, weatherOf, writeSetup, type Feeling, type LapStats, type Project } from '../core/engine/setupCoach';
 
@@ -159,7 +160,28 @@ export function createSetupLearn(file: string, setupDir: () => string, log: (e: 
     return setupView(utf8(base), p ? offsetsFor(p) : {}, others.map(utf8));
   }
 
+  /** dein Setup gegen mehrere andere desselben Autos */
+  function agree(mine: string, others: string[]): Agreement[] {
+    const text = (n: string) => readFileSync(join(setupDir(), n), 'latin1');
+    const own = text(mine), car = carOfSetup(own), rest = [...new Set(others)].filter((n) => n !== mine).map(text).filter((t) => !isTelemu(t));
+    if (rest.some((t) => carOfSetup(t) !== car)) throw new Error('err_cmp_car');
+    const utf8 = (t: string) => Buffer.from(t, 'latin1').toString('utf8');
+    return consensus(readParams(utf8(own)), rest.map((t) => readParams(utf8(t))));
+  }
+
+  /** die gemeinsame Richtung als neue Telemu-Datei neben deinem Setup speichern */
+  function agreeSave(mine: string, others: string[]): string {
+    const list = agree(mine, others);
+    if (!list.length) throw new Error('err_cmp_none');
+    const folder = dirname(mine), base = read(folder, basename(mine));
+    const maker = carOfSetup(base).split('_')[0];
+    const name = stamped(`Telemu_${folder === '.' ? 'Alle' : basename(folder)}_${maker}_Vergleich.svm`, new Date());
+    writeFileSync(join(setupDir(), folder, name), writeSetup(base, Object.fromEntries(list.map((a) => [a.key, a.delta]))), 'latin1');
+    return name;
+  }
+
   return {
+    agree, agreeSave,
     view,
     list: () => store,
     preview, create, poll,
