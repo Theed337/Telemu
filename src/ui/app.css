@@ -257,3 +257,8 @@ label.row.sub{margin-left:26px}
 .iconpick button{margin:0;padding:6px;line-height:0}.iconpick .deckico{width:22px;height:22px}.iconpick button.on{border-color:var(--accent);color:var(--accent)}
 details.more{width:100%}details.more>div{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding-top:10px}
 details.more summary,details.fold summary{cursor:pointer;color:#8a94a3}details.fold{margin:14px 0}details.fold>summary{margin-bottom:8px}
+
+.ed-live{align-self:flex-start;display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.ed-live i{width:10px;height:10px;background:var(--dim)}
+.ed-live.on{border-color:#3ddc5a}.ed-live.on i{background:#3ddc5a}
+.ed-livehint{color:var(--dim);margin-bottom:6px}

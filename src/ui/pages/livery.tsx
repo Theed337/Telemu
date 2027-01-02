@@ -378,6 +378,10 @@ export function Livery({ lang, state }: PageProps) {
       </aside>
 
       <section className="ed-stage">
+        {template && <button className={'ed-live' + (liveGame ? ' on' : '')} title={t(lang, 'liveHint')} aria-pressed={liveGame} onClick={() => setLiveGame(!liveGame)}>
+          <i />{t(lang, 'liveGame')}: {t(lang, liveGame ? 'liveOn' : 'liveOff')}
+        </button>}
+        {liveGame && template && <small className="ed-livehint">{t(lang, 'liveHint')}</small>}
         <button className="ed-help" onClick={() => setHelp(!help)}>ⓘ {t(lang, 'howTo')}</button>
         {help && <div className="ed-pop">
           <ol>{['how1', 'how2', 'how3', 'how4'].map((k) => <li key={k}>{t(lang, k)}</li>)}</ol>
@@ -550,7 +554,6 @@ export function Livery({ lang, state }: PageProps) {
             </> : <p><small>{t(lang, 'irNone')}</small></p>}
           </details>
           <button disabled={!template} onClick={() => call('liverySave', JSON.stringify({ ...design, template: template?.name }))}>{t(lang, 'saveProject')}</button>
-          <label className="row" title={t(lang, 'liveHint')}><input type="checkbox" checked={liveGame} disabled={!template} onChange={(e) => setLiveGame(e.target.checked)} />{t(lang, 'liveGame')}</label>
         </div>
       </footer>
     </div>

@@ -1,5 +1,9 @@
 # Änderungen
 
+**Neu in 0.103.0 – Live ins Spiel gut sichtbar**
+- Lackierungen: Der Schalter „Live ins Spiel“ steht jetzt oben über der Vorlage (vorher unten rechts bei den Export-Knöpfen).
+- Ist er an, erklärt eine Zeile darunter: im LMU-Showroom auf RELOAD drücken, dann siehst du dein Auto in 3D.
+
 **Neu in 0.102.1 – Sprit genauer angezeigt**
 - Vorrat (Sprit, Virtual Energy, Reichweite) wird jetzt abgerundet: Aus 3,86 l wird 3,8 statt 3,9. Telemu zeigt nie mehr an, als drin ist.
 - Nachtanken und „bis ins Ziel“ werden aufgerundet, damit nie zu wenig getankt wird.
