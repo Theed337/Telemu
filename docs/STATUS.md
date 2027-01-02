@@ -200,3 +200,5 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 0.102.0: Runden-Film, freies Diagramm, Musik-Overlay (nur Spotify-Fenstertitel) und Musik-Tasten. Film mit erfundenen Runden in der Browser-Vorschau geprüft, nicht mit echten Fahrten; Musik nicht unter Windows geprüft.
 
 - 0.103.0: Schalter „Live ins Spiel“ im Lackierungs-Editor sichtbar gemacht (Showroom als 3D-Ansicht). Nicht auf Windows/im Spiel geprüft.
+
+- 0.104.0: Import heruntergeladener .svm-Dateien in den Streckenordner. Nicht auf Windows/im Spiel geprüft.

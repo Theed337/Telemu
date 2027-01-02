@@ -22,12 +22,25 @@ export function Setups({ lang, snap }: PageProps) {
     setValues((old) => old.map((x, k) => (k === i ? v : x)));
   };
   const [a, b] = values;
+  const [folders, setFolders] = useState<string[]>([]);
+  const [folder, setFolder] = useState('');
+  const [added, setAdded] = useState('');
+  useEffect(() => { void call<string[]>('setupFolders').then(setFolders); }, []);
+  const importSetup = () => call<string[]>('setupImport', folder).then((names) => { if (names.length) { setAdded(t(lang, 'stAdded', [names.join(', '), folder])); void call<string[]>('setups').then(setFiles); } });
   const [shop, setShop] = useState(false);
   const tabs = <div className="toolbar">{[false, true].map((w) => <button key={String(w)} className={shop === w ? 'primary' : ''} onClick={() => setShop(w)}>{t(lang, w ? 'wsTab' : 'wsTabLearn')}</button>)}</div>;
   if (shop) return <>{tabs}<div className="cards"><Workshop lang={lang} files={files} /></div></>;
   return (
     <>{tabs}
     <div className="cards">
+      <Card title={t(lang, 'stImport')} wide>
+        <p>{t(lang, folders.length ? 'stImportHelp' : 'stNoFolders')}</p>
+        {!!folders.length && <div className="toolbar">
+          <select value={folder} aria-label={t(lang, 'stTrack')} onChange={(e) => { setFolder(e.target.value); setAdded(''); }}><option value="">{t(lang, 'stTrack')}</option>{folders.map((x) => <option key={x}>{x}</option>)}</select>
+          <button className="primary" disabled={!folder} onClick={() => void importSetup()}>{t(lang, 'stPick')}</button>
+        </div>}
+        {added && <p>{added}</p>}
+      </Card>
       <CarSetup lang={lang} files={files} />
       <SetupLearn lang={lang} files={files} track={snap?.frame.source === 'live' ? snap.frame.session?.track : undefined} />
       <Agree lang={lang} files={files} />

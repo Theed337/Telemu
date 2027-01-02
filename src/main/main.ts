@@ -1,4 +1,5 @@
 import { HAPTIC_DEFAULT, type HapticConfig } from '../core/engine/haptics';
+import { freeSetupName } from '../core/engine/setupImport';
 import { resultMessage, webhookOk } from '../core/discordPost';
 import type { FoundApp } from '../core/appList';
 import { RaceControl } from './race';
@@ -655,6 +656,25 @@ const api: Record<string, (...a: any[]) => unknown> = {
     const dir = setupDir();
     setupFiles = dir && existsSync(dir) ? (readdirSync(dir, { recursive: true }) as string[]).filter((f) => f.toLowerCase().endsWith('.svm')).sort() : [];
     return setupFiles;
+  },
+  /** Streckenordner, die LMU schon angelegt hat. */
+  setupFolders() {
+    const dir = setupDir();
+    return dir && existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort() : [];
+  },
+  /** Heruntergeladene .svm-Dateien in einen Streckenordner kopieren, ohne etwas zu überschreiben. */
+  async setupImport(folder: string) {
+    if (!(api.setupFolders() as string[]).includes(folder)) throw new Error('forbidden');
+    const r = await dialog.showOpenDialog(host(), { properties: ['openFile', 'multiSelections'], filters: [{ name: 'LMU-Setup', extensions: ['svm'] }], defaultPath: app.getPath('downloads') });
+    if (r.canceled) return [];
+    const dir = join(setupDir(), folder), added: string[] = [];
+    for (const path of r.filePaths) {
+      const name = freeSetupName(path, readdirSync(dir));
+      if (!name || statSync(path).size > 1_000_000) continue;
+      copyFileSync(path, join(dir, name));
+      added.push(name);
+    }
+    return added;
   },
   setupRead: (name: string) => readFileSync(setupPath(name), 'latin1'),
   setupCar(name: string) { setupPath(name); return setupLearn.view(name); },

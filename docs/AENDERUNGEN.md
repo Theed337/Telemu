@@ -1,5 +1,9 @@
 # Änderungen
 
+**Neu in 0.104.0 – Heruntergeladene Setups hinzufügen**
+- Setups: Neue Karte oben. Strecke wählen, heruntergeladene .svm-Datei wählen, Telemu legt sie in den richtigen LMU-Ordner. Vorhandene Dateien werden nie überschrieben.
+- Danach kannst du das Setup wie gewohnt vergleichen oder unter „Von anderen Setups lernen“ verwenden.
+
 **Neu in 0.103.0 – Live ins Spiel gut sichtbar**
 - Lackierungen: Der Schalter „Live ins Spiel“ steht jetzt oben über der Vorlage (vorher unten rechts bei den Export-Knöpfen).
 - Ist er an, erklärt eine Zeile darunter: im LMU-Showroom auf RELOAD drücken, dann siehst du dein Auto in 3D.

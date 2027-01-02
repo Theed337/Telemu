@@ -641,6 +641,7 @@ const d: Record<string, [string, string]> = {
   wk_mediaPlay: ['Musik Start/Pause', 'Music play/pause'],
   wk_mediaNext: ['Nächstes Lied', 'Next song'],
   wk_mediaPrev: ['Voriges Lied', 'Previous song'],
+  stImport: ['Heruntergeladenes Setup hinzufügen', 'Add a downloaded setup'], stImportHelp: ['Wähle die Strecke und dann die .svm-Datei, zum Beispiel aus „Downloads“. Telemu kopiert sie an den richtigen Ort und überschreibt nichts.', 'Pick the track, then the .svm file, for example from Downloads. Telemu copies it to the right place and overwrites nothing.'], stNoFolders: ['Noch keine Streckenordner gefunden. Speichere in LMU einmal ein Setup für die Strecke.', 'No track folders found yet. Save a setup for the track in LMU once.'], stTrack: ['Strecke wählen', 'Choose track'], stPick: ['Datei wählen …', 'Choose file …'], stAdded: ['Hinzugefügt: {0} ({1}). In LMU unter dieser Strecke laden.', 'Added: {0} ({1}). Load it in LMU for this track.'],
   w_offset: ['Abstand zur Ideallinie', 'Distance to racing line'], ob_offset: ['Pfeil und Meter zur besten Linie.', 'Arrow and metres to the best line.'],
   offLeft: ['weiter links', 'further left'], offRight: ['weiter rechts', 'further right'],
   offToggle: ['Pfeil-Anzeige zum Linienabstand (eigenes Fenster)', 'Arrow display for line distance (own window)'], offInside: ['Pfeil auch im Coach- und Bremspunkt-Overlay zeigen', 'Also show the arrow in coach and brake point overlays'],
