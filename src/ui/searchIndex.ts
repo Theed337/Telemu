@@ -26,6 +26,7 @@ const EXTRA: [string, string, string, string, string?][] = [
   ['overlays', 'Streckenkarte dreht mit', 'Rotating track map', 'karte map drehen rotieren minimap'],
   ['overlays', 'Boxen-Helfer / Pit-Limiter', 'Pit limiter helper', 'pit limiter box boxengasse tempolimit helper'],
   ['settings', 'Start-Fragen (Helfer einrichten)', 'Setup questions', 'intro anfänger profi helfer einrichten assistent'],
+  ['news', 'Neuigkeiten (Update-Log)', 'What’s new (changelog)', 'update log änderungen version neu changelog'],
   ['camera', 'Kopf-Tracking', 'Head tracking', 'webcam blick fov opentrack'],
 ];
 

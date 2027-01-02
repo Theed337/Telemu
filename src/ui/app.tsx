@@ -17,6 +17,9 @@ import { Fragment, useEffect, useState, useRef } from 'react';
 import { call, onSnapshot, type AppState } from './bridge';
 import { t , type Lang } from './i18n';
 import { Starter } from './starter';
+
+/** Nach einem Update zeigt das Menü „NEU“, bis die Neuigkeiten offen waren. */
+const unseen = (version: string) => { try { return localStorage.getItem('newsSeen') !== version; } catch { return false; } };
 import { HelpDialog, Intro, IracingRisk, Welcome } from './help';
 import { PAGES } from './helptext';
 import { GUIDES } from './guide';
@@ -281,7 +284,7 @@ function App() {
         {shown.map((m, i) => (
           <Fragment key={m.id}>
             {m.group !== shown[i - 1]?.group && <h3>{t(lang, m.group)}</h3>}
-            <button className={m.id === page ? 'active' : ''} onClick={() => setPage(m.id)}><Icon name={m.id} /><span>{t(lang, m.id)}{menuHelp && GUIDES[m.id] && <small>{GUIDES[m.id].menu[lang === 'de' ? 0 : 1]}</small>}</span></button>
+            <button className={m.id === page ? 'active' : ''} onClick={() => setPage(m.id)}><Icon name={m.id} /><span>{t(lang, m.id)}{m.id === 'news' && page !== 'news' && unseen(state.version) && <em className="newdot">{t(lang, 'newsBadge')}</em>}{menuHelp && GUIDES[m.id] && <small>{GUIDES[m.id].menu[lang === 'de' ? 0 : 1]}</small>}</span></button>
           </Fragment>
         ))}
         <div className={'status ' + (connected ? 'on' : '')}>{t(lang, connected ? 'connected' : snap?.gameRunning ? 'gameStarting' : 'disconnected')}</div>

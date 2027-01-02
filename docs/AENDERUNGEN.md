@@ -1,11 +1,26 @@
 # Änderungen
 
+**Neu in 0.97.0 – Neuigkeiten in der App**
+- Neuer Tab „Neuigkeiten“ (im Menü direkt über den Einstellungen): alle Versionen mit ihren Änderungen, die neueste oben, mit Suchfeld.
+- Nach einem Update steht im Menü „NEU“, bis du den Tab geöffnet hast.
+
 **Neu in 0.96.0**
 - Beim Start fragt Telemu kurz nach Erfahrung, Art der Hilfe und Rennen und schlägt passende Helfer vor. Du kannst jederzeit überspringen und unter Einstellungen neu starten. Was schon eingeschaltet ist, bleibt angehakt.
 
-**Neu in 0.95.1:** Der Boxen-Helfer erscheint jetzt von selbst in der Boxengasse und davor (unter „Overlays“ abschaltbar). In Einladungen steht beim eigenen Community-Server nur noch der Code.
+**Neu in 0.95.1 – Boxen-Helfer von selbst**
+- Der Boxen-Helfer erscheint jetzt ohne Einschalten, sobald du in der Boxengasse oder kurz davor bist, und verschwindet danach wieder. Abschalten unter „Overlays & OBS“.
+- Tempolimit und Einfahrt lernt er pro Strecke beim ersten Stopp.
+- In Einladungen steht beim eigenen Community-Server nur noch der Code, ohne Adresse.
 
-**Neu in 0.95.0 – Licht, Suche, Teilen:** Neuer Tab „Licht“ für Philips Hue und Govee: Bridge wird automatisch gesucht, jede Lampe bekommt ihre eigenen Funktionen (Flaggen, Box, Auto links/rechts, Bestzeit und mehr). Suchfeld im Menü (Strg+K). Lenkrad-Tasten für Seiten, Lautstärke und Ansagen (unter Einstellungen). Neue Vorlagen mit Rundinstrumenten, Säulen und Verläufen für Dashboard, Lenkrad-Dash und Touch-Bildschirm; teilen per Code oder Community (Community-Teilen erst nach neuer Server-Bereitstellung). Streckenkarte kann sich mitdrehen. Tastenkombinationen lassen sich aufnehmen.
+**Neu in 0.95.0 – Licht, Suche, Teilen**
+- Neuer Tab „Licht“ für Philips Hue und Govee: Die Hue-Bridge wird automatisch gesucht (einmal den Knopf an der Bridge drücken).
+- Alle Lampen werden einzeln gezeigt. Anklicken und mehrere Funktionen wählen, zum Beispiel Flaggen, Boxenruf, Auto links oder rechts, Bestzeit. „Zeigen“ lässt die Lampe blinken, damit du sie findest. Govee braucht den Schalter „LAN-Steuerung“ in der Govee-App.
+- Suchfeld oben im Menü (Strg+K): Funktion eintippen und direkt hinspringen.
+- Lenkradknöpfe für Seiten, Lautstärke und Ansagen (unter „Einstellungen“).
+- Neue Vorlagen mit Rundinstrumenten, Säulen und Verläufen für Dashboard, Lenkrad-Dash und Touch-Bildschirm.
+- Dashboards und Displays teilen per Code. Teilen über die Community geht erst, wenn der Server neu bereitgestellt ist.
+- Die Streckenkarte kann sich mit deiner Fahrtrichtung drehen.
+- Tastenkombinationen (zum Beispiel für Discord stumm) lassen sich aufnehmen.
 
 **Neu in 0.94.0 – Leichter zurechtfinden:** Jede Seite hat oben eine Anleitung in Schritten, „Zeig mir’s“ führt bewegt durch die Seite, und Knöpfe springen zu den Abschnitten. Im Menü steht unter jedem Punkt, wofür er da ist (abschaltbar). Community ohne Einladungscode – dafür muss der Community-Server einmal neu bereitgestellt werden.
 

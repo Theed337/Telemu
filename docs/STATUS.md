@@ -192,3 +192,4 @@ Die erste Tabelle gilt für Le Mans Ultimate, iRacing und Assetto Corsa EVO steh
 - 0.95.0 Licht (Hue/Govee, Suche per mDNS und discovery.meethue.com), Menüsuche, Lenkrad-Tasten, Grafik-Vorlagen, Teilen, drehende Karte, Standard-Einladungscode. Nur durch Tests und Vorschaubilder geprüft: keine echten Lampen, kein Windows, kein Spiel. Teilen auf dem Server lokal geprüft, Bereitstellung steht aus.
 - 0.95.1 Boxen-Helfer automatisch, Einladung ohne Serveradresse. Nur durch Tests geprüft, nicht unter Windows/im Spiel.
 0.96.0: Start-Fragen mit Helfer-Vorschlag. Geprüft: Typen, Tests, Browser-Vorschau; nicht unter Windows/im Spiel geprüft. 3D-Blockansicht verworfen (Wunsch), nicht ausgeliefert.
+0.97.0: Tab Neuigkeiten. Geprüft: Typen, Tests, Browser-Vorschau; nicht unter Windows.

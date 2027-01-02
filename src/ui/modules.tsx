@@ -22,6 +22,7 @@ import { ReportPage } from './pages/report';
 import { RecordsPage } from './pages/records';
 import { Wheel } from './pages/wheel';
 import { Sound } from './pages/sound';
+import { NewsPage } from './pages/news';
 import { LightsPage } from './pages/lights';
 
 export const modules: { id: string; group: string; page: ComponentType<PageProps> }[] = [
@@ -46,5 +47,6 @@ export const modules: { id: string; group: string; page: ComponentType<PageProps
   { id: 'livery', group: 'g_create', page: LiveryOpen },
   { id: 'wheel', group: 'g_create', page: Wheel },
   { id: 'community', group: 'g_community', page: CommunityPage },
+  { id: 'news', group: 'g_system', page: NewsPage },
   { id: 'settings', group: 'g_system', page: Settings },
 ];
