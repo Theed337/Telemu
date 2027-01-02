@@ -125,3 +125,9 @@ nav .search .hits{height:auto;bottom:auto;flex:none;justify-content:flex-start}
 .addfn>summary{cursor:pointer;border:2px solid var(--line,#25303a);padding:6px 12px}.addfn>div{flex-direction:row;flex-wrap:wrap;width:min(640px,70vw)}.addfn fieldset{border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:4px;min-width:140px}
 .toolbar small.pk{min-width:130px}
 .evgroup ul{padding-left:22px}
+.story{position:relative;max-width:420px;height:560px;margin:16px auto 0;cursor:pointer;color:#070a0e;display:flex;align-items:center;justify-content:center;text-align:center;border:4px solid #fff;box-shadow:8px 8px 0 #000}
+.story-bars{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:4px}.story-bars i{flex:1;height:6px;background:rgba(0,0,0,.25)}.story-bars i.on{background:#070a0e}
+.story-body{padding:24px;animation:story-in .5s ease-out}.story-body p{font-size:18px;font-weight:700;margin:12px 0}.story-body strong{display:block;font-size:52px;line-height:1.1;overflow-wrap:anywhere}
+@keyframes story-in{from{transform:translateY(30px) scale(.9);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.story-body{animation:none}}
+.achs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.ach{border:2px solid #263540;padding:10px;display:flex;flex-direction:column;gap:4px;opacity:.75}.ach.done{border-color:#ffb020;opacity:1}.ach.done b{color:#ffb020}.ach progress{width:100%}

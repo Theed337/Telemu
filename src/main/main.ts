@@ -32,6 +32,7 @@ import { randomBytes } from 'node:crypto';
 import type { Sample } from '../core/types';
 import { idealLap } from '../core/engine/ideal';
 import { calcLap } from '../core/engine/calcLap';
+import { achievements, periods, recap } from '../core/engine/recap';
 import { createIntel } from './intel';
 import { pieces as lapPieces } from '../core/engine/intelligence';
 import type { OwnLap } from '../core/storage';
@@ -1182,6 +1183,13 @@ const api: Record<string, (...a: any[]) => unknown> = {
   },
   /** Nur fest hinterlegte Adressen im Browser öffnen. */
   pitPlanApply: () => applyPit(),
+  recap(period: string) {
+    const laps = storage.profileLaps(), list = periods(laps);
+    // ohne Wahl: im Januar das Vorjahr, sonst das laufende Jahr
+    const now = new Date(), year = String(now.getFullYear() - (now.getMonth() === 0 ? 1 : 0));
+    const pick = list.includes(period) ? period : list.includes(year) ? year : list[0] ?? 'all';
+    return { periods: list, recap: recap(laps, pick), achievements: achievements(laps, storage.sessions()) };
+  },
   intel: (key: string) => intel.report(String(key ?? '')),
   calcLap(sessionId: number) {
     const s = storage.sessions().find((x) => x.id === Number(sessionId));

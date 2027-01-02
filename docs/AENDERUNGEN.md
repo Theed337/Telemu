@@ -1,5 +1,9 @@
 # Änderungen
 
+**Neu in 0.112.0 – Rückblick & Erfolge**
+- Neuer Tab „Rückblick & Erfolge“: dein Jahr oder Monat als durchklickbare Story, auch als Bild zum Teilen.
+- Erfolge in Stufen (Kilometer, Runden, Strecken, saubere Serien, Konstanz, Rennen u. a.) mit Datum und Fortschritt. Bisherige Fahrten zählen mit.
+
 **Neu in 0.111.0 – Intelligence**
 - Neuer Tab „Intelligence“: deine größten wiederkehrenden Zeitverluste je Strecke mit Grundlage und Vertrauen; nach 3 neuen Runden wird geprüft, ob die Empfehlung geholfen hat.
 - Persönliche Fahrmuster und Fortschritt aus deinen Runden.
