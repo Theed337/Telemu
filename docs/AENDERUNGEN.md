@@ -1,5 +1,11 @@
 # Änderungen
 
+**Neu in 0.111.0 – Intelligence**
+- Neuer Tab „Intelligence“: deine größten wiederkehrenden Zeitverluste je Strecke mit Grundlage und Vertrauen; nach 3 neuen Runden wird geprüft, ob die Empfehlung geholfen hat.
+- Persönliche Fahrmuster und Fortschritt aus deinen Runden.
+- Wissensdatenbank mit Quellen und Link, dazu die offiziellen LMU-Meldungen von Steam; ältere Einträge werden markiert.
+- Anonymer Community-Vergleich (freiwillig, standardmäßig aus). Braucht noch das Update des Community-Servers.
+
 **Neu in 0.110.0 – Rechen-Runde**
 - Rundenanalyse → „Rechen-Runde“: die schnellste Runde aus wirklich gefahrenen Stücken deiner Runden, mit den 5 Stellen mit dem meisten Gewinn.
 - Rechnet nach jeder Runde neu; mehr Runden machen sie verlässlicher. ✓ heißt: dort warst du mehr als einmal so schnell.

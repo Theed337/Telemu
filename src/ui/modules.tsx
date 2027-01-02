@@ -24,6 +24,7 @@ import { Wheel } from './pages/wheel';
 import { Sound } from './pages/sound';
 import { NewsPage } from './pages/news';
 import { LightsPage } from './pages/lights';
+import { Intelligence } from './pages/intelligence';
 
 export const modules: { id: string; group: string; page: ComponentType<PageProps> }[] = [
   { id: 'dashboard', group: 'g_drive', page: Dashboard },
@@ -43,6 +44,7 @@ export const modules: { id: string; group: string; page: ComponentType<PageProps
   { id: 'analysis', group: 'g_review', page: Analysis },
   { id: 'archive', group: 'g_review', page: Archive },
   { id: 'profile', group: 'g_review', page: ProfilePage },
+  { id: 'intelligence', group: 'g_review', page: Intelligence },
   { id: 'recordings', group: 'g_review', page: Recordings },
   { id: 'livery', group: 'g_create', page: LiveryOpen },
   { id: 'wheel', group: 'g_create', page: Wheel },

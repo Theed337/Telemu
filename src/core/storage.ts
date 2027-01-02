@@ -48,6 +48,11 @@ export class Storage {
       WHERE s.track=? AND s.className=? AND s.source NOT IN ('demo','reference') AND l.valid=1 AND l.pit=0`).get(track, className) as { t: number | null };
     return r.t;
   }
+  /** Gültige eigene Runden ohne Box, für die Intelligence-Auswertung. */
+  intelLaps(): { id: number; started: string; track: string; className: string; vehicle: string; sessionId: number; time: number }[] {
+    return this.db.prepare(`SELECT l.id, l.sessionId, l.time, s.started, s.track, s.className, s.vehicle FROM laps l JOIN sessions s ON s.id=l.sessionId
+      WHERE s.source NOT IN ('demo','reference','imported') AND l.valid=1 AND l.pit=0 AND l.time IS NOT NULL ORDER BY l.id`).all() as any[];
+  }
   profileLaps(): ProfileLap[] {
     return (this.db.prepare(`SELECT s.id AS sessionId, s.started, s.track, s.className, s.vehicle, s.trackLength, l.time, l.valid, l.pit
       FROM laps l JOIN sessions s ON s.id=l.sessionId WHERE s.source NOT IN ('demo','reference','imported') ORDER BY l.id`).all() as any[]).map((r) => ({ ...r, valid: !!r.valid, pit: !!r.pit }));

@@ -35,6 +35,7 @@ export class Hub extends DurableObject {
       'banned(grp TEXT, user TEXT, PRIMARY KEY(grp, user))',
       'race(grp TEXT PRIMARY KEY, data TEXT)',
       'signups(who TEXT, day TEXT)',
+      'bench(user TEXT, track TEXT, cls TEXT, car TEXT, ms INTEGER, pieces TEXT, at INTEGER, PRIMARY KEY(user, track, cls, car))',
       'shared(id INTEGER PRIMARY KEY, user TEXT, kind TEXT, name TEXT, code TEXT, vis TEXT, at INTEGER)',
     ]) this.sql.exec(`CREATE TABLE IF NOT EXISTS ${table}`);
   }
@@ -375,6 +376,44 @@ export class Hub extends DurableObject {
     return { data: lap.data, name: lap.name };
   }
 
+  /** Anonymer Vergleich: je Fahrer, Strecke, Klasse und Auto nur die beste Runde (Zeit und 150-m-Stücke). */
+  do_benchPut(user, b) {
+    const ms = Math.round(Number(b.ms)), track = text(b.track), cls = text(b.cls, 30), car = text(b.car);
+    const pieces = Array.isArray(b.pieces) && b.pieces.length <= 200 ? b.pieces.map((x) => (Number.isFinite(x) && x > 0.5 && x < 60 ? Math.round(x * 1000) / 1000 : null)) : null;
+    if (!track || !pieces || !(ms >= 10_000 && ms <= 3_600_000)) throw new Fail('lap');
+    // die Stücke müssen ungefähr zur Rundenzeit passen
+    const sum = pieces.reduce((a, x) => a + (x ?? 0), 0) * 1000;
+    if (sum > ms * 1.03 || (pieces.every((x) => x !== null) && sum < ms * 0.9)) throw new Fail('lap');
+    const old = this.one('SELECT ms FROM bench WHERE user = ? AND track = ? AND cls = ? AND car = ?', user.id, track, cls, car);
+    if (old && old.ms <= ms) return;
+    if (!old && this.count('SELECT COUNT(*) n FROM bench WHERE user = ?', user.id) >= 100) throw new Fail('full');
+    this.run('INSERT OR REPLACE INTO bench VALUES (?, ?, ?, ?, ?, ?, ?)', user.id, track, cls, car, ms, JSON.stringify(pieces), Date.now());
+  }
+  /** Nur Zusammenfassungen, nie Namen oder einzelne Fahrer; erst ab 5 verschiedenen Fahrern. */
+  do_bench(user, b) {
+    const summary = (rows) => {
+      // je Fahrer nur seine beste Runde; unmöglich schnelle Zeiten zählen nicht
+      const best = new Map();
+      for (const r of rows) if (!best.has(r.user) || r.ms < best.get(r.user).ms) best.set(r.user, r);
+      let list = [...best.values()].sort((x, y) => x.ms - y.ms);
+      const middle = list[list.length >> 1]?.ms ?? 0;
+      list = list.filter((r) => r.ms >= middle * 0.93 && r.ms <= middle * 1.15);
+      const n = list.length;
+      if (n < 5) return { drivers: n };
+      const top = (share) => Math.round(list.slice(0, Math.max(1, Math.round(n * share))).reduce((a, r) => a + r.ms, 0) / Math.max(1, Math.round(n * share)));
+      // Median je Stück im schnellsten Viertel (mindestens 3 Fahrer)
+      const quarter = list.slice(0, Math.max(3, Math.round(n / 4))).map((r) => parse(r.pieces) ?? []);
+      const pieces = Array.from({ length: Math.max(...quarter.map((q) => q.length)) }, (_, i) => {
+        const v = quarter.map((q) => q[i]).filter((x) => Number.isFinite(x)).sort((x, y) => x - y);
+        return v.length >= 3 ? v[v.length >> 1] : null;
+      });
+      return { drivers: n, avg: top(1), p25: n >= 8 ? top(0.25) : null, p10: n >= 20 ? top(0.1) : null, p5: n >= 40 ? top(0.05) : null, pieces };
+    };
+    const rows = this.all('SELECT user, car, ms, pieces, at FROM bench WHERE track = ? AND cls = ? LIMIT 5000', text(b.track), text(b.cls, 30));
+    return { all: summary(rows), car: summary(rows.filter((r) => r.car === text(b.car))), updated: rows.reduce((a, r) => Math.max(a, r.at), 0) };
+  }
+  do_benchDrop(user) { this.run('DELETE FROM bench WHERE user = ?', user.id); }
+
   do_dropLaps(user) { this.run('DELETE FROM laps WHERE user = ?', user.id); }
 
   /** Geteilte Dashboards: nur der Text-Code; geprüft wird er zusätzlich in der App beim Übernehmen. */
@@ -411,6 +450,7 @@ export class Hub extends DurableObject {
     this.run('DELETE FROM shared WHERE user = ?', user.id);
     this.run('DELETE FROM km WHERE user = ?', user.id);
     this.run('DELETE FROM laps WHERE user = ?', user.id);
+    this.run('DELETE FROM bench WHERE user = ?', user.id);
     const me = user.id;
     for (const g of this.all('SELECT id FROM groups_ WHERE owner = ?', me)) this.dropGroup(g.id);
     for (const e of this.all('SELECT id FROM events WHERE owner = ?', me)) this.run('DELETE FROM rsvp WHERE event = ?', e.id);

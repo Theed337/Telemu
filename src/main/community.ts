@@ -3,7 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { DEFAULT_INVITE, DEFAULT_RELAY, cleanHost, validHost } from '../core/relay/protocol';
 import type { Snapshot } from '../core/core';
 
-interface Config { communityHost: string; share: boolean; accounts: Record<string, { id: string; secret: string }> }
+interface Config { communityHost: string; share: boolean; benchShare?: boolean; accounts: Record<string, { id: string; secret: string }> }
 interface Best { track: string; cls: string; ms: number }
 /** Eigene Bestrunde je Strecke und Klasse; `data` packt den Fahrverlauf erst beim Hochladen. */
 export interface ShareLap extends Best { car: string; data: () => string }
@@ -82,6 +82,7 @@ export class Community {
       this.data = await this.request(this.config().communityHost, { action: 'sync', status: this.status(), bests: this.config().share ? Object.values(this.bests) : [], km: this.config().share ? this.km() : null }, account);
       this.error = '';
       await this.shareLap(account);
+      await this.shareBench(account);
     } catch (e) { this.error = (e as Error).message; }
     return this.view();
   }
@@ -100,6 +101,26 @@ export class Community {
       if (!lap) return;
       this.sent.set(key(lap), lap.ms);
       await this.request(host, { action: 'putLap', track: lap.track, cls: lap.cls, ms: lap.ms, car: lap.car, data: lap.data() }, account);
+    } catch (e) { this.log(e); }
+  }
+
+  /** Beste eigene Runden für den anonymen Vergleich; nur mit eigener Zustimmung, höchstens eine je Abgleich. */
+  benchLaps: () => { track: string; cls: string; car: string; ms: number; pieces: (number | null)[] }[] = () => [];
+  private benchSent = new Map<string, number>();
+  private benchDropped = false;
+  private async shareBench(account: { id: string; secret: string }) {
+    const host = this.config().communityHost;
+    try {
+      if (!this.config().benchShare) {
+        if (!this.benchDropped) { this.benchDropped = true; this.benchSent.clear(); await this.request(host, { action: 'benchDrop' }, account); }
+        return;
+      }
+      this.benchDropped = false;
+      const key = (l: { track: string; cls: string; car: string }) => `${host}|${l.track}|${l.cls}|${l.car}`;
+      const lap = this.benchLaps().find((l) => (this.benchSent.get(key(l)) ?? Infinity) > l.ms);
+      if (!lap) return;
+      await this.request(host, { action: 'benchPut', ...lap }, account);
+      this.benchSent.set(key(lap), lap.ms);
     } catch (e) { this.log(e); }
   }
 
@@ -137,7 +158,7 @@ export class Community {
   /** Nur lesende Abfragen für „Ligen entdecken“. */
   async query(action: string, data: Record<string, unknown>) {
     const account = this.account();
-    if (!account || !['discover', 'banner', 'race', 'raceSet', 'raceNote', 'raceClear'].includes(action)) return { error: 'auth' };
+    if (!account || !['discover', 'banner', 'race', 'raceSet', 'raceNote', 'raceClear', 'bench'].includes(action)) return { error: 'auth' };
     try { return await this.request(this.config().communityHost, { ...data, action }, account); }
     catch (e) { return { error: (e as Error).message }; }
   }
